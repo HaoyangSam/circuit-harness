@@ -13,10 +13,20 @@ function pinNet(model: DesignModel, ref: string, pin: string): string | undefine
   return model.pinToNets.get(`${ref}:${pin}`)?.[0];
 }
 
+/** 从网络名推断电压：3V3 -> 3.3，5V -> 5，VBAT 之类推不出就返回 undefined */
+function voltageFromName(name: string): number | undefined {
+  const v33 = /(\d+)V(\d+)/i.exec(name);
+  if (v33) return Number(`${v33[1]}.${v33[2]}`);
+  const plain = /(\d+(?:\.\d+)?)V\b/i.exec(name);
+  if (plain) return Number(plain[1]);
+  return undefined;
+}
+
 function netVoltage(model: DesignModel, net: string | undefined): number | undefined {
   if (!net) return undefined;
   const n = model.nets.find((x) => x.name === net);
-  return n?.voltage ?? model.railVoltage.get(net);
+  // 依次尝试：网络自带电压 → requirements 声明的电源轨 → 从名字推断
+  return n?.voltage ?? model.railVoltage.get(net) ?? voltageFromName(net);
 }
 
 function parseOhm(v: string | undefined, fallback?: number): number | undefined {

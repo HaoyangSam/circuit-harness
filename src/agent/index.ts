@@ -105,6 +105,9 @@ JSON 结构：
 4. 复位/启动类引脚必须有上拉电阻。
 5. 网络名不要重复；位号不要重复；引脚号必须是该器件真实存在的引脚。
 6. 不要编造立创编号。
+7. 一个 (ref, pin) 在所有网络的 nodes 里只能出现一次。如果某个引脚要连到多条线，那是同一个网络内的多个节点，不能把它拆进两个网络。
+8. 输出前自查一遍：把所有 nodes 的 ref+pin 列出来，确认没有任何一对重复。
+9. 阻值/容值必须符合用途：LED 限流用 1k 左右（库里 R-0402 就是 1k），上拉用 R-0603（10k）。
 
 器件库：
 `;
@@ -210,7 +213,7 @@ export async function generateConverged(
     );
   }
 
-  const maxRounds = opts.maxRounds ?? 3;
+  const maxRounds = opts.maxRounds ?? 4;
   const messages: ChatMessage[] = [
     { role: "system", content: SYSTEM + partsCatalog() },
     { role: "user", content: userPrompt },

@@ -246,7 +246,7 @@ async function main() {
       const outDir = resolve(String(flags.get("out") ?? "out/generated"));
       banner("① 调用模型把需求转成 Design IR（带错误回环）");
       const { generateConverged } = await import("./agent/index.js");
-      const maxRounds = Number(flags.get("rounds") ?? 3);
+      const maxRounds = Number(flags.get("rounds") ?? 4);
       const g = await generateConverged(prompt, {
         maxRounds,
         onRound: (r) => {
