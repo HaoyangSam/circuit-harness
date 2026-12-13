@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "nod
 import { join, resolve } from "node:path";
 import type { DesignModel } from "../model.js";
 import { buildPcbSpec } from "../emit/pcb.js";
+import { writeLcedaBundle } from "../emit/lceda.js";
 import { findKicadCli } from "./kicad.js";
 
 /**
@@ -138,6 +139,10 @@ export function buildPcb(model: DesignModel, outDir: string, opts: { route?: boo
 
   const imp = run(py, [resolve("tools", "pcb_import_ses.py"), pcbPath, sesPath], 180000);
   log.push(imp.ok ? `SES 回导成功：${imp.out.split("\n").filter((l) => l.startsWith("tracks") || l.startsWith("vias")).join(" ")}` : `SES 回导失败：${imp.out}`);
+
+  // 原理图与 PCB 同包导入，立创EDA 才会自动关联封装（官方文档明确说明）
+  const bundle = writeLcedaBundle(outDir);
+  if (bundle) log.push(`立创EDA 导入包：${bundle.path}（含 ${bundle.included.length} 个文件，原理图+PCB 同包可自动关联封装）`);
 
   return { specPath, pcbPath, dsnPath, sesPath, routed: imp.ok, ok: true, log, constraintViolations };
 }

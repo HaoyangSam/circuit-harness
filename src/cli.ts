@@ -7,6 +7,7 @@ import { describeParseError } from "./ir/schema.js";
 import { allParts, getPart } from "./library/parts.js";
 import { currentBindings, isValidCnum, setBinding } from "./library/lcsc.js";
 import { findKicadCli } from "./backends/kicad.js";
+import { writeLcedaBundle } from "./emit/lceda.js";
 import { buildPcb, exportFabrication } from "./backends/pcb.js";
 
 const C = {
@@ -108,6 +109,8 @@ async function cmdBuild(path: string, flags: Map<string, string | boolean>) {
   banner("④ 写出产物");
   const files = writeFiles(outDir, result.files);
   for (const f of files) console.log(`   ${C.dim}→${C.reset} ${f}`);
+  const bundle = writeLcedaBundle(outDir);
+  if (bundle) console.log(`   ${C.dim}→${C.reset} ${bundle.path} ${C.dim}（立创EDA 导入包：原理图，出板后会自动带上 PCB）${C.reset}`);
 
   const after = result.issuesAfter;
   const errs = after.filter((i) => i.severity === "error");
