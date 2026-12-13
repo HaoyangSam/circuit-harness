@@ -1,0 +1,548 @@
+{
+  "meta": {
+    "name": "STM32 + I2C 接口（真实样本片段）",
+    "rev": 1,
+    "targets": [
+      "lceda",
+      "kicad",
+      "spice"
+    ]
+  },
+  "requirements": {
+    "title": "基于 STM32F103C8T6 的最小可用系统",
+    "summary": "5V 输入经 LDO 降到 3.3V，含复位、8MHz 晶振、电源指示与 SWD 调试口。",
+    "vin": 5,
+    "rails": [
+      {
+        "name": "5V",
+        "voltage": 5,
+        "imax": 1
+      },
+      {
+        "name": "3V3",
+        "voltage": 3.3,
+        "imax": 0.8
+      }
+    ],
+    "interfaces": [
+      "SWD",
+      "GPIO"
+    ],
+    "notes": [
+      "单面板可手工焊接",
+      "全部器件使用 0402/0603 通用封装"
+    ]
+  },
+  "components": [
+    {
+      "ref": "J1",
+      "part": "HDR-1X02",
+      "value": "5V IN"
+    },
+    {
+      "ref": "U2",
+      "part": "AMS1117-3.3"
+    },
+    {
+      "ref": "C1",
+      "part": "C-0603-10U"
+    },
+    {
+      "ref": "C2",
+      "part": "C-0603-10U"
+    },
+    {
+      "ref": "U1",
+      "part": "STM32F103C8T6"
+    },
+    {
+      "ref": "C3",
+      "part": "C-0402-100N"
+    },
+    {
+      "ref": "C4",
+      "part": "C-0402-100N"
+    },
+    {
+      "ref": "C5",
+      "part": "C-0402-100N"
+    },
+    {
+      "ref": "C6",
+      "part": "C-0402-100N"
+    },
+    {
+      "ref": "C7",
+      "part": "C-0402-100N"
+    },
+    {
+      "ref": "R1",
+      "part": "R-0402-10K",
+      "value": "10k"
+    },
+    {
+      "ref": "Y1",
+      "part": "XTAL-8M"
+    },
+    {
+      "ref": "C8",
+      "part": "C-0805-33P"
+    },
+    {
+      "ref": "C9",
+      "part": "C-0805-33P"
+    },
+    {
+      "ref": "R2",
+      "part": "R-0402",
+      "value": "1k"
+    },
+    {
+      "ref": "LED1",
+      "part": "LED-0805"
+    },
+    {
+      "ref": "J2",
+      "part": "HDR-1X04",
+      "value": "SWD"
+    },
+    {
+      "ref": "J3",
+      "part": "HDR-1X04",
+      "value": "I2C"
+    },
+    {
+      "ref": "R3",
+      "part": "R-0402-4K7",
+      "value": "4.7k"
+    },
+    {
+      "ref": "R4",
+      "part": "R-0402-4K7",
+      "value": "4.7k"
+    }
+  ],
+  "nets": [
+    {
+      "name": "5V",
+      "class": "power",
+      "voltage": 5,
+      "nodes": [
+        {
+          "ref": "J1",
+          "pin": "1"
+        },
+        {
+          "ref": "U2",
+          "pin": "3"
+        },
+        {
+          "ref": "C1",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "3V3",
+      "class": "power",
+      "voltage": 3.3,
+      "nodes": [
+        {
+          "ref": "U2",
+          "pin": "2"
+        },
+        {
+          "ref": "C2",
+          "pin": "1"
+        },
+        {
+          "ref": "U1",
+          "pin": "1"
+        },
+        {
+          "ref": "U1",
+          "pin": "9"
+        },
+        {
+          "ref": "U1",
+          "pin": "24"
+        },
+        {
+          "ref": "U1",
+          "pin": "36"
+        },
+        {
+          "ref": "U1",
+          "pin": "48"
+        },
+        {
+          "ref": "C3",
+          "pin": "1"
+        },
+        {
+          "ref": "C4",
+          "pin": "1"
+        },
+        {
+          "ref": "C5",
+          "pin": "1"
+        },
+        {
+          "ref": "C6",
+          "pin": "1"
+        },
+        {
+          "ref": "R1",
+          "pin": "1"
+        },
+        {
+          "ref": "R2",
+          "pin": "1"
+        },
+        {
+          "ref": "J2",
+          "pin": "1"
+        },
+        {
+          "ref": "J3",
+          "pin": "1"
+        },
+        {
+          "ref": "R3",
+          "pin": "1"
+        },
+        {
+          "ref": "R4",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "GND",
+      "class": "ground",
+      "nodes": [
+        {
+          "ref": "J1",
+          "pin": "2"
+        },
+        {
+          "ref": "U2",
+          "pin": "1"
+        },
+        {
+          "ref": "C1",
+          "pin": "2"
+        },
+        {
+          "ref": "C2",
+          "pin": "2"
+        },
+        {
+          "ref": "U1",
+          "pin": "8"
+        },
+        {
+          "ref": "U1",
+          "pin": "23"
+        },
+        {
+          "ref": "U1",
+          "pin": "35"
+        },
+        {
+          "ref": "U1",
+          "pin": "44"
+        },
+        {
+          "ref": "U1",
+          "pin": "47"
+        },
+        {
+          "ref": "C3",
+          "pin": "2"
+        },
+        {
+          "ref": "C4",
+          "pin": "2"
+        },
+        {
+          "ref": "C5",
+          "pin": "2"
+        },
+        {
+          "ref": "C6",
+          "pin": "2"
+        },
+        {
+          "ref": "C7",
+          "pin": "2"
+        },
+        {
+          "ref": "Y1",
+          "pin": "2"
+        },
+        {
+          "ref": "Y1",
+          "pin": "4"
+        },
+        {
+          "ref": "C8",
+          "pin": "2"
+        },
+        {
+          "ref": "C9",
+          "pin": "2"
+        },
+        {
+          "ref": "LED1",
+          "pin": "1"
+        },
+        {
+          "ref": "J2",
+          "pin": "4"
+        },
+        {
+          "ref": "J3",
+          "pin": "4"
+        }
+      ]
+    },
+    {
+      "name": "NRST",
+      "class": "signal",
+      "nodes": [
+        {
+          "ref": "U1",
+          "pin": "7"
+        },
+        {
+          "ref": "R1",
+          "pin": "2"
+        },
+        {
+          "ref": "C7",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "OSC_IN",
+      "class": "signal",
+      "nodes": [
+        {
+          "ref": "U1",
+          "pin": "5"
+        },
+        {
+          "ref": "Y1",
+          "pin": "1"
+        },
+        {
+          "ref": "C8",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "OSC_OUT",
+      "class": "signal",
+      "nodes": [
+        {
+          "ref": "U1",
+          "pin": "6"
+        },
+        {
+          "ref": "Y1",
+          "pin": "3"
+        },
+        {
+          "ref": "C9",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "SWDIO",
+      "class": "signal",
+      "nodes": [
+        {
+          "ref": "U1",
+          "pin": "34"
+        },
+        {
+          "ref": "J2",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "SWCLK",
+      "class": "signal",
+      "nodes": [
+        {
+          "ref": "U1",
+          "pin": "37"
+        },
+        {
+          "ref": "J2",
+          "pin": "3"
+        }
+      ]
+    },
+    {
+      "name": "LED_A",
+      "class": "signal",
+      "nodes": [
+        {
+          "ref": "R2",
+          "pin": "2"
+        },
+        {
+          "ref": "LED1",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "SDA",
+      "class": "signal",
+      "nodes": [
+        {
+          "ref": "U1",
+          "pin": "43"
+        },
+        {
+          "ref": "J3",
+          "pin": "2"
+        },
+        {
+          "ref": "R3",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "SCL",
+      "class": "signal",
+      "nodes": [
+        {
+          "ref": "U1",
+          "pin": "42"
+        },
+        {
+          "ref": "J3",
+          "pin": "3"
+        },
+        {
+          "ref": "R4",
+          "pin": "2"
+        }
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "id": "power",
+      "label": "电源输入",
+      "kind": "power",
+      "refs": [
+        "J1",
+        "U2",
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "id": "mcu",
+      "label": "STM32 主控",
+      "kind": "mcu",
+      "refs": [
+        "U1",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "R1",
+        "C7"
+      ]
+    },
+    {
+      "id": "clock",
+      "label": "8MHz 时钟",
+      "kind": "other",
+      "refs": [
+        "Y1",
+        "C8",
+        "C9"
+      ]
+    },
+    {
+      "id": "indicator",
+      "label": "状态指示",
+      "kind": "other",
+      "refs": [
+        "R2",
+        "LED1"
+      ]
+    },
+    {
+      "id": "debug",
+      "label": "SWD 调试口",
+      "kind": "connector",
+      "refs": [
+        "J2",
+        "J3",
+        "R3",
+        "R4"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": "power",
+      "to": "mcu",
+      "label": "3V3",
+      "arrow": "to"
+    },
+    {
+      "from": "clock",
+      "to": "mcu",
+      "label": "8MHz",
+      "arrow": "to"
+    },
+    {
+      "from": "mcu",
+      "to": "debug",
+      "label": "SWD",
+      "arrow": "both"
+    },
+    {
+      "from": "mcu",
+      "to": "indicator",
+      "label": "GPIO",
+      "arrow": "to"
+    }
+  ],
+  "layoutHints": {
+    "flow": "left_to_right",
+    "zones": [],
+    "constraints": [
+      {
+        "kind": "near",
+        "a": "Y1",
+        "b": "U1",
+        "maxMm": 6
+      },
+      {
+        "kind": "edge",
+        "ref": "J1"
+      },
+      {
+        "kind": "near",
+        "a": "R1",
+        "b": "U1",
+        "maxMm": 8
+      }
+    ]
+  }
+}

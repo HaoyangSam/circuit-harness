@@ -49,7 +49,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 6.8e-12
+      "capacitance": 6.8e-12,
+      "vmax": 50
     },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -74,7 +75,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 1e-8
+      "capacitance": 1e-8,
+      "vmax": 50
     },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -120,7 +122,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 5.6e-10
+      "capacitance": 5.6e-10,
+      "vmax": 50
     },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -170,7 +173,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 1e-7
+      "capacitance": 1e-7,
+      "vmax": 50
     },
     "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
@@ -195,7 +199,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 0.000001
+      "capacitance": 0.000001,
+      "vmax": 50
     },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -220,7 +225,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 0.00001
+      "capacitance": 0.00001,
+      "vmax": 10
     },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -245,7 +251,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 0.000022
+      "capacitance": 0.000022,
+      "vmax": 10
     },
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -270,7 +277,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 0.000022
+      "capacitance": 0.000022,
+      "vmax": 16
     },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -295,7 +303,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 0.0000047
+      "capacitance": 0.0000047,
+      "vmax": 25
     },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -320,7 +329,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 1e-7
+      "capacitance": 1e-7,
+      "vmax": 50
     },
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -345,7 +355,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 0.000022
+      "capacitance": 0.000022,
+      "vmax": 35
     },
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -370,7 +381,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 0.000001
+      "capacitance": 0.000001,
+      "vmax": 25
     },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -395,7 +407,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 1e-7
+      "capacitance": 1e-7,
+      "vmax": 50
     },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -420,7 +433,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 1e-7
+      "capacitance": 1e-7,
+      "vmax": 16
     },
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -445,7 +459,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 2.2e-7
+      "capacitance": 2.2e-7,
+      "vmax": 16
     },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -470,7 +485,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 0.000022
+      "capacitance": 0.000022,
+      "vmax": 6.3
     },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -495,7 +511,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 0.0000047
+      "capacitance": 0.0000047,
+      "vmax": 16
     },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -520,7 +537,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 1e-9
+      "capacitance": 1e-9,
+      "vmax": 50
     },
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -620,7 +638,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 1e-9
+      "capacitance": 1e-9,
+      "vmax": 50
     },
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -645,7 +664,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 1e-7
+      "capacitance": 1e-7,
+      "vmax": 100
     },
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -670,7 +690,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 1e-10
+      "capacitance": 1e-10,
+      "vmax": 50
     },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -695,7 +716,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 1e-7
+      "capacitance": 1e-7,
+      "vmax": 50
     },
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -720,7 +742,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 1.2e-11
+      "capacitance": 1.2e-11,
+      "vmax": 50
     },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -745,7 +768,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 0.0000022
+      "capacitance": 0.0000022,
+      "vmax": 25
     },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -770,7 +794,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 0.0000022
+      "capacitance": 0.0000022,
+      "vmax": 10
     },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -795,7 +820,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 0.00001
+      "capacitance": 0.00001,
+      "vmax": 50
     },
     "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
@@ -820,7 +846,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 0.00047
+      "capacitance": 0.00047,
+      "vmax": 25
     },
     "desc": "聚合物｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -3670,6 +3697,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "input"
       }
     ],
+    "attrs": {
+      "cl": 1.8e-11
+    },
     "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
   },
   {
@@ -3702,6 +3732,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "unspecified"
       }
     ],
+    "attrs": {
+      "cl": 1.2e-11
+    },
     "desc": "贴片晶振｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
@@ -3734,6 +3767,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "unspecified"
       }
     ],
+    "attrs": {
+      "cl": 1.2e-11
+    },
     "desc": "贴片晶振｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
@@ -3798,6 +3834,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "power_in"
       }
     ],
+    "attrs": {
+      "cl": 2e-11
+    },
     "desc": "贴片晶振｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
@@ -3819,6 +3858,10 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "unspecified"
       }
     ],
+    "attrs": {
+      "pmax": 0.2,
+      "vf": 1.25
+    },
     "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
   {
@@ -3840,6 +3883,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "unspecified"
       }
     ],
+    "attrs": {
+      "vf": 0.45
+    },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
@@ -3866,6 +3912,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "unspecified"
       }
     ],
+    "attrs": {
+      "vf": 0.8
+    },
     "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
   {
@@ -3908,6 +3957,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "unspecified"
       }
     ],
+    "attrs": {
+      "vf": 0.5
+    },
     "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
   },
   {
@@ -3950,6 +4002,10 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "unspecified"
       }
     ],
+    "attrs": {
+      "pmax": 0.2,
+      "vf": 0.37
+    },
     "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
   {
@@ -4053,6 +4109,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "unspecified"
       }
     ],
+    "attrs": {
+      "vf": 0.55
+    },
     "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
   },
   {
@@ -4074,6 +4133,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "unspecified"
       }
     ],
+    "attrs": {
+      "vf": 0.7
+    },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
@@ -6048,6 +6110,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "unspecified"
       }
     ],
+    "attrs": {
+      "vmax": 3.6
+    },
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
   {
@@ -7065,6 +7130,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "power_in"
       }
     ],
+    "attrs": {
+      "vmax": 3.6
+    },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
@@ -7497,6 +7565,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "power_in"
       }
     ],
+    "attrs": {
+      "vmax": 5.25
+    },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
@@ -7523,6 +7594,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "power_in"
       }
     ],
+    "attrs": {
+      "vmax": 5.5
+    },
     "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
   {
@@ -8838,6 +8912,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "power_in"
       }
     ],
+    "attrs": {
+      "vmax": 5.5
+    },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
@@ -9499,6 +9576,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "unspecified"
       }
     ],
+    "attrs": {
+      "vmax": 5
+    },
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
   {
@@ -10590,6 +10670,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "unspecified"
       }
     ],
+    "attrs": {
+      "vmax": 6.5
+    },
     "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
   {
@@ -11482,6 +11565,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "power_in"
       }
     ],
+    "attrs": {
+      "vmax": 5.5
+    },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
@@ -12637,6 +12723,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "power_in"
       }
     ],
+    "attrs": {
+      "vmax": 3.6
+    },
     "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
   },
   {
@@ -13097,6 +13186,10 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "passive"
       }
     ],
+    "attrs": {
+      "vf": 2.1,
+      "imax": 0.01
+    },
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
   {
@@ -13118,6 +13211,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "passive"
       }
     ],
+    "attrs": {
+      "imax": 0.02
+    },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
@@ -13139,6 +13235,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "passive"
       }
     ],
+    "attrs": {
+      "imax": 0.01
+    },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
@@ -13160,6 +13259,10 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "passive"
       }
     ],
+    "attrs": {
+      "vf": 2.3,
+      "imax": 0.02
+    },
     "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
   {
@@ -13181,6 +13284,10 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "passive"
       }
     ],
+    "attrs": {
+      "vf": 3.3,
+      "imax": 0.02
+    },
     "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
   {
@@ -13202,6 +13309,10 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "passive"
       }
     ],
+    "attrs": {
+      "vf": 3.4,
+      "imax": 0.06
+    },
     "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
   {
@@ -13351,6 +13462,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "power_in"
       }
     ],
+    "attrs": {
+      "vinMin": 2.4
+    },
     "desc": "高侧开关｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
   {
@@ -13423,6 +13537,10 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "unspecified"
       }
     ],
+    "attrs": {
+      "vout": 1.8,
+      "ioutMax": 1
+    },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
@@ -13510,6 +13628,10 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "unspecified"
       }
     ],
+    "attrs": {
+      "ioutMax": 2,
+      "vinMin": 2.5
+    },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
@@ -13625,7 +13747,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 0
+      "resistance": 0,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -13650,7 +13773,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 100
+      "resistance": 100,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -13675,7 +13799,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 10000
+      "resistance": 10000,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -13700,7 +13825,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 100000
+      "resistance": 100000,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -13725,7 +13851,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 1000000
+      "resistance": 1000000,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -13750,7 +13877,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 12400
+      "resistance": 12400,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -13775,7 +13903,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 180000
+      "resistance": 180000,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -13800,7 +13929,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 2000000
+      "resistance": 2000000,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -13825,7 +13955,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 2200
+      "resistance": 2200,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -13850,7 +13981,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 31600
+      "resistance": 31600,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -13875,7 +14007,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 4700
+      "resistance": 4700,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -13900,7 +14033,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 499
+      "resistance": 499,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -13925,7 +14059,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 49900
+      "resistance": 49900,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -13950,7 +14085,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 5100
+      "resistance": 5100,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -13975,7 +14111,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 6340
+      "resistance": 6340,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -14000,7 +14137,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 680
+      "resistance": 680,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -14025,7 +14163,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 80600
+      "resistance": 80600,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -14050,7 +14189,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 0
+      "resistance": 0,
+      "pmax": 0.1
     },
     "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
@@ -14075,7 +14215,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 100
+      "resistance": 100,
+      "pmax": 0.1
     },
     "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
@@ -14100,7 +14241,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 1000
+      "resistance": 1000,
+      "pmax": 0.1
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -14125,7 +14267,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 10000
+      "resistance": 10000,
+      "pmax": 0.1
     },
     "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -14150,7 +14293,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 100000
+      "resistance": 100000,
+      "pmax": 0.1
     },
     "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -14175,7 +14319,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 1
+      "resistance": 1,
+      "pmax": 0.1
     },
     "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
@@ -14200,7 +14345,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 20000
+      "resistance": 20000,
+      "pmax": 0.1
     },
     "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -14225,7 +14371,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 2
+      "resistance": 2,
+      "pmax": 0.1
     },
     "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
@@ -14250,7 +14397,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 22000
+      "resistance": 22000,
+      "pmax": 0.1
     },
     "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
@@ -14275,7 +14423,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 22
+      "resistance": 22,
+      "pmax": 0.1
     },
     "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
@@ -14300,7 +14449,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 300
+      "resistance": 300,
+      "pmax": 0.1
     },
     "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
@@ -14325,7 +14475,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 4700
+      "resistance": 4700,
+      "pmax": 0.1
     },
     "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
@@ -14350,7 +14501,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 47000
+      "resistance": 47000,
+      "pmax": 0.1
     },
     "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
@@ -14375,7 +14527,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 5100
+      "resistance": 5100,
+      "pmax": 0.1
     },
     "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -14400,7 +14553,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 6800
+      "resistance": 6800,
+      "pmax": 0.1
     },
     "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
@@ -14425,7 +14579,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 75000
+      "resistance": 75000,
+      "pmax": 0.1
     },
     "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
@@ -14450,7 +14605,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 10000
+      "resistance": 10000,
+      "pmax": 0.125
     },
     "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -14475,7 +14631,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 100000
+      "resistance": 100000,
+      "pmax": 0.125
     },
     "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -14500,7 +14657,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 20000
+      "resistance": 20000,
+      "pmax": 0.125
     },
     "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -14525,7 +14683,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 2
+      "resistance": 2,
+      "pmax": 0.125
     },
     "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -14550,7 +14709,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 0.5
+      "resistance": 0.5,
+      "pmax": 0.125
     },
     "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -14575,7 +14735,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 5100
+      "resistance": 5100,
+      "pmax": 0.125
     },
     "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -14600,7 +14761,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 82000
+      "resistance": 82000,
+      "pmax": 0.125
     },
     "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -14625,7 +14787,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 10
+      "resistance": 10,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -14650,7 +14813,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 124000
+      "resistance": 124000,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -14675,7 +14839,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 30000
+      "resistance": 30000,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -14700,7 +14865,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 450000
+      "resistance": 450000,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -14725,7 +14891,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 510000
+      "resistance": 510000,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -14750,7 +14917,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 75000
+      "resistance": 75000,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -14775,7 +14943,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 82000
+      "resistance": 82000,
+      "pmax": 0.1
     },
     "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -14800,7 +14969,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 4700
+      "resistance": 4700,
+      "pmax": 0.125
     },
     "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
@@ -14825,7 +14995,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 0.03
+      "resistance": 0.03,
+      "pmax": 1
     },
     "desc": "采样电阻；合金电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -14850,7 +15021,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 220000
+      "resistance": 220000,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -14875,7 +15047,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 2000000
+      "resistance": 2000000,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -14900,7 +15073,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 2.2
+      "resistance": 2.2,
+      "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -14925,7 +15099,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 0.08
+      "resistance": 0.08,
+      "pmax": 1
     },
     "desc": "采样电阻；合金电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -15000,7 +15175,8 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "resistance": 20500
+      "resistance": 20500,
+      "pmax": 0.0625
     },
     "desc": "薄膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
@@ -15023,6 +15199,9 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "passive"
       }
     ],
+    "attrs": {
+      "pmax": 0.1
+    },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   }
 ];

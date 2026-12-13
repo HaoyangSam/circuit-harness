@@ -50,6 +50,19 @@ function hasDecoupling(model: DesignModel, rail: ResolvedNet, gnd: ResolvedNet):
   return false;
 }
 
+/** 网络上对地电容的数量（按器件去重） */
+function capsToGround(model: DesignModel, net: ResolvedNet, gnd: ResolvedNet): number {
+  const seen = new Set<string>();
+  for (const node of net.nodes) {
+    if (node.comp.part.kind !== "capacitor" || seen.has(node.ref)) continue;
+    const otherPin = node.comp.part.pins.find((p) => p.num !== node.pin);
+    if (!otherPin) continue;
+    const otherNets = model.pinToNets.get(`${node.ref}:${otherPin.num}`) ?? [];
+    if (otherNets.some((n) => n === gnd.name)) seen.add(node.ref);
+  }
+  return seen.size;
+}
+
 function netOf(model: DesignModel, name: string): ResolvedNet | undefined {
   return model.nets.find((n) => n.name === name);
 }
@@ -201,6 +214,44 @@ export function runChecks(model: DesignModel): Issue[] {
           { kind: "connect_node", net: gnd.name, ref, pin: "2" },
         ],
         repairLabel: `为 ${rail.name} 增加去耦电容 ${ref}`,
+      });
+    }
+  }
+
+  // --- ERC029 电源脚去耦不足（每个有源器件的电源脚就近一颗） ---
+  if (gnd) {
+    for (const rail of powerNets(model)) {
+      const active = rail.nodes.filter((n) => {
+        if (n.comp.part.kind !== "ic" && n.comp.part.kind !== "regulator") return false;
+        const pin = n.comp.part.pins.find((p) => p.num === n.pin);
+        return pin?.type === "power_in" && !/^(GND|VSS|VSSA|AGND|DGND|PGND|EP|PAD)/i.test(pin.name);
+      });
+      if (!active.length) continue;
+      const caps = capsToGround(model, rail, gnd);
+      if (caps >= active.length) continue;
+
+      const deficit = active.length - caps;
+      let repair: Issue["repair"];
+      const added: string[] = [];
+      if (deficit <= 3) {
+        repair = [];
+        for (let i = 0; i < deficit; i++) {
+          const ref = alloc("C");
+          added.push(ref);
+          repair.push({ kind: "add_component", ref, part: "C-0402-100N" });
+          repair.push({ kind: "connect_node", net: rail.name, ref, pin: "1" });
+          repair.push({ kind: "connect_node", net: gnd.name, ref, pin: "2" });
+        }
+      }
+      issues.push({
+        code: "ERC029",
+        severity: "warning",
+        title: "电源脚去耦不足",
+        detail: `${rail.name} 上有 ${active.length} 个有源器件电源脚，但只有 ${caps} 颗对地电容；每个电源脚应就近一颗 100nF`,
+        anchor: { net: rail.name },
+        hint: "每个 VDD/VCC 脚配一颗 100nF，整条轨再并一颗 10uF",
+        repair,
+        repairLabel: repair ? `为 ${rail.name} 补 ${deficit} 颗 100nF（${added.join("、")}）` : undefined,
       });
     }
   }
@@ -421,6 +472,35 @@ export function runChecks(model: DesignModel): Issue[] {
       repair,
       repairLabel: repair ? `给 ${net.name} 增加 4.7k 上拉 ${ref}` : undefined,
     });
+  }
+
+  // --- ERC030 USB-C VBUS 缺少保护 ---
+  for (const comp of model.components) {
+    if (comp.part.kind !== "connector") continue;
+    if (!/usb[-_ ]?c|type[-_ ]?c/i.test(`${comp.part.id} ${comp.part.mpn}`)) continue;
+
+    const seen = new Set<string>();
+    for (const pin of comp.part.pins.filter((p) => /^VBUS$/i.test(p.name))) {
+      for (const netName of model.pinToNets.get(`${comp.ref}:${pin.num}`) ?? []) {
+        if (seen.has(netName)) continue;
+        seen.add(netName);
+        const net = netOf(model, netName);
+        if (!net) continue;
+        const protectedNet = net.nodes.some((n) => {
+          const part = n.comp.part;
+          return part.kind === "diode" || /tvs|esd|smf|tpd|压敏/i.test(`${part.mpn} ${part.desc ?? ""}`);
+        });
+        if (protectedNet) continue;
+        issues.push({
+          code: "ERC030",
+          severity: "warning",
+          title: "USB-C VBUS 缺少保护",
+          detail: `${comp.ref} 的 VBUS（${netName}）上没有 TVS/ESD 或防反接二极管，插拔浪涌和静电会直接打到后级`,
+          anchor: { ref: comp.ref, net: netName },
+          hint: "在 VBUS 入口加 TVS（如 SMF5.0A）或肖特基防反接",
+        });
+      }
+    }
   }
 
   // --- INFO 料号未核验 ---

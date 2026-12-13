@@ -203,6 +203,47 @@ function parseResistance(value: string): number | undefined {
   return Number(m[1]) * mult;
 }
 
+function parseVolts(value?: string): number | undefined {
+  if (!value) return undefined;
+  const m = /([\d.]+)\s*(m?)V/i.exec(value);
+  if (!m) return undefined;
+  return Number(m[1]) * (m[2] ? 1e-3 : 1);
+}
+
+function parseAmps(value?: string): number | undefined {
+  if (!value) return undefined;
+  const m = /([\d.]+)\s*(m?)A/i.exec(value);
+  if (!m) return undefined;
+  return Number(m[1]) * (m[2] ? 1e-3 : 1);
+}
+
+function parsePicofarads(value?: string): number | undefined {
+  const m = /([\d.]+)\s*pF/i.exec(value ?? "");
+  return m ? Number(m[1]) * 1e-12 : undefined;
+}
+
+function parseWatts(value?: string): number | undefined {
+  const m = /([\d.]+)\s*(m?)W/i.exec(value ?? "");
+  return m ? Number(m[1]) * (m[2] ? 1e-3 : 1) : undefined;
+}
+
+/** 单值电压；"900mV~6V" 这类可调范围不猜 */
+function singleVolt(value?: string): number | undefined {
+  if (!value || /~/.test(value)) return undefined;
+  return parseVolts(value);
+}
+
+/** 立创描述里的「正向压降(Vf):2.1V」「正向电流:10mA」 */
+function vfFromDesc(desc: string): number | undefined {
+  const m = /正向压降\s*\(?Vf\)?[：:]\s*([\d.]+)\s*(m?)V/i.exec(desc);
+  return m ? Number(m[1]) * (m[2] ? 1e-3 : 1) : undefined;
+}
+
+function ifFromDesc(desc: string): number | undefined {
+  const m = /正向电流[：:]\s*([\d.]+)\s*(m?)A/i.exec(desc);
+  return m ? Number(m[1]) * (m[2] ? 1e-3 : 1) : undefined;
+}
+
 /* ---------------- 主流程 ---------------- */
 
 const SKIP_TITLE = /^(Ground|Power)-|^pid[0-9a-f]{8,}$|^[0-9a-f]{32}$|^Sheet-Symbol/i;
@@ -295,6 +336,43 @@ function importProject(file: string, parts: Map<string, ImportedPart>): {
     if (kind === "resistor") {
       const r = parseResistance(value);
       if (r !== undefined) attrs.resistance = round(r);
+    }
+
+    // 立创的器件属性里带了规格书级别的参数，能抽就抽，抽不到不瞎猜
+    const raw = a as Record<string, string>;
+    const lowPower = raw["Power(Watts)"] ?? raw["Power Dissipation (Pd)"] ?? raw["Power Dissipation"] ?? raw["Pd - Power Dissipation"];
+    if (kind === "resistor" || kind === "diode") {
+      const p = parseWatts(lowPower);
+      if (p !== undefined) attrs.pmax = round(p);
+    }
+    if (kind === "capacitor") {
+      const v = parseVolts(raw["Voltage Rating"]);
+      if (v !== undefined) attrs.vmax = v;
+    }
+    if (kind === "diode" || kind === "led") {
+      const vf =
+        parseVolts(raw["Voltage - Forward(Vf)"] ?? raw["Voltage - Forward(Vf@If)"] ?? raw["Forward Voltage (Vf@If)"]) ??
+        vfFromDesc(desc);
+      if (vf !== undefined) attrs.vf = round(vf);
+      const i = parseAmps(raw["Forward Current"]) ?? ifFromDesc(desc);
+      if (i !== undefined) attrs.imax = round(i);
+    }
+    if (kind === "crystal") {
+      const cl = parsePicofarads(raw["Load Capacitance"]);
+      if (cl !== undefined) attrs.cl = cl;
+    }
+    if (kind === "regulator") {
+      const vo = singleVolt(raw["Output Voltage"]);
+      if (vo !== undefined) attrs.vout = vo;
+      const io = parseAmps(raw["Output Current"]);
+      if (io !== undefined) attrs.ioutMax = round(io);
+      const range = /([\d.]+)\s*V?\s*~\s*([\d.]+)\s*V/i.exec(raw["Voltage - Supply"] ?? "");
+      if (range) attrs.vinMin = Number(range[1]);
+    }
+    if (kind === "ic") {
+      const range = /([\d.]+)\s*V?\s*~\s*([\d.]+)\s*V/i.exec(raw["Voltage - Supply"] ?? "");
+      const vmax = parseVolts(raw["Voltage-Supply(Max)"]) ?? (range ? Number(range[2]) : undefined);
+      if (vmax !== undefined) attrs.vmax = vmax;
     }
 
     const idSeed = (mpn || lcsc || title).replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);

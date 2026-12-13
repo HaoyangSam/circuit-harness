@@ -12,6 +12,8 @@
     "demo": "tsx src/cli.ts build examples/stm32-min.json --out out/stm32-min",
     "build": "tsc -p tsconfig.json",
     "test:guard": "tsx scripts/guard-check.ts",
+    "test:rules": "tsx scripts/rules-regression.ts",
+    "test": "tsx scripts/guard-check.ts && tsx scripts/rules-regression.ts",
     "mock:model": "node scripts/mock-model.cjs",
     "import:parts": "tsx src/library/import-epru.ts",
     "start": "tsx src/server.ts",

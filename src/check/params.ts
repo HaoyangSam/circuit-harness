@@ -223,7 +223,10 @@ export function checkParams(model: DesignModel): Issue[] {
   // --- ERC025 晶振负载电容匹配 ---
   for (const xtal of model.components.filter((c) => c.part.kind === "crystal")) {
     const target = xtal.part.attrs?.cl;
-    if (!target) continue;
+    if (!target) {
+      note("ERC025", "晶振负载电容", "器件没有标称负载电容 CL，无法核算", xtal.ref);
+      continue;
+    }
     const sides = ["1", "3"].map((p) => pinNet(model, xtal.ref, p)).filter(Boolean) as string[];
     if (sides.length !== 2) {
       note("ERC025", "晶振负载电容", "两端没有分别接到有效网络", xtal.ref);

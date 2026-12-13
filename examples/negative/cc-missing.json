@@ -1,0 +1,286 @@
+{
+  "meta": {
+    "name": "反例：USB-C 缺少 CC 下拉",
+    "rev": 1,
+    "targets": [
+      "lceda"
+    ]
+  },
+  "requirements": {
+    "title": "USB-C 输入转 3.3V 的小功率供电板",
+    "summary": "USB-C 取 5V，肖特基防反接，SOT-23-5 LDO 降 3.3V，P-MOS 做高边防反接，LED 做电源指示。",
+    "vin": 5,
+    "rails": [
+      {
+        "name": "VBUS",
+        "voltage": 5,
+        "imax": 0.5
+      },
+      {
+        "name": "VIN",
+        "voltage": 5,
+        "imax": 0.5
+      },
+      {
+        "name": "3V3",
+        "voltage": 3.3,
+        "imax": 0.3
+      }
+    ],
+    "interfaces": [
+      "USB2.0"
+    ],
+    "notes": [
+      "CC1/CC2 各挂 4.7k 下拉，向充电器申请 5V",
+      "D+/D- 引到排针位置备用，本板不做 USB 通信"
+    ]
+  },
+  "components": [
+    {
+      "ref": "J1",
+      "part": "USB-C-16P",
+      "value": "USB-C"
+    },
+    {
+      "ref": "R1",
+      "part": "R-0402-4K7",
+      "value": "4.7k"
+    },
+    {
+      "ref": "R2",
+      "part": "C-0402-100N",
+      "value": "100nF"
+    },
+    {
+      "ref": "D1",
+      "part": "D-SCH-B5817W",
+      "value": "B5817W"
+    },
+    {
+      "ref": "C1",
+      "part": "C-0603-1U",
+      "value": "1uF"
+    },
+    {
+      "ref": "U1",
+      "part": "LDO-ME6212C33"
+    },
+    {
+      "ref": "C2",
+      "part": "C-0603-1U",
+      "value": "1uF"
+    },
+    {
+      "ref": "Q1",
+      "part": "Q-PMOS-CJ3401"
+    },
+    {
+      "ref": "R3",
+      "part": "R-0402-220R",
+      "value": "220"
+    },
+    {
+      "ref": "LED1",
+      "part": "LED-0805",
+      "value": "RED"
+    }
+  ],
+  "nets": [
+    {
+      "name": "VBUS",
+      "class": "power",
+      "voltage": 5,
+      "nodes": [
+        {
+          "ref": "J1",
+          "pin": "2"
+        },
+        {
+          "ref": "J1",
+          "pin": "11"
+        },
+        {
+          "ref": "D1",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "name": "VIN",
+      "class": "power",
+      "voltage": 5,
+      "nodes": [
+        {
+          "ref": "D1",
+          "pin": "1"
+        },
+        {
+          "ref": "C1",
+          "pin": "1"
+        },
+        {
+          "ref": "U1",
+          "pin": "1"
+        },
+        {
+          "ref": "U1",
+          "pin": "3"
+        }
+      ]
+    },
+    {
+      "name": "3V3",
+      "class": "power",
+      "voltage": 3.3,
+      "nodes": [
+        {
+          "ref": "U1",
+          "pin": "5"
+        },
+        {
+          "ref": "C2",
+          "pin": "1"
+        },
+        {
+          "ref": "Q1",
+          "pin": "3"
+        }
+      ]
+    },
+    {
+      "name": "GND",
+      "class": "ground",
+      "nodes": [
+        {
+          "ref": "J1",
+          "pin": "1"
+        },
+        {
+          "ref": "J1",
+          "pin": "12"
+        },
+        {
+          "ref": "J1",
+          "pin": "13"
+        },
+        {
+          "ref": "J1",
+          "pin": "14"
+        },
+        {
+          "ref": "R1",
+          "pin": "2"
+        },
+        {
+          "ref": "R2",
+          "pin": "2"
+        },
+        {
+          "ref": "C1",
+          "pin": "2"
+        },
+        {
+          "ref": "U1",
+          "pin": "2"
+        },
+        {
+          "ref": "C2",
+          "pin": "2"
+        },
+        {
+          "ref": "Q1",
+          "pin": "1"
+        },
+        {
+          "ref": "LED1",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "CC1",
+      "class": "signal",
+      "nodes": [
+        {
+          "ref": "J1",
+          "pin": "4"
+        },
+        {
+          "ref": "R1",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "CC2",
+      "class": "signal",
+      "nodes": [
+        {
+          "ref": "J1",
+          "pin": "10"
+        },
+        {
+          "ref": "R2",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "DP",
+      "class": "signal",
+      "nodes": [
+        {
+          "ref": "J1",
+          "pin": "6"
+        },
+        {
+          "ref": "J1",
+          "pin": "7"
+        }
+      ]
+    },
+    {
+      "name": "DN",
+      "class": "signal",
+      "nodes": [
+        {
+          "ref": "J1",
+          "pin": "5"
+        },
+        {
+          "ref": "J1",
+          "pin": "8"
+        }
+      ]
+    },
+    {
+      "name": "PWR_OUT",
+      "class": "power",
+      "voltage": 3.3,
+      "nodes": [
+        {
+          "ref": "Q1",
+          "pin": "2"
+        },
+        {
+          "ref": "R3",
+          "pin": "1"
+        }
+      ]
+    },
+    {
+      "name": "LED_A",
+      "class": "signal",
+      "nodes": [
+        {
+          "ref": "R3",
+          "pin": "2"
+        },
+        {
+          "ref": "LED1",
+          "pin": "2"
+        }
+      ]
+    }
+  ]
+}
