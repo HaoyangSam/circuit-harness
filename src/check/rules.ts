@@ -86,19 +86,33 @@ export function runChecks(model: DesignModel): Issue[] {
     }
   }
 
-  // --- ERC009 单点网络 ---
+  // --- ERC009 空网络 / 单点网络 ---
+  // 空网络可以直接删；但只有 1 个节点的网络不能删——删了等于把「悬空引脚」藏起来。
   for (const net of model.nets) {
-    if (net.nodes.length > 1) continue;
-    issues.push({
-      code: "ERC009",
-      severity: "warning",
-      title: "单点网络",
-      detail: `网络 ${net.name} 只有 ${net.nodes.length} 个连接点${net.nodes[0] ? `（${net.nodes[0].ref}.${net.nodes[0].pin}）` : ""}`,
-      anchor: { net: net.name },
-      hint: "补全连接，或删除这个空网络",
-      repair: [{ kind: "drop_net", name: net.name }],
-      repairLabel: `删除空网络 ${net.name}`,
-    });
+    if (net.nodes.length === 0) {
+      issues.push({
+        code: "ERC009",
+        severity: "warning",
+        title: "空网络",
+        detail: `网络 ${net.name} 没有任何连接点`,
+        anchor: { net: net.name },
+        hint: "删除这个空网络",
+        repair: [{ kind: "drop_net", name: net.name }],
+        repairLabel: `删除空网络 ${net.name}`,
+      });
+      continue;
+    }
+    if (net.nodes.length === 1) {
+      const n = net.nodes[0];
+      issues.push({
+        code: "ERC009",
+        severity: "error",
+        title: "引脚悬空（网络只有一端）",
+        detail: `${n.ref}.${n.pin} 接在网络 ${net.name} 上，但全网只有这一个连接点，等于没有接`,
+        anchor: { ref: n.ref, pin: n.pin, net: net.name },
+        hint: "把另一端接上（如接到排针/连接器），或去掉这个网络",
+      });
+    }
   }
 
   // --- ERC008 缺少地网络 ---
