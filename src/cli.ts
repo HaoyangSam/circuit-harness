@@ -186,6 +186,13 @@ async function main() {
       mkdirSync(outDir, { recursive: true });
       banner("PCB 生成（pcbnew + Freerouting）");
       const built = buildDesign(loadSpec(arg), { repair: true });
+      const blocking = built.issuesAfter.filter((i) => i.severity === "error");
+      if (blocking.length && !flags.get("force")) {
+        console.log(`   ${C.red}✗ 有 ${blocking.length} 个未解决的 error，拒绝出板${C.reset}`);
+        for (const e of blocking.slice(0, 5)) console.log(`     ${e.code} ${e.title} — ${e.detail}`);
+        console.log(`   ${C.dim}修好后重跑，或加 --force 强制出板${C.reset}\n`);
+        break;
+      }
       const r = buildPcb(built.model, outDir, { route: Boolean(flags.get("route")) });
       for (const l of r.log) console.log(`   ${l.startsWith("未") || l.includes("失败") ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
       console.log(`\n   板文件: ${r.pcbPath}`);

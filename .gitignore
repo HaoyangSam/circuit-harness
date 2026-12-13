@@ -1,7 +1,7 @@
 node_modules/
 out/
 dist/
-tools/freerouting.jar
+tools/freerouting*.jar
 *.log
 .DS_Store
 Thumbs.db

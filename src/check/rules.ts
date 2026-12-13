@@ -1,6 +1,7 @@
 import type { Issue } from "../ir/issues.js";
 import type { DesignModel, ResolvedNet } from "../model.js";
 import { getPart } from "../library/parts.js";
+import { checkParams } from "./params.js";
 
 /** 复位 / 使能类输入脚，浮空会导致上电行为不确定 */
 const PULL_REQUIRED = /^(NRST|RESET|RST|BOOT0|BOOT1|EN|SHDN)$/i;
@@ -249,6 +250,9 @@ export function runChecks(model: DesignModel): Issue[] {
       hint: "接上立创商城 API 后可自动补全并核验库存与价格",
     });
   }
+
+  // --- 参数校验：合法之后还要能用 ---
+  issues.push(...checkParams(model));
 
   return issues;
 }

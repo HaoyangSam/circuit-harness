@@ -32,6 +32,12 @@ export interface PartAttrs {
   capacitance?: number;
   /** 阻值 */
   resistance?: number;
+  /** 额定功率 W（电阻） */
+  pmax?: number;
+  /** LED 正向压降 V */
+  vf?: number;
+  /** 晶振标称负载电容 F */
+  cl?: number;
 }
 
 export interface PartDef {
@@ -113,7 +119,7 @@ const PARTS: PartDef[] = [
     lcsc: null,
     lcscVerified: false,
     pins: bipolar(),
-    attrs: { resistance: 10_000, imax: 0.05, vmax: 50 },
+    attrs: { resistance: 10_000, imax: 0.05, vmax: 50, pmax: 0.0625 },
     desc: "0402 贴片电阻（默认 10kΩ）",
   },
   {
@@ -125,7 +131,7 @@ const PARTS: PartDef[] = [
     lcsc: null,
     lcscVerified: false,
     pins: bipolar(),
-    attrs: { resistance: 10_000, imax: 0.1, vmax: 75 },
+    attrs: { resistance: 10_000, imax: 0.1, vmax: 75, pmax: 0.1 },
     desc: "0603 贴片电阻（默认 10kΩ）",
   },
   {
@@ -188,7 +194,7 @@ const PARTS: PartDef[] = [
       { num: "1", name: "K", type: "passive" },
       { num: "2", name: "A", type: "passive" },
     ],
-    attrs: { vmax: 5 },
+    attrs: { vmax: 5, vf: 2.0, imax: 0.02 },
     desc: "0805 红色 LED",
   },
   {
@@ -220,7 +226,8 @@ const PARTS: PartDef[] = [
       { num: "3", name: "XOUT", type: "passive" },
       { num: "4", name: "GND", type: "passive" },
     ],
-    desc: "3225 封装 8MHz 无源晶振",
+    attrs: { cl: 20e-12 },
+    desc: "3225 封装 8MHz 无源晶振，负载电容 20pF",
   },
   {
     id: "STM32F103C8T6",
