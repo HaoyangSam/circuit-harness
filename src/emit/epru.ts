@@ -79,7 +79,7 @@ export interface EpruPad {
   y: number;
   w: number;
   h: number;
-  shape: "RECT" | "ELLIPSE";
+  shape: "RECT" | "ELLIPSE" | "OVAL";
   /** 通孔焊盘的钻孔（mil），贴片焊盘不填 */
   hole?: { w: number; h: number };
   /** 1 = TOP（贴片），12 = MULTI（通孔） */
@@ -229,10 +229,11 @@ function footprintDoc(part: EpruPart): Doc {
     toBuf(y0 - 2),
   ]);
 
-  for (const pad of part.pads) {
+  for (const [padIdx, pad] of part.pads.entries()) {
     records.push({
       type: "PAD",
-      id: uuidOf(`${part.footprintName}:pad:${pad.number}`),
+      // 同号焊盘可能有多个（如 SOT-223 的中脚与散热片），所以 id 带上序号
+      id: uuidOf(`${part.footprintName}:pad:${padIdx}`),
       payload: {
         groupId: 0,
         netName: "",
@@ -772,15 +773,26 @@ export function parseEpru(text: string): ParsedDoc[] {
   return docs;
 }
 
+export interface EpruCheckOptions {
+  /**
+   * 必须连到导线的引脚（"R1.1" 形式）。真实设计里没接网络的上拉/悬空脚是正常的，
+   * 传了这个集合就只对「本来该连」的引脚做悬空判断。
+   */
+  required?: Set<string>;
+}
+
 export interface EpruCheck {
   ok: boolean;
   problems: string[];
+  /** 本来就没接网络的引脚（"R1.1" 形式），不算错误 */
+  unconnected: string[];
   stats: { docs: number; components: number; nets: number; pins: number; footprints: number; symbols: number; devices: number };
 }
 
 /** 结构自检：组件 → 器件 → 符号/封装 是否闭环，引脚与焊盘是否一一对应 */
-export function checkEpru(text: string): EpruCheck {
+export function checkEpru(text: string, opts: EpruCheckOptions = {}): EpruCheck {
   const problems: string[] = [];
+  const unconnected: string[] = [];
   const docs = parseEpru(text);
   const byUuid = new Map(docs.filter((d) => d.uuid).map((d) => [d.uuid, d]));
 
@@ -844,7 +856,13 @@ export function checkEpru(text: string): EpruCheck {
         .flatMap((r) => [`${r.payload.startX},${r.payload.startY}`, `${r.payload.endX},${r.payload.endY}`]),
     );
     for (const pin of pinPoints) {
-      if (!ends.has(pin.at)) problems.push(`引脚 ${pin.label} 悬空（${pin.at} 处没有导线端点）`);
+      if (ends.has(pin.at)) continue;
+      // 没有 required 时保持严格：所有引脚都必须连到导线（v2 切片的反向验证依赖这条）
+      if (!opts.required || opts.required.has(pin.label)) {
+        problems.push(`引脚 ${pin.label} 悬空（${pin.at} 处没有导线端点）`);
+      } else {
+        unconnected.push(pin.label);
+      }
     }
     pins += pinPoints.length;
   }
@@ -878,6 +896,7 @@ export function checkEpru(text: string): EpruCheck {
   return {
     ok: problems.length === 0,
     problems,
+    unconnected,
     stats: {
       docs: docs.length,
       components,

@@ -197,6 +197,19 @@ function validate(nets: NetWire[], pins: PinPt[], model: DesignModel): void {
       const a = segs[i];
       const b = segs[j];
       if (a.net === b.net) continue;
+
+      // 一条线的端点落在另一条线的中间 = T 形连接，两个网络被直接短在一起
+      for (const [one, other] of [
+        [a, b],
+        [b, a],
+      ] as const) {
+        for (const pt of [one.a, one.b]) {
+          if (insideStrict(pt, other.a, other.b)) {
+            problems.push(`网络 ${one.net} 的导线端点 (${pt[0]},${pt[1]}) 落在 ${other.net} 的导线上`);
+          }
+        }
+      }
+
       const aVert = Math.abs(a.a[0] - a.b[0]) < EPS;
       const bVert = Math.abs(b.a[0] - b.b[0]) < EPS;
       if (aVert && bVert && Math.abs(a.a[0] - b.a[0]) < EPS) {
@@ -217,4 +230,14 @@ function validate(nets: NetWire[], pins: PinPt[], model: DesignModel): void {
   if (problems.length) {
     throw new Error(`导线自检未通过：\n  - ${problems.slice(0, 8).join("\n  - ")}`);
   }
+}
+
+/** 点是否严格落在某条线段内部（含共线判断），端点不算 */
+function insideStrict(p: [number, number], a: [number, number], b: [number, number]): boolean {
+  const cross = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (len < EPS || Math.abs(cross) / len > EPS) return false;
+  const dot = (p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1]);
+  const l2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2;
+  return dot > EPS && dot < l2 - EPS;
 }

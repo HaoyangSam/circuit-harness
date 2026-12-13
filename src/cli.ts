@@ -125,7 +125,11 @@ async function cmdBuild(path: string, flags: Map<string, string | boolean>) {
       placement: d.placement,
       nets: d.nets,
     });
-    const check = checkEpru(readFileSync(epro.epruPath, "utf8"));
+    const check = checkEpru(readFileSync(epro.epruPath, "utf8"), {
+      required: new Set(
+        result.model.nets.flatMap((n) => (n.nodes.length >= 2 ? n.nodes.map((nd) => `${nd.ref}.${nd.pin}`) : [])),
+      ),
+    });
     if (check.ok) {
       console.log(`   ${C.dim}→${C.reset} ${epro.zipPath} ${C.dim}（立创EDA 原生工程：${check.stats.components} 器件，结构自检通过）${C.reset}`);
     } else {
@@ -440,7 +444,11 @@ async function main() {
       console.log(`   ${C.dim}→${C.reset} ${result.zipPath}`);
       console.log(`   ${C.dim}→${C.reset} ${result.epruPath}`);
 
-      const check = checkEpru(readFileSync(result.epruPath, "utf8"));
+      const check = checkEpru(readFileSync(result.epruPath, "utf8"), {
+        required: new Set(
+          built.model.nets.flatMap((n) => (n.nodes.length >= 2 ? n.nodes.map((nd) => `${nd.ref}.${nd.pin}`) : [])),
+        ),
+      });
       const s = check.stats;
       console.log(
         `   文档 ${s.docs}（符号 ${s.symbols} / 封装 ${s.footprints} / 器件 ${s.devices}）· 组件 ${s.components} · 导线 ${s.nets} · 引脚 ${s.pins}`,
@@ -455,13 +463,16 @@ async function main() {
       }
       for (const [key, refs] of bySource) {
         const [source, footprint] = key.split("|");
-        const mark = source === "verified" ? C.green + "✓" : C.yellow + "·";
+        const mark = source === "verified" || source === "lceda-sample" ? C.green + "✓" : C.yellow + "·";
         console.log(`   ${mark}${C.reset} ${footprint.padEnd(18)} ${C.dim}${source}${C.reset}  ${refs.join(" ")}`);
       }
 
       if (check.ok) {
+        const un = check.unconnected.length;
         console.log(
-          `   ${C.green}✓ 结构自检通过${C.reset}：${s.pins} 个引脚全部落在导线端点上，每个组件的封装都指向工程内的 FOOTPRINT 文档`,
+          `   ${C.green}✓ 结构自检通过${C.reset}：${s.pins} 个引脚中 ${s.pins - un} 个按设计连到导线${
+            un ? `，${un} 个本来就没接网络` : ""
+          }`,
         );
       } else {
         for (const p of check.problems) console.log(`   ${C.red}✗${C.reset} ${p}`);
