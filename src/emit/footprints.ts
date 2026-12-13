@@ -25,9 +25,9 @@ export interface FootprintGeom {
 const TOP = 1;
 const MULTI = 12;
 
-/** 0603 通用（电阻/电容/电感）焊盘 */
+/** 0603 通用（电阻/电容/电感）焊盘：还没有在真实工程里核对的默认值 */
 const SMD_0603 = { w: 35.43, h: 37.4, dx: 32.48 };
-/** 0805 通用（电容/LED）焊盘 */
+/** 0805 通用（电容/LED）焊盘：还没有在真实工程里核对的默认值 */
 const SMD_0805 = { w: 39.37, h: 57.09, dx: 37.4 };
 
 function twoPad(name: string, source: FootprintSource, w: number, h: number, dx: number): FootprintGeom {
@@ -116,19 +116,124 @@ const SW_4P: FootprintGeom = {
   ],
 };
 
+/* ---------- 下面几个多脚封装都取自真实立创工程里的同型号器件 ---------- */
+
+/** SOT-23-3（Pebby 工程里的 CJ3401 / SS8050 封装）：1、2 在右，3 在左 */
+const SOT23_3: FootprintGeom = {
+  name: "SOT-23-3",
+  source: "lceda-sample",
+  pads: [
+    { number: "1", x: 48.625, y: -37.4, w: 42.126, h: 23.622, shape: "RECT", layerId: TOP },
+    { number: "2", x: 48.625, y: 37.4, w: 42.126, h: 23.622, shape: "RECT", layerId: TOP },
+    { number: "3", x: -48.625, y: 0, w: 42.126, h: 23.622, shape: "RECT", layerId: TOP },
+  ],
+};
+
+/** SOT-23-5（Pebby 工程里的 ME6212C33M5G 封装）：1~3 在下排，4、5 在上排 */
+const SOT23_5: FootprintGeom = {
+  name: "SOT-23-5",
+  source: "lceda-sample",
+  pads: [
+    { number: "1", x: -37.4, y: -45.42, w: 19.291, h: 45.551, shape: "RECT", layerId: TOP },
+    { number: "2", x: 0, y: -45.42, w: 19.291, h: 45.551, shape: "RECT", layerId: TOP },
+    { number: "3", x: 37.4, y: -45.42, w: 19.291, h: 45.551, shape: "RECT", layerId: TOP },
+    { number: "4", x: 37.4, y: 45.42, w: 19.291, h: 46.26, shape: "RECT", layerId: TOP },
+    { number: "5", x: -37.4, y: 45.42, w: 19.291, h: 46.26, shape: "RECT", layerId: TOP },
+  ],
+};
+
+/** SOT-23-6（Pebby 工程里的 TP4057 / USBLC6 封装）：1~3 在右，4~6 在左 */
+const SOT23_6: FootprintGeom = {
+  name: "SOT-23-6",
+  source: "lceda-sample",
+  pads: [
+    { number: "1", x: 53.15, y: -37.4, w: 43.307, h: 23.622, shape: "RECT", layerId: TOP },
+    { number: "2", x: 53.15, y: 0, w: 43.307, h: 23.622, shape: "RECT", layerId: TOP },
+    { number: "3", x: 53.15, y: 37.4, w: 43.307, h: 23.622, shape: "RECT", layerId: TOP },
+    { number: "4", x: -53.15, y: 37.4, w: 43.307, h: 23.622, shape: "RECT", layerId: TOP },
+    { number: "5", x: -53.15, y: 0, w: 43.307, h: 23.622, shape: "RECT", layerId: TOP },
+    { number: "6", x: -53.15, y: -37.4, w: 43.307, h: 23.622, shape: "RECT", layerId: TOP },
+  ],
+};
+
+/**
+ * USB-C 16P 母座（Pebby 工程里的 TYPE-C 16PIN 2MD(073) / C2765186）。
+ * 编号 1~12 对应 A1B12 … B1A12，13/14 是两侧固定脚（各占两个焊盘）。
+ */
+const USB_C_16P: FootprintGeom = {
+  name: "USB-C-16P",
+  source: "lceda-sample",
+  pads: [
+    { number: "1", x: -125.985, y: 93.505, w: 21.654, h: 43.307, shape: "RECT", layerId: TOP },
+    { number: "2", x: -94.485, y: 93.505, w: 21.654, h: 43.307, shape: "RECT", layerId: TOP },
+    { number: "3", x: -68.895, y: 93.505, w: 11.811, h: 43.307, shape: "RECT", layerId: TOP },
+    { number: "4", x: -49.205, y: 93.505, w: 11.811, h: 43.307, shape: "RECT", layerId: TOP },
+    { number: "5", x: -29.525, y: 93.505, w: 11.811, h: 43.307, shape: "RECT", layerId: TOP },
+    { number: "6", x: -9.845, y: 93.505, w: 11.811, h: 43.307, shape: "RECT", layerId: TOP },
+    { number: "7", x: 9.845, y: 93.505, w: 11.811, h: 43.307, shape: "RECT", layerId: TOP },
+    { number: "8", x: 29.525, y: 93.505, w: 11.811, h: 43.307, shape: "RECT", layerId: TOP },
+    { number: "9", x: 49.215, y: 93.505, w: 11.811, h: 43.307, shape: "RECT", layerId: TOP },
+    { number: "10", x: 68.905, y: 93.505, w: 11.811, h: 43.307, shape: "RECT", layerId: TOP },
+    { number: "11", x: 94.495, y: 93.505, w: 21.654, h: 43.307, shape: "RECT", layerId: TOP },
+    { number: "12", x: 125.985, y: 93.505, w: 21.654, h: 43.307, shape: "RECT", layerId: TOP },
+    {
+      number: "13",
+      x: -170.275,
+      y: 71.855,
+      w: 43.307,
+      h: 78.74,
+      shape: "OVAL",
+      hole: { w: 59.055, h: 23.622 },
+      layerId: MULTI,
+    },
+    {
+      number: "14",
+      x: 170.275,
+      y: 71.855,
+      w: 43.307,
+      h: 78.74,
+      shape: "OVAL",
+      hole: { w: 59.056, h: 23.622 },
+      layerId: MULTI,
+    },
+    {
+      number: "13",
+      x: -170.275,
+      y: -93.505,
+      w: 47.244,
+      h: 70.866,
+      shape: "OVAL",
+      hole: { w: 47.244, h: 23.622 },
+      layerId: MULTI,
+    },
+    {
+      number: "14",
+      x: 170.275,
+      y: -93.505,
+      w: 47.244,
+      h: 70.866,
+      shape: "OVAL",
+      hole: { w: 47.244, h: 23.622 },
+      layerId: MULTI,
+    },
+  ],
+};
+
 const TABLE = new Map<string, FootprintGeom>(
   [
     // 0402：v2 切片实测尺寸
     twoPad("R0402", "verified", 22.27, 21.26, 17.04),
     twoPad("C0402", "verified", 22.27, 23.62, 17.04),
-    // 0603 / 0805：KiCad 标准尺寸换算
-    twoPad("R0603", "kicad-standard", SMD_0603.w, SMD_0603.h, SMD_0603.dx),
-    twoPad("C0603", "kicad-standard", SMD_0603.w, SMD_0603.h, SMD_0603.dx),
+    // 0603 / 0805：取自 Pebby 工程里同尺寸电阻/电容的真实封装
+    twoPad("R0603", "lceda-sample", 31.751, 34.016, 29.66),
+    twoPad("C0603", "lceda-sample", 31.496, 35.433, 27.56),
+    twoPad("C0805", "lceda-sample", 55.512, 53.15, 39.37),
+    twoPad("LED1608", "lceda-sample", 31.496, 31.496, 29.488),
+    // 这几种样例工程里没有，仍用 KiCad 标准尺寸换算，尚未在立创核对
     twoPad("L0603", "kicad-standard", SMD_0603.w, SMD_0603.h, SMD_0603.dx),
-    twoPad("C0805", "kicad-standard", SMD_0805.w, SMD_0805.h, SMD_0805.dx),
     twoPad("LED0805", "kicad-standard", SMD_0805.w, SMD_0805.h, SMD_0805.dx),
-    // SOD-123：焊盘 0.9×1.2mm，中心距 ±1.65mm
-    twoPad("SOD123", "kicad-standard", 35.43, 47.24, 64.96),
+    // SOD-123：取自 Pebby 工程里的 B5817W 封装，焊盘 0.88×0.96mm，中心距 ±1.61mm
+    twoPad("SOD123", "lceda-sample", 34.646, 37.795, 63.39),
     // 排针：1x2 为实测，1x4 按 100mil 间距推出
     pinHeader("HDR-TH_1X2-P2.54", 2, "verified"),
     pinHeader("HDR-TH_1X4-P2.54", 4, "derived"),
@@ -136,7 +241,9 @@ const TABLE = new Map<string, FootprintGeom>(
 );
 
 // 大封装单独注册，避免和参数化的小封装混在一张表里
-for (const fp of [lqfp48(), SOT223, CRYSTAL_3225, SW_4P]) TABLE.set(fp.name, fp);
+for (const fp of [lqfp48(), SOT223, CRYSTAL_3225, SW_4P, SOT23_3, SOT23_5, SOT23_6, USB_C_16P]) {
+  TABLE.set(fp.name, fp);
+}
 
 /** KiCad 封装名 → 立创焊盘表；没覆盖的封装直接报错，不猜尺寸 */
 const BY_KICAD_NAME: Record<string, string> = {  "Resistor_SMD:R_0402_1005Metric": "R0402",
@@ -146,7 +253,12 @@ const BY_KICAD_NAME: Record<string, string> = {  "Resistor_SMD:R_0402_1005Metric
   "Inductor_SMD:L_0603_1608Metric": "L0603",
   "Capacitor_SMD:C_0805_2012Metric": "C0805",
   "LED_SMD:LED_0805_2012Metric": "LED0805",
+  "LED_SMD:LED_0603_1608Metric": "LED1608",
   "Diode_SMD:D_SOD-123": "SOD123",
+  "Package_TO_SOT_SMD:SOT-23": "SOT-23-3",
+  "Package_TO_SOT_SMD:SOT-23-5": "SOT-23-5",
+  "Package_TO_SOT_SMD:SOT-23-6": "SOT-23-6",
+  "Connector_USB:USB_C_Receptacle_USB2.0_16P": "USB-C-16P",
   "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical": "HDR-TH_1X2-P2.54",
   "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical": "HDR-TH_1X4-P2.54",
   "Package_QFP:LQFP-48_7x7mm_P0.5mm": "LQFP-48-7X7-P0.5",

@@ -180,8 +180,11 @@ export function checkParams(model: DesignModel): Issue[] {
 
   // --- ERC023/024 稳压器输入与压差 ---
   for (const reg of model.components.filter((c) => c.part.kind === "regulator")) {
-    const vinNet = pinNet(model, reg.ref, "3");
-    const voutNet = pinNet(model, reg.ref, "2");
+    // 先按引脚名找 VIN/VOUT（SOT-23-5 的 LDO 脚号和 SOT-223 不一样），找不到再退回 AMS1117 的 3/2
+    const pinByName = (want: RegExp, fallback: string) =>
+      reg.part.pins.find((p) => want.test(p.name.toUpperCase()))?.num ?? fallback;
+    const vinNet = pinNet(model, reg.ref, pinByName(/^(VIN|IN)$/, "3"));
+    const voutNet = pinNet(model, reg.ref, pinByName(/^(VOUT|OUT)$/, "2"));
     const vin = netVoltage(model, vinNet);
     const vout = netVoltage(model, voutNet) ?? reg.part.attrs?.vout;
     if (vin === undefined) {

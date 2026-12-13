@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-13T14:33:11.809Z",
+  "updatedAt": "2026-12-13T14:46:10.500Z",
   "parts": {
     "STM32F103C8T6": {
       "lcsc": "C8734",
@@ -221,6 +221,51 @@
       "source": "easyeda",
       "verifiedAt": "2026-12-13",
       "manufacturer": "Hubei KENTO Elec"
+    },
+    "Q-PMOS-CJ3401": {
+      "lcsc": "C13799",
+      "mpn": "CJ3401",
+      "footprint": "SOT-23",
+      "manufacturer": "CJ(江苏长电/长晶)",
+      "verified": true,
+      "source": "easyeda",
+      "verifiedAt": "2026-12-13"
+    },
+    "Q-NPN-SS8050": {
+      "lcsc": "C2150",
+      "mpn": "SS8050",
+      "footprint": "SOT-23",
+      "manufacturer": "CJ(江苏长电/长晶)",
+      "verified": true,
+      "source": "easyeda",
+      "verifiedAt": "2026-12-13"
+    },
+    "D-SCH-B5817W": {
+      "lcsc": "C7420328",
+      "mpn": "B5817W",
+      "footprint": "SOD-123",
+      "manufacturer": "宏迦橙",
+      "verified": true,
+      "source": "easyeda",
+      "verifiedAt": "2026-12-13"
+    },
+    "LDO-ME6212C33": {
+      "lcsc": "C81233",
+      "mpn": "ME6212C33M5G",
+      "footprint": "SOT-23-5",
+      "manufacturer": "MICRONE(南京微盟)",
+      "verified": true,
+      "source": "easyeda",
+      "verifiedAt": "2026-12-13"
+    },
+    "USB-C-16P": {
+      "lcsc": "C2765186",
+      "mpn": "TYPE-C 16PIN 2MD(073)",
+      "footprint": "SMD",
+      "manufacturer": "SHOU HAN(首韩)",
+      "verified": true,
+      "source": "easyeda",
+      "verifiedAt": "2026-12-13"
     }
   }
 }
