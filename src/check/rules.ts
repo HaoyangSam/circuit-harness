@@ -238,7 +238,7 @@ export function runChecks(model: DesignModel): Issue[] {
   }
 
   // --- INFO 料号未核验 ---
-  const unverified = model.components.filter((c) => !c.part.lcscVerified);
+  const unverified = model.components.filter((c) => !c.lcscVerified);
   if (unverified.length) {
     issues.push({
       code: "INF001",
