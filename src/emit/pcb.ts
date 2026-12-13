@@ -1,4 +1,5 @@
 import type { DesignModel } from "../model.js";
+import type { LayoutConstraint } from "../ir/schema.js";
 
 /**
  * PCB 布局输入：把 IR 的器件与网络整理成 pcbnew 能直接吃的规格。
@@ -11,6 +12,8 @@ export interface PcbSpec {
     footprint: string;
     pads: Record<string, string>;
   }>;
+  /** layoutHints.constraints：布局约束，由 pcb_layout.py 执行并复核 */
+  constraints: LayoutConstraint[];
 }
 
 /** 粗略估算板宽：按器件数量扩容，避免一列排到底 */
@@ -34,5 +37,5 @@ export function buildPcbSpec(model: DesignModel): PcbSpec {
       return { ref: c.ref, footprint: c.footprint, pads };
     });
 
-  return { width, components };
+  return { width, components, constraints: model.design.layoutHints?.constraints ?? [] };
 }

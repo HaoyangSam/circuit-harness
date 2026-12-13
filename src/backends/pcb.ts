@@ -83,6 +83,8 @@ export interface PcbResult {
   dsnPath: string;
   sesPath?: string;
   routed: boolean;
+  /** 未满足的 layoutHints 约束 */
+  constraintViolations: string[];
   /** 板子是否真的建出来了；false 时下游绝不能导 Gerber */
   ok: boolean;
   log: string[];
@@ -100,19 +102,30 @@ export function buildPcb(model: DesignModel, outDir: string, opts: { route?: boo
   const py = findKicadPython();
   if (!py) {
     log.push("未检测到 KiCad Python（pcbnew），跳过 PCB 生成");
-    return { specPath, pcbPath, dsnPath, routed: false, ok: false, log };
+    return { specPath, pcbPath, dsnPath, routed: false, ok: false, log, constraintViolations: [] };
   }
 
   const build = run(py, [resolve("tools", "pcb_layout.py"), specPath, pcbPath, dsnPath], 180000);
   log.push(build.ok ? "建板与 DSN 导出成功" : `建板失败：${build.out.split("\n").slice(-3).join(" | ")}`);
-  if (!build.ok) return { specPath, pcbPath, dsnPath, routed: false, ok: false, log };
+  // 布局约束由 pcb_layout.py 执行并复核，违反的会以 CONSTRAINT_FAIL 打印出来
+  const constraintViolations = build.out
+    .split("\n")
+    .filter((l) => l.startsWith("CONSTRAINT_FAIL:"))
+    .map((l) => l.replace("CONSTRAINT_FAIL:", "").trim());
+  for (const v of constraintViolations) log.push(`布局约束未满足：${v}`);
+  const fixed = build.out
+    .split("\n")
+    .filter((l) => l.startsWith("constraint_fix:"))
+    .map((l) => l.replace("constraint_fix:", "").trim());
+  for (const f of fixed) log.push(`按约束调整布局：${f}`);
+  if (!build.ok) return { specPath, pcbPath, dsnPath, routed: false, ok: false, log, constraintViolations };
 
-  if (!opts.route) return { specPath, pcbPath, dsnPath, routed: false, ok: true, log };
+  if (!opts.route) return { specPath, pcbPath, dsnPath, routed: false, ok: true, log, constraintViolations };
 
   const jar = findFreerouting();
   if (!jar) {
     log.push("未找到 freerouting.jar（tools/freerouting.jar），跳过布线");
-    return { specPath, pcbPath, dsnPath, routed: false, ok: true, log };
+    return { specPath, pcbPath, dsnPath, routed: false, ok: true, log, constraintViolations };
   }
 
   const route = run(
@@ -121,10 +134,10 @@ export function buildPcb(model: DesignModel, outDir: string, opts: { route?: boo
     600000,
   );
   log.push(route.ok ? "Freerouting 布线完成" : `布线失败：${route.out.split("\n").slice(-3).join(" | ")}`);
-  if (!route.ok || !existsSync(sesPath)) return { specPath, pcbPath, dsnPath, routed: false, ok: true, log };
+  if (!route.ok || !existsSync(sesPath)) return { specPath, pcbPath, dsnPath, routed: false, ok: true, log, constraintViolations };
 
   const imp = run(py, [resolve("tools", "pcb_import_ses.py"), pcbPath, sesPath], 180000);
   log.push(imp.ok ? `SES 回导成功：${imp.out.split("\n").filter((l) => l.startsWith("tracks") || l.startsWith("vias")).join(" ")}` : `SES 回导失败：${imp.out}`);
 
-  return { specPath, pcbPath, dsnPath, sesPath, routed: imp.ok, ok: true, log };
+  return { specPath, pcbPath, dsnPath, sesPath, routed: imp.ok, ok: true, log, constraintViolations };
 }

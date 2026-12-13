@@ -221,6 +221,13 @@ async function main() {
         process.exitCode = 1;
         break;
       }
+      if (r.constraintViolations.length) {
+        console.log(`\n${C.red}✗ 有 ${r.constraintViolations.length} 条布局约束未满足，未导出 Gerber${C.reset}`);
+        for (const v of r.constraintViolations) console.log(`   ${C.red}·${C.reset} ${v}`);
+        console.log(`${C.dim}   调整 layoutHints.constraints 或放宽 maxMm 后重跑${C.reset}\n`);
+        process.exitCode = 1;
+        break;
+      }
       const fab = exportFabrication(r.pcbPath, outDir);
       for (const l of fab.log) console.log(`   ${l.includes("失败") || l.includes("违规") || l.includes("未") ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
       console.log(`   ${C.dim}用 KiCad 打开 design.kicad_pcb 查看${C.reset}\n`);
@@ -338,6 +345,12 @@ async function main() {
       for (const l of pcb.log) console.log(`   ${l.includes("失败") || l.includes("未") ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
       if (!pcb.ok) {
         console.log(`\n${C.red}✗ 建板失败，未导出 Gerber${C.reset}\n`);
+        process.exitCode = 1;
+        break;
+      }
+      if (pcb.constraintViolations.length) {
+        console.log(`\n${C.red}✗ ${pcb.constraintViolations.length} 条布局约束未满足，停止全链路${C.reset}`);
+        for (const v of pcb.constraintViolations) console.log(`   ${C.red}·${C.reset} ${v}`);
         process.exitCode = 1;
         break;
       }

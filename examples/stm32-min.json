@@ -457,6 +457,24 @@
                         "flow":  "left_to_right",
                         "zones":  [
 
-                                  ]
+                                  ],
+                        "constraints":  [
+                                            {
+                                                "kind":  "near",
+                                                "a":  "Y1",
+                                                "b":  "U1",
+                                                "maxMm":  6
+                                            },
+                                            {
+                                                "kind":  "edge",
+                                                "ref":  "J1"
+                                            },
+                                            {
+                                                "kind":  "near",
+                                                "a":  "R1",
+                                                "b":  "U1",
+                                                "maxMm":  8
+                                            }
+                                        ]
                     }
 }

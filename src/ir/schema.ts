@@ -91,11 +91,25 @@ export const LinkSchema = z.object({
 });
 export type IRLink = z.infer<typeof LinkSchema>;
 
+export const ConstraintSchema = z.discriminatedUnion("kind", [
+  /** a 与 b 的包围盒间距不得超过 maxMm 毫米 */
+  z.object({
+    kind: z.literal("near"),
+    a: z.string(),
+    b: z.string(),
+    maxMm: z.number().positive().default(5),
+  }),
+  /** 该器件必须贴到板边（连接器、按键常用） */
+  z.object({ kind: z.literal("edge"), ref: z.string() }),
+]);
+export type LayoutConstraint = z.infer<typeof ConstraintSchema>;
+
 export const LayoutHintsSchema = z.object({
   flow: z.enum(["left_to_right", "top_to_bottom"]).default("left_to_right"),
   zones: z
     .array(z.object({ name: z.string(), refs: z.array(z.string()).default([]) }))
     .default([]),
+  constraints: z.array(ConstraintSchema).default([]),
 });
 export type LayoutHints = z.infer<typeof LayoutHintsSchema>;
 

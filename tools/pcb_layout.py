@@ -106,13 +106,15 @@ def main():
             )
         )
 
-    rects = []
+    rect_of = {}
 
-    def fits(r):
+    def fits(r, ignore=None):
         x, y, w, h = r
         if x < margin or y < margin:
             return False
-        for ax, ay, aw, ah in rects:
+        for ref, (ax, ay, aw, ah) in rect_of.items():
+            if ref == ignore:
+                continue
             if x < ax + aw + clearance and ax < x + w + clearance and y < ay + ah + clearance and ay < y + h + clearance:
                 return False
         return True
@@ -135,7 +137,7 @@ def main():
         if x_cursor + w > margin + usable and x_cursor > margin:
             x_cursor, y_cursor, row_h = margin, y_cursor + row_h + row_gap, 0.0
         set_center(fp, x_cursor + w / 2, y_cursor + h / 2)
-        rects.append(raw_bbox(fp))
+        rect_of[c["ref"]] = raw_bbox(fp)
         x_cursor += w + gap
         row_h = max(row_h, h)
 
@@ -146,13 +148,13 @@ def main():
             members.setdefault(net, set()).add(c["ref"])
     big_by_ref = {c["ref"]: fp for c, fp in bigs}
 
-    def shelf(fp):
+    def shelf(c, fp):
         nonlocal x_cursor, y_cursor, row_h
         w, h = size_mm(fp)
         if x_cursor + w > margin + usable and x_cursor > margin:
             x_cursor, y_cursor, row_h = margin, y_cursor + row_h + row_gap, 0.0
         set_center(fp, x_cursor + w / 2, y_cursor + h / 2)
-        rects.append(raw_bbox(fp))
+        rect_of[c["ref"]] = raw_bbox(fp)
         x_cursor += w + gap
         row_h = max(row_h, h)
 
@@ -179,7 +181,7 @@ def main():
     for c, fp in smalls:
         p = pick_parent(c)
         if p is None:
-            shelf(fp)
+            shelf(c, fp)
         else:
             by_parent.setdefault(p, []).append((c, fp))
 
@@ -207,16 +209,119 @@ def main():
             for dist, x, y in cands:
                 set_center(fp, x + w / 2, y + h / 2)
                 rb = raw_bbox(fp)
-                if fits(rb):
-                    rects.append(rb)
+                if fits(rb, ignore=c["ref"]):
+                    rect_of[c["ref"]] = rb
                     attached.append((c["ref"], parent, dist))
                     ok = True
                     break
             if not ok:
-                shelf(fp)
+                shelf(c, fp)
 
-    max_x = max(x + w for x, y, w, h in rects)
-    max_y = max(y + h for x, y, w, h in rects)
+    # --- layoutHints.constraints ---
+    fp_by_ref = {c["ref"]: fp for c, fp in placed}
+    violations = []
+
+    def gap_of(r1, r2):
+        dx = max(r1[0] - (r2[0] + r2[2]), r2[0] - (r1[0] + r1[2]), 0.0)
+        dy = max(r1[1] - (r2[1] + r2[3]), r2[1] - (r1[1] + r1[3]), 0.0)
+        return math.hypot(dx, dy)
+
+    def move_near(a, b, max_mm):
+        """把 a 挪到 b 周围最近的**可用**空位，间距不超过 max_mm"""
+        if a not in fp_by_ref or b not in fp_by_ref:
+            return "器件不存在"
+        fa = fp_by_ref[a]
+        bx, by, bw, bh = rect_of[b]
+        w, h = size_mm(fa)
+        cands = []
+        step = 0.5
+        reach = max(max_mm + 6.0, 12.0)
+        y = by - reach
+        while y < by + bh + reach:
+            x = bx - reach
+            while x < bx + bw + reach:
+                dx = max(bx - x, 0.0, x - (bx + bw))
+                dy = max(by - y, 0.0, y - (by + bh))
+                d = math.hypot(dx, dy)
+                if d <= max_mm:
+                    cands.append((d, x, y))
+                x += step
+            y += step
+        if not cands:
+            return "约束半径内没有候选位置"
+        cands.sort()
+        for _, x, y in cands:
+            set_center(fa, x + w / 2, y + h / 2)
+            rb = raw_bbox(fa)
+            if fits(rb, ignore=a):
+                rect_of[a] = rb
+                return None
+        return "约束半径内所有位置都被占用"
+
+    def move_to_edge(ref):
+        if ref not in fp_by_ref:
+            return "器件不存在"
+        f = fp_by_ref[ref]
+        r = rect_of[ref]
+        w, h = size_mm(f)
+        max_y = max(y + hh for _, y, _, hh in rect_of.values())
+        max_x = max(x + ww for x, _, ww, _ in rect_of.values())
+        # 四条边都试，沿边扫描找空位
+        spots = []
+        pos = margin
+        while pos < max_y:
+            spots.append((margin, pos))                 # 左边
+            pos += 1.0
+        pos = margin
+        while pos < max_x:
+            spots.append((pos, margin))                 # 上边
+            pos += 1.0
+        pos = margin
+        while pos < max_y:
+            spots.append((max_x - w - margin, pos))     # 右边
+            pos += 1.0
+        pos = margin
+        while pos < max_x:
+            spots.append((pos, max_y - h - margin))     # 下边
+            pos += 1.0
+        for x, y in spots:
+            set_center(f, x + w / 2, y + h / 2)
+            rb = raw_bbox(f)
+            if fits(rb, ignore=ref):
+                rect_of[ref] = rb
+                return None
+        return "四条边都没有空位"
+
+    for con in spec.get("constraints", []):
+        if con.get("kind") == "near":
+            a, b, mx = con["a"], con["b"], float(con.get("maxMm", 5))
+            g = gap_of(rect_of[a], rect_of[b]) if a in rect_of and b in rect_of else 999
+            if g > mx:
+                why = move_near(a, b, mx)
+                g = gap_of(rect_of[a], rect_of[b]) if a in rect_of and b in rect_of else 999
+                if g > mx:
+                    violations.append("%s 距 %s %.2fmm，超过 %.1fmm%s" % (a, b, g, mx, "（" + why + "）" if why else ""))
+                else:
+                    print("constraint_fix: %s -> near %s %.2fmm" % (a, b, g))
+            else:
+                print("constraint_ok: %s near %s %.2fmm" % (a, b, g))
+        elif con.get("kind") == "edge":
+            ref = con["ref"]
+            r = rect_of.get(ref)
+            if r is None:
+                violations.append("%s 不存在，无法贴边" % ref)
+                continue
+            if r[0] <= margin + 0.6:
+                print("constraint_ok: %s on edge" % ref)
+                continue
+            why = move_to_edge(ref)
+            if why:
+                violations.append("%s 未能贴边（%s）" % (ref, why))
+            else:
+                print("constraint_fix: %s -> edge" % ref)
+
+    max_x = max(x + w for x, y, w, h in rect_of.values())
+    max_y = max(y + h for x, y, w, h in rect_of.values())
     board_w = max(board_w, max_x + margin)
     board_h = max_y + margin
 
@@ -233,6 +338,9 @@ def main():
 
     print("components:", len(placed))
     print("board_mm:", round(board_w, 1), "x", round(board_h, 1))
+    for v in violations:
+        print("CONSTRAINT_FAIL:", v)
+    print("constraint_violations:", len(violations))
     if attached:
         avg = sum(d for _, _, d in attached) / len(attached)
         print("attached:", len(attached), "avg_parent_distance_mm:", round(avg, 2))
