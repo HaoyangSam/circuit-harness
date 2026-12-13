@@ -11,6 +11,7 @@
     "dev": "tsx src/cli.ts",
     "demo": "tsx src/cli.ts build examples/stm32-min.json --out out/stm32-min",
     "build": "tsc -p tsconfig.json",
+    "test:guard": "tsx scripts/guard-check.ts",
     "start": "tsx src/server.ts",
     "serve": "tsx src/server.ts"
   },

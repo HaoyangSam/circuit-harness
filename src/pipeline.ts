@@ -5,7 +5,7 @@ import { normalizeDesign } from "./ir/schema.js";
 import { resolveDesign, type DesignModel } from "./model.js";
 import { runChecks, summarize } from "./check/rules.js";
 import { checkLayout } from "./check/layout.js";
-import { autoRepair, type RepairLogEntry } from "./check/repair.js";
+import { autoRepair, type RepairLogEntry, type RepairViolation } from "./check/repair.js";
 import { layoutSchematic, type SchematicLayout } from "./layout/schematic.js";
 import { layoutBlocks } from "./layout/block.js";
 import { renderSchematic } from "./render/schematic.js";
@@ -37,10 +37,19 @@ export interface BuildResult {
   issuesBefore: Issue[];
   issuesAfter: Issue[];
   repairs: RepairLogEntry[];
+  /** 被安全策略拒绝的自动修复（不会执行，只报告） */
+  skippedRepairs: RepairViolation[];
   files: Record<string, string>;
 }
 
-function artifactSet(model: DesignModel, layout: SchematicLayout, issues: Issue[], before: Issue[], repairs: RepairLogEntry[]) {
+function artifactSet(
+  model: DesignModel,
+  layout: SchematicLayout,
+  issues: Issue[],
+  before: Issue[],
+  repairs: RepairLogEntry[],
+  skipped: RepairViolation[],
+) {
   const schematicSvg = renderSchematic(model, layout);
   const blockSvg = renderBlock(model, layoutBlocks(model));
   const guide = buildGuide({ model, layout, fullSvg: schematicSvg, issues });
@@ -74,13 +83,21 @@ function artifactSet(model: DesignModel, layout: SchematicLayout, issues: Issue[
   };
   for (const [name, svg] of Object.entries(guide.steps)) files[name] = svg;
 
-  if (repairs.length) {
-    files["repair-log.md"] = `# 自动修复记录\n\n首轮发现 ${before.length} 个问题，自动修复 ${repairs.length} 处。\n\n| 轮次 | 规则 | 修复动作 | 定位 |\n|---|---|---|---|\n${repairs
-      .map(
-        (r) =>
-          `| ${r.round} | ${r.code} | ${r.label} | ${[r.anchor.ref, r.anchor.pin, r.anchor.net].filter(Boolean).join(".") || "—"} |`,
-      )
-      .join("\n")}\n`;
+  if (repairs.length || skipped.length) {
+    const fixed = repairs.length
+      ? `首轮发现 ${before.length} 个问题，自动修复 ${repairs.length} 处。\n\n| 轮次 | 规则 | 修复动作 | 定位 |\n|---|---|---|---|\n${repairs
+          .map(
+            (r) =>
+              `| ${r.round} | ${r.code} | ${r.label} | ${[r.anchor.ref, r.anchor.pin, r.anchor.net].filter(Boolean).join(".") || "—"} |`,
+          )
+          .join("\n")}\n`
+      : "";
+    const refused = skipped.length
+      ? `\n## 被拒绝的修复（不会执行）\n\n安全策略只允许「补全连接」，不允许「删除已画出的东西」。\n\n| 规则 | 想做的动作 | 拒绝原因 |\n|---|---|---|\n${skipped
+          .map((s) => `| ${s.code} | ${s.label} | ${s.reason} |`)
+          .join("\n")}\n`
+      : "";
+    files["repair-log.md"] = `# 自动修复记录\n\n${fixed}${refused}`;
   }
 
   return files;
@@ -93,19 +110,21 @@ export function buildDesign(input: unknown, opts: BuildOptions = {}): BuildResul
 
   let design = parsed;
   let repairs: RepairLogEntry[] = [];
+  let skippedRepairs: RepairViolation[] = [];
 
   if (opts.repair !== false) {
     const rep = autoRepair(parsed, opts.maxRepairRounds ?? 5);
     design = rep.design;
     repairs = rep.log;
+    skippedRepairs = rep.skipped;
   }
 
   const model = resolveDesign(design);
   const layout = layoutSchematic(model);
   const issuesAfter = [...runChecks(model), ...checkLayout(layout).slice(0, 12)];
-  const files = artifactSet(model, layout, issuesAfter, issuesBefore, repairs);
+  const files = artifactSet(model, layout, issuesAfter, issuesBefore, repairs, skippedRepairs);
 
-  return { design, model, layout, issuesBefore, issuesAfter, repairs, files };
+  return { design, model, layout, issuesBefore, issuesAfter, repairs, skippedRepairs, files };
 }
 
 export function writeFiles(dir: string, files: Record<string, string>): string[] {

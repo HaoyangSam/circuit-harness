@@ -94,6 +94,11 @@ async function cmdBuild(path: string, flags: Map<string, string | boolean>) {
     for (const r of result.repairs.slice(0, 8)) console.log(`   ${C.green}+${C.reset} ${r.label}`);
     if (result.repairs.length > 8) console.log(`   ${C.dim}… 其余 ${result.repairs.length - 8} 条见 repair-log.md${C.reset}`);
   }
+  if (result.skippedRepairs.length) {
+    for (const s of result.skippedRepairs.slice(0, 6)) {
+      console.log(`   ${C.yellow}⛔ 拒绝自动修复${C.reset} ${s.label} ${C.dim}— ${s.reason}${C.reset}`);
+    }
+  }
 
   banner("③ 排版与渲染");
   console.log(

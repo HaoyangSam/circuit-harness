@@ -1,6 +1,7 @@
 import type { Design } from "../ir/schema.js";
 import type { Issue, RepairAction } from "../ir/issues.js";
 import { resolveDesign } from "../model.js";
+import { getPart } from "../library/parts.js";
 import { runChecks } from "./rules.js";
 
 export interface RepairLogEntry {
@@ -10,19 +11,97 @@ export interface RepairLogEntry {
   anchor: Issue["anchor"];
 }
 
+export interface RepairViolation {
+  /** 被拒绝的修复动作 */
+  label: string;
+  code: string;
+  reason: string;
+}
+
 export interface RepairResult {
   design: Design;
   log: RepairLogEntry[];
+  /** 被安全策略拒绝的修复动作 */
+  skipped: RepairViolation[];
   rounds: number;
   remaining: Issue[];
+}
+
+/**
+ * 修复动作的安全策略。
+ *
+ * 原则：修复只能「补全缺失的连接」，不能「删除已经画出来的东西」，
+ * 也不能凭空改变既有电气归属。否则门禁会越修越"干净"，
+ * 把真实缺陷从报告里抹掉（曾经发生过：SWCLK 悬空被 drop_net 删没了）。
+ *
+ * 返回 null 表示允许，返回字符串表示拒绝原因。
+ */
+export function guardRepair(design: Design, a: RepairAction): string | null {
+  switch (a.kind) {
+    case "add_component": {
+      if (design.components.some((c) => c.ref === a.ref)) return `${a.ref} 已存在，不能重复添加`;
+      if (!getPart(a.part)) return `器件库没有 ${a.part}`;
+      return null;
+    }
+    case "add_net": {
+      if (design.nets.some((n) => n.name === a.name)) return `网络 ${a.name} 已存在`;
+      return null;
+    }
+    case "connect_node": {
+      const owner = design.nets.find((n) => n.nodes.some((x) => x.ref === a.ref && x.pin === a.pin));
+      if (owner && owner.name !== a.net) {
+        return `${a.ref}.${a.pin} 已属于 ${owner.name}，改接到 ${a.net} 会破坏既有连接`;
+      }
+      if (owner) return null;
+      // 只有「本来就没接」的引脚才允许被自动接上
+      return null;
+    }
+    case "replace_part": {
+      const part = getPart(a.part);
+      if (!part) return `器件库没有 ${a.part}`;
+      const used = design.nets.flatMap((n) =>
+        n.nodes.filter((x) => x.ref === a.ref).map((x) => x.pin),
+      );
+      const missing = used.filter((p) => !part.pins.some((pp) => pp.num === p));
+      if (missing.length) {
+        return `换成 ${a.part} 会丢掉引脚 ${missing.join("、")}，等于断开已连的线`;
+      }
+      return null;
+    }
+    case "drop_net": {
+      const net = design.nets.find((n) => n.name === a.name);
+      if (!net) return `网络 ${a.name} 不存在`;
+      if (net.nodes.length > 0) {
+        return `网络 ${a.name} 还有 ${net.nodes.length} 个连接点，删除等于把悬空引脚藏起来`;
+      }
+      return null;
+    }
+    case "set_footprint":
+      // 封装名不影响连通性，允许修正
+      return null;
+    case "set_net_class": {
+      const net = design.nets.find((n) => n.name === a.name);
+      if (!net) return `网络 ${a.name} 不存在`;
+      if (net.nodes.length > 0) {
+        return `网络 ${a.name} 已有连接，改类别会改变电气规则的判定口径`;
+      }
+      return null;
+    }
+  }
 }
 
 function clone(d: Design): Design {
   return JSON.parse(JSON.stringify(d)) as Design;
 }
 
-export function applyRepair(design: Design, actions: RepairAction[]): void {
+export function applyRepair(design: Design, actions: RepairAction[]): RepairViolation[] {
+  const violations: RepairViolation[] = [];
   for (const a of actions) {
+    const reason = guardRepair(design, a);
+    if (reason) {
+      violations.push({ label: describeAction(a), code: a.kind, reason });
+      continue;
+    }
     switch (a.kind) {
       case "add_component": {
         if (design.components.some((c) => c.ref === a.ref)) break;
@@ -79,6 +158,26 @@ export function applyRepair(design: Design, actions: RepairAction[]): void {
       }
     }
   }
+  return violations;
+}
+
+function describeAction(a: RepairAction): string {
+  switch (a.kind) {
+    case "add_component":
+      return `添加 ${a.ref}(${a.part})`;
+    case "add_net":
+      return `新建网络 ${a.name}`;
+    case "connect_node":
+      return `把 ${a.ref}.${a.pin} 接到 ${a.net}`;
+    case "replace_part":
+      return `替换 ${a.ref} → ${a.part}`;
+    case "drop_net":
+      return `删除网络 ${a.name}`;
+    case "set_footprint":
+      return `设置 ${a.ref} 封装为 ${a.footprint}`;
+    case "set_net_class":
+      return `改网络 ${a.name} 类别为 ${a.cls}`;
+  }
 }
 
 /**
@@ -87,6 +186,8 @@ export function applyRepair(design: Design, actions: RepairAction[]): void {
 export function autoRepair(design: Design, maxRounds = 6): RepairResult {
   let current = clone(design);
   const log: RepairLogEntry[] = [];
+  const skipped: RepairViolation[] = [];
+  const blocked = new Set<string>();
   let round = 0;
 
   for (; round < maxRounds; round++) {
@@ -99,9 +200,20 @@ export function autoRepair(design: Design, maxRounds = 6): RepairResult {
     const seen = new Set<string>();
     for (const issue of fixable) {
       const sig = `${issue.code}|${issue.anchor.net ?? ""}|${issue.anchor.ref ?? ""}`;
-      if (seen.has(sig)) continue;
+      if (seen.has(sig) || blocked.has(sig)) continue;
       seen.add(sig);
-      applyRepair(current, issue.repair!);
+
+      const violations = applyRepair(current, issue.repair!);
+      if (violations.length) {
+        for (const v of violations) {
+          skipped.push({ code: issue.code, label: v.label, reason: v.reason });
+        }
+        // 全部被拒绝就不再重试这个问题，避免空转
+        if (violations.length === issue.repair!.length) {
+          blocked.add(sig);
+          continue;
+        }
+      }
       log.push({
         round: round + 1,
         code: issue.code,
@@ -113,5 +225,5 @@ export function autoRepair(design: Design, maxRounds = 6): RepairResult {
 
   const finalModel = resolveDesign(current);
   const remaining = runChecks(finalModel);
-  return { design: current, log, rounds: round, remaining };
+  return { design: current, log, skipped, rounds: round, remaining };
 }
