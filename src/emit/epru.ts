@@ -437,9 +437,6 @@ function deviceDoc(part: EpruPart): Doc {
   const symbolUuid = uuidOf(`${part.name}:SYMBOL`);
   const footprintUuid = uuidOf(`${part.name}:FOOTPRINT`);
   const attributes: Record<string, string> = {
-    "Supplier Part": part.lcsc ?? "",
-    "Supplier Footprint": part.footprintName,
-    "Supplier": "LCSC",
     "Add into BOM": "yes",
     "Convert to PCB": "yes",
     "Symbol": symbolUuid,
@@ -452,6 +449,13 @@ function deviceDoc(part: EpruPart): Doc {
     "SymbolName": JSON.stringify({ name: part.name, uuid: symbolUuid, source: "" }),
     "FootprintName": JSON.stringify({ name: part.footprintName, uuid: footprintUuid, source: "" }),
   };
+  // 只有在真核过立创编号时才写供应商字段：写了但属性对不上，
+  // 立创 DRC 会报「元件的属性与供应商编号不匹配」。
+  if (part.lcsc) {
+    attributes["Supplier Part"] = part.lcsc;
+    attributes["Supplier Footprint"] = part.footprintName;
+    attributes["Supplier"] = "LCSC";
+  }
   return {
     docType: "DEVICE",
     uuid: uuidOf(`${part.name}:DEVICE`),
@@ -468,9 +472,8 @@ function deviceDoc(part: EpruPart): Doc {
 /* ---------------- 原理图 ---------------- */
 
 interface Wire {
-  /** 两端坐标：原理图单位（10mil） */
-  from: [number, number];
-  to: [number, number];
+  /** 折线端点：原理图单位（10mil），两点以上会被拆成多条 LINE 共用一个 lineGroup */
+  points: Array<[number, number]>;
   net: string;
 }
 
@@ -529,27 +532,32 @@ function schPageDoc(placed: Array<{ part: EpruPart; x: number; y: number }>, wir
 
   let wireZ = 8;
   for (const wire of wires) {
-    const wireId = uuidOf(`wire:${wire.net}:${wire.from.join(",")}`);
+    const wireId = uuidOf(`wire:${wire.net}:${wire.points.map((p) => p.join(",")).join(";")}`);
     const z = wireZ;
     wireZ += 3;
     records.push({ type: "WIRE", id: wireId, payload: { zIndex: z, locked: false } });
-    records.push({
-      type: "LINE",
-      id: uuidOf(`line:${wireId}`),
-      payload: {
-        fillColor: null,
-        fillStyle: null,
-        strokeColor: null,
-        strokeStyle: null,
-        strokeWidth: null,
-        startX: wire.from[0],
-        startY: wire.from[1],
-        endX: wire.to[0],
-        endY: wire.to[1],
-        lineGroup: wireId,
-      },
-    });
-    const netAttr = compAttr("NET", wire.net, { zIndex: z + 1, valueVisible: true, x: wire.to[0], y: wire.to[1] });
+    for (let i = 0; i < wire.points.length - 1; i++) {
+      const a = wire.points[i];
+      const b = wire.points[i + 1];
+      records.push({
+        type: "LINE",
+        id: uuidOf(`line:${wireId}:${i}`),
+        payload: {
+          fillColor: null,
+          fillStyle: null,
+          strokeColor: null,
+          strokeStyle: null,
+          strokeWidth: null,
+          startX: a[0],
+          startY: a[1],
+          endX: b[0],
+          endY: b[1],
+          lineGroup: wireId,
+        },
+      });
+    }
+    const tail = wire.points[wire.points.length - 1];
+    const netAttr = compAttr("NET", wire.net, { zIndex: z + 1, valueVisible: true, x: tail[0], y: tail[1] });
     netAttr.parentId = wireId;
     records.push({ type: "ATTR", id: uuidOf(`${wireId}:net`), payload: netAttr });
     const relAttr = compAttr("Relevance", "[]", { zIndex: z + 2 });
@@ -599,18 +607,34 @@ export function writeEpro2(outDir: string, opts: Epro2Options): Epro2Result {
     return [item.x + pin.x, item.y + pin.y];
   };
 
+  // 默认连法：相邻器件首尾相接，最后再用一条绕到下方的折线把两端引脚接上，
+  // 保证没有悬空引脚（立创 DRC 会报「发现元件引脚悬空」）。
+  const pinAt = (item: (typeof placed)[number], idx: number): [number, number] => {
+    const pin = item.part.pins[idx];
+    return [item.x + pin.x, item.y + pin.y];
+  };
+
   const wires: Wire[] = opts.wires
-    ? opts.wires.map((w) => ({ from: pinPoint(w.from[0], w.from[1]), to: pinPoint(w.to[0], w.to[1]), net: w.net }))
+    ? opts.wires.map((w) => ({ points: [pinPoint(w.from[0], w.from[1]), pinPoint(w.to[0], w.to[1])], net: w.net }))
     : placed.slice(0, -1).map((item, i) => {
         const next = placed[i + 1];
-        const a = item.part.pins[item.part.pins.length - 1];
-        const b = next.part.pins[0];
         return {
-          from: [item.x + a.x, item.y + a.y] as [number, number],
-          to: [next.x + b.x, next.y + b.y] as [number, number],
+          points: [pinAt(item, item.part.pins.length - 1), pinAt(next, 0)],
           net: `NET_${i + 1}`,
         };
       });
+
+  if (!opts.wires && placed.length > 1) {
+    const first = placed[0];
+    const last = placed[placed.length - 1];
+    const a = pinAt(first, 0);
+    const b = pinAt(last, last.part.pins.length - 1);
+    const detour = a[1] - 80;
+    wires.push({
+      points: [a, [a[0], detour], [b[0], detour], b],
+      net: `NET_${wires.length + 1}`,
+    });
+  }
 
   const docs: Doc[] = [
     { docType: "BOARD", uuid: boardUuid, records: [{ type: "META", id: "META", payload: { title: "Board1", zIndex: 1 } }] },
@@ -714,7 +738,7 @@ export function parseEpru(text: string): ParsedDoc[] {
 export interface EpruCheck {
   ok: boolean;
   problems: string[];
-  stats: { docs: number; components: number; nets: number; footprints: number; symbols: number; devices: number };
+  stats: { docs: number; components: number; nets: number; pins: number; footprints: number; symbols: number; devices: number };
 }
 
 /** 结构自检：组件 → 器件 → 符号/封装 是否闭环，引脚与焊盘是否一一对应 */
@@ -733,11 +757,13 @@ export function checkEpru(text: string): EpruCheck {
 
   let components = 0;
   let nets = 0;
+  let pins = 0;
   for (const page of pages) {
     const meta = page.records.find((r) => r.type === "META")?.payload;
     if (!meta?.schematic || !byUuid.has(meta.schematic)) problems.push(`页 ${meta?.title} 的 schematic 引用无效`);
     const comps = page.records.filter((r) => r.type === "COMPONENT");
     components += comps.length;
+    const pinPoints: Array<{ label: string; at: string }> = [];
     for (const comp of comps) {
       const attrs = page.records.filter((r) => r.type === "ATTR" && r.payload?.parentId === comp.id);
       const grab = (k: string) => attrs.find((a) => a.payload.key === k)?.payload.value;
@@ -751,6 +777,21 @@ export function checkEpru(text: string): EpruCheck {
       if (!a.Footprint || !byUuid.get(a.Footprint)) problems.push(`器件 ${a.SymbolName ?? dev.uuid} 的 Footprint 引用无效`);
       if (!a.Symbol || !byUuid.get(a.Symbol)) problems.push(`器件 ${dev.uuid} 的 Symbol 引用无效`);
       if (grab("Designator") === undefined) problems.push(`组件 ${comp.id} 缺少 Designator`);
+
+      // 引脚热端落在导线端点集合里，才算「没有悬空引脚」
+      const sym = a.Symbol ? byUuid.get(a.Symbol) : undefined;
+      const pos = comp.payload ?? {};
+      if (sym && (pos.rotation ?? 0) === 0 && !pos.isMirror) {
+        for (const pin of sym.records.filter((r) => r.type === "PIN")) {
+          const num = sym.records.find(
+            (r) => r.type === "ATTR" && r.payload?.parentId === pin.id && r.payload.key === "Pin Number",
+          )?.payload?.value;
+          pinPoints.push({
+            label: `${grab("Designator") ?? comp.id}.${num ?? "?"}`,
+            at: `${pos.x + pin.payload.x},${pos.y + pin.payload.y}`,
+          });
+        }
+      }
     }
     const wires = page.records.filter((r) => r.type === "WIRE");
     nets += wires.length;
@@ -760,6 +801,15 @@ export function checkEpru(text: string): EpruCheck {
       const net = page.records.find((r) => r.type === "ATTR" && r.payload?.parentId === w.id && r.payload.key === "NET");
       if (!net) problems.push(`导线 ${w.id} 没有 NET 属性`);
     }
+    const ends = new Set(
+      page.records
+        .filter((r) => r.type === "LINE")
+        .flatMap((r) => [`${r.payload.startX},${r.payload.startY}`, `${r.payload.endX},${r.payload.endY}`]),
+    );
+    for (const pin of pinPoints) {
+      if (!ends.has(pin.at)) problems.push(`引脚 ${pin.label} 悬空（${pin.at} 处没有导线端点）`);
+    }
+    pins += pinPoints.length;
   }
 
   for (const sym of symbols) {
@@ -795,6 +845,7 @@ export function checkEpru(text: string): EpruCheck {
       docs: docs.length,
       components,
       nets,
+      pins,
       footprints: footprints.length,
       symbols: symbols.length,
       devices: devices.length,
@@ -810,7 +861,6 @@ export function sliceParts(): EpruPart[] {
       name: "RES-0402",
       designator: "R1",
       value: "10kΩ",
-      lcsc: "C25744",
       footprintName: "R0402",
       body: [-10, -4, 10, 4],
       pins: [
@@ -826,7 +876,6 @@ export function sliceParts(): EpruPart[] {
       name: "CAP-0402",
       designator: "C1",
       value: "1uF",
-      lcsc: "C1525",
       footprintName: "C0402",
       body: [-10, -5, 10, 5],
       pins: [

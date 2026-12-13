@@ -382,7 +382,9 @@ async function main() {
         `   文档 ${s.docs}（符号 ${s.symbols} / 封装 ${s.footprints} / 器件 ${s.devices}）· 组件 ${s.components} · 导线 ${s.nets}`,
       );
       if (check.ok) {
-        console.log(`   ${C.green}✓ 结构自检通过${C.reset}：每个组件的封装都指向工程内的 FOOTPRINT 文档`);
+        console.log(
+          `   ${C.green}✓ 结构自检通过${C.reset}：${s.pins} 个引脚全部落在导线端点上，每个组件的封装都指向工程内的 FOOTPRINT 文档`,
+        );
       } else {
         for (const p of check.problems) console.log(`   ${C.red}✗${C.reset} ${p}`);
         process.exitCode = 1;
