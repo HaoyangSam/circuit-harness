@@ -16,6 +16,7 @@ import {
   bomMarkdown,
   buildGuide,
   issueMarkdown,
+  lcscMapCsv,
   netTableMarkdown,
   pinTableMarkdown,
 } from "./emit/artifacts.js";
@@ -53,6 +54,7 @@ function artifactSet(model: DesignModel, layout: SchematicLayout, issues: Issue[
     "sym-lib-table": SYM_LIB_TABLE,
     "design.kicad_pro": `{\n  "meta": { "filename": "design.kicad_pro", "version": 1 }\n}\n`,
     "bom.csv": bomCsv(model),
+    "lcsc-map.csv": lcscMapCsv(model),
     "bom.md": bomMarkdown(model),
     "pin-table.md": pinTableMarkdown(model),
     "net-table.md": netTableMarkdown(model),

@@ -16,6 +16,8 @@ export interface ResolvedComponent {
   lcscVerified: boolean;
   stock?: number;
   price?: number;
+  /** 立创商城上的封装名，用于导入后核对与绑定 */
+  lcscFootprint?: string;
 }
 
 export interface ResolvedNode {
@@ -86,6 +88,7 @@ export function resolveDesign(design: Design): DesignModel {
       lcscVerified: Boolean(binding?.verified && lcsc),
       stock: binding?.stock,
       price: binding?.price,
+      lcscFootprint: binding?.footprint,
     };
     components.push(rc);
     byRef.set(c.ref, rc);

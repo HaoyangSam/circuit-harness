@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-13T09:35:10.404Z",
+  "updatedAt": "2026-12-13T09:39:17.860Z",
   "parts": {
     "STM32F103C8T6": {
       "lcsc": "C8734",
@@ -17,6 +17,16 @@
       "price": 0.001,
       "stock": 11796400,
       "footprint": "0402",
+      "verified": true,
+      "source": "easyeda",
+      "verifiedAt": "2026-12-13"
+    },
+    "R-0603": {
+      "lcsc": "C98220",
+      "mpn": "RC0603FR-0710KL",
+      "price": 0.0023,
+      "stock": 6088000,
+      "footprint": "0603",
       "verified": true,
       "source": "easyeda",
       "verifiedAt": "2026-12-13"
@@ -47,6 +57,16 @@
       "price": 0.0098,
       "stock": 18250,
       "footprint": "0805",
+      "verified": true,
+      "source": "easyeda",
+      "verifiedAt": "2026-12-13"
+    },
+    "L-0603-10U": {
+      "lcsc": "C194437",
+      "mpn": "MLZ1608N100LT000",
+      "price": 0.0475,
+      "stock": 18970,
+      "footprint": "0603",
       "verified": true,
       "source": "easyeda",
       "verifiedAt": "2026-12-13"
@@ -85,6 +105,16 @@
       "mpn": "PZ254V-11-04P",
       "price": 0.0248,
       "stock": 704060,
+      "footprint": "Through Hole,P=2.54mm",
+      "verified": true,
+      "source": "easyeda",
+      "verifiedAt": "2026-12-13"
+    },
+    "HDR-1X02": {
+      "lcsc": "C492401",
+      "mpn": "PZ254V-11-02P",
+      "price": 0.0163,
+      "stock": 337600,
       "footprint": "Through Hole,P=2.54mm",
       "verified": true,
       "source": "easyeda",

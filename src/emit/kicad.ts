@@ -151,6 +151,8 @@ export function emitKiCadSch(model: DesignModel, layout: SchematicLayout): strin
     (property "Value" "${lc.comp.value || lc.comp.part.mpn}" (at ${mm(lc.x)} ${mm(lc.y + lc.h / 2 + 8)} 0) ${effects(1.0)})
     (property "Footprint" "${lc.comp.footprint}" (at ${mm(lc.x)} ${mm(lc.y)} 0) ${effects(1.27, " hide")})
     (property "Datasheet" "~" (at ${mm(lc.x)} ${mm(lc.y)} 0) ${effects(1.27, " hide")})
+    (property "LCSC" "${lc.comp.lcsc ?? ""}" (at ${mm(lc.x)} ${mm(lc.y)} 0) ${effects(1.27, " hide")})
+    (property "MPN" "${lc.comp.part.mpn}" (at ${mm(lc.x)} ${mm(lc.y)} 0) ${effects(1.27, " hide")})
     (instances (project "circuit-harness" (path "/${rootUuid}" (reference "${lc.ref}") (unit 1))))
   )`;
     })

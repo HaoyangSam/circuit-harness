@@ -72,6 +72,23 @@ export function bomMarkdown(model: DesignModel): string {
   return `| 位号 | 型号 | 参数 | 封装 | 数量 | 立创编号 | 状态 |\n|---|---|---|---|---|---|---|\n${rows}`;
 }
 
+/**
+ * 立创EDA 封装匹配表：导入 KiCad 工程后照这张表在封装管理器里逐个绑定。
+ * 立创封装名取自立创商城商品页，KiCad 封装名用于核对焊盘。
+ */
+export function lcscMapCsv(model: DesignModel): string {
+  const head = "位号,立创编号,型号,KiCad封装,立创封装,封装状态";
+  const rows = model.components
+    .slice()
+    .sort((a, b) => a.ref.localeCompare(b.ref, "en"))
+    .map((c) =>
+      [c.ref, c.lcsc ?? "", c.part.mpn, c.footprint, c.lcscFootprint ?? "", c.lcscVerified ? "待绑定" : "缺料号"]
+        .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+        .join(","),
+    );
+  return [head, ...rows].join("\n") + "\n";
+}
+
 export function pinTableMarkdown(model: DesignModel): string {
   const blocks: string[] = [];
   for (const c of model.components) {
@@ -235,8 +252,10 @@ ${checkpoints.join("\n")}
 
 1. **必须打包成 zip 再导入**：把本目录所有文件压成一个 zip，从「开始页 → 导入 → KiCad」导入。官方只支持 zip 形式的工程包，直接导入单个 kicad_sch 会丢信息。
 2. **原理图能打开 ≠ 能转 PCB**。嘉立创EDA 给器件指定封装时，记录的是它自己封装库里的唯一 ID；从 KiCad 导入的封装只是一个名字，没有这个 ID，所以「原理图转 PCB」会报“元件缺少封装属性”。这是导入机制决定的，不是图画错了。
-3. **解决办法**：打开「封装管理器」，按下面的封装清单逐个绑定嘉立创库里的等效封装（位号可以多选批量指定）。绑定一次后，本工程以后都能直接转 PCB。
-4. 官方也提供「嘉立创EDA 文件迁移助手」，对 KiCad 工程的转换比网页导入更完整，建议优先试它。
+3. **元件已带立创编号**：每个符号实例上都有 LCSC 与 MPN 字段（见 lcsc-map.csv），导入后在元件属性里能看到。绑定封装时直接按编号搜，不用再查型号。
+4. **解决办法**：打开「封装管理器」，对照 lcsc-map.csv 的「位号 / 立创编号 / 立创封装」三列逐个绑定；位号可以多选批量指定。绑定一次后，本工程以后都能直接转 PCB。
+5. 官方也提供「嘉立创EDA 文件迁移助手」，对 KiCad 工程的转换比网页导入更完整，建议优先试它。
+6. 标着「缺料号」的位号无法自动匹配，需要先在立创商城选型，再用 circuit lcsc set 补录后重新构建。
 
 ### KiCad
 

@@ -118,7 +118,7 @@ const PARTS: PartDef[] = [
   },
   {
     id: "R-0603",
-    mpn: "0603WAF1002T5E",
+    mpn: "RC0603FR-0710KL",
     kind: "resistor",
     footprint: "Resistor_SMD:R_0603_1608Metric",
     value: "10k",
@@ -166,7 +166,7 @@ const PARTS: PartDef[] = [
   },
   {
     id: "L-0603-10U",
-    mpn: "LSQPA160808T100M",
+    mpn: "MLZ1608N100LT000",
     kind: "inductor",
     footprint: "Inductor_SMD:L_0603_1608Metric",
     value: "10uH",
