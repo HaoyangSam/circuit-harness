@@ -195,7 +195,7 @@ const PARTS: PartDef[] = [
     id: "D-SOD323",
     mpn: "1N4148W",
     kind: "diode",
-    footprint: "Diode_SMD:D_SOD-323",
+    footprint: "Diode_SMD:D_SOD-123",
     value: "1N4148W",
     lcsc: null,
     lcscVerified: false,
@@ -204,7 +204,7 @@ const PARTS: PartDef[] = [
       { num: "2", name: "A", type: "passive" },
     ],
     attrs: { imax: 0.3, vmax: 100 },
-    desc: "SOD-323 开关二极管",
+    desc: "SOD-123 开关二极管",
   },
   {
     id: "XTAL-8M",

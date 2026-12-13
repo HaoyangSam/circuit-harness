@@ -64,7 +64,7 @@ export function bomMarkdown(model: DesignModel): string {
   const rows = bomRows(model)
     .map(
       (r) =>
-        `| ${r.refs.join(" ")} | ${esc(r.mpn)} | ${esc(r.value)} | ${esc(r.footprint)} | ${r.refs.length} | ${r.lcsc ?? "—"}${r.price ? ` / ¥${r.price}` : ""} | ${
+        `| ${r.refs.join(" ")} | ${esc(r.mpn)} | ${esc(r.value)} | ${esc(r.footprint)} | ${r.refs.length} | ${r.lcsc ?? "—"}${r.price ? ` / $${r.price}` : ""} | ${
           r.verified ? `已核验${r.stock ? `·库存 ${r.stock}` : ""}` : "待核对"
         } |`,
     )

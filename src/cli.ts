@@ -208,7 +208,7 @@ async function main() {
       console.log(`\n${C.bold}立创料号绑定${C.reset} ${C.dim}(${done}/${rows.length} 已核验)${C.reset}\n`);
       for (const r of rows) {
         const mark = r.verified ? `${C.green}✓` : `${C.yellow}·`;
-        const extra = [r.price ? `¥${r.price}` : "", r.stock ? `库存${r.stock}` : ""].filter(Boolean).join(" ");
+        const extra = [r.price ? `$${r.price}` : "", r.stock ? `库存${r.stock}` : ""].filter(Boolean).join(" ");
         console.log(
           `  ${mark}${C.reset} ${r.partId.padEnd(18)} ${r.mpn.padEnd(26)} ${(r.lcsc ?? "—").padEnd(10)} ${C.dim}${extra}${C.reset}`,
         );
