@@ -77,6 +77,10 @@ ${C.bold}说明${C.reset}
   check   只跑自检，输出问题清单
   parts   查看本地器件库
   doctor  检查 KiCad / Python / Java 等外部后端
+
+${C.bold}模型${C.reset}
+  在网页右上角「模型设置」里填供应商 / 模型 / 思考等级 / 密钥，写入 data/models.json（不入 git）；
+  也可以直接用环境变量 CIRCUIT_PROVIDER / CIRCUIT_API_BASE / CIRCUIT_MODEL / CIRCUIT_API_KEY / CIRCUIT_THINKING。
 `);
 }
 

@@ -2,6 +2,7 @@ import { allParts } from "../library/parts.js";
 import { DesignSchema, describeParseError } from "../ir/schema.js";
 import { buildDesign } from "../pipeline.js";
 import type { Issue } from "../ir/issues.js";
+import { activeProfile, type ModelProfile, type ThinkingLevel } from "./config.js";
 
 export interface ChatMessage {
   role: "system" | "user" | "assistant";
@@ -14,24 +15,45 @@ export interface Provider {
   chat(messages: ChatMessage[]): Promise<string>;
 }
 
+/** 思考等级 → Anthropic 的 thinking.budget_tokens */
+const ANTHROPIC_BUDGET: Record<Exclude<ThinkingLevel, "off">, number> = { low: 2048, medium: 8192, high: 16384 };
+/** 思考等级 → Gemini 2.5 的 thinkingBudget */
+const GEMINI_BUDGET: Record<Exclude<ThinkingLevel, "off">, number> = { low: 1024, medium: 8192, high: 24576 };
+/** 思考等级 → OpenAI 的 reasoning_effort */
+const OPENAI_EFFORT: Record<Exclude<ThinkingLevel, "off">, string> = { low: "low", medium: "medium", high: "high" };
+
 /**
  * 多模型适配：任何 OpenAI 兼容网关（OpenAI / DeepSeek / 通义 / 智谱 / vLLM / Ollama）
- * 走 /chat/completions，Anthropic 走 /v1/messages。
+ * 走 /chat/completions，Anthropic 走 /v1/messages，Gemini 走 generateContent。
+ *
+ * 思考等级只在 profile.reasoning 为真时才发送 —— 不支持思考的模型收到这些字段会 400。
  */
-export function createProvider(): Provider | null {
-  const kind = (process.env.CIRCUIT_PROVIDER ?? "openai").toLowerCase();
-  const key = process.env.CIRCUIT_API_KEY ?? process.env.OPENAI_API_KEY ?? process.env.ANTHROPIC_API_KEY;
-  const model = process.env.CIRCUIT_MODEL ?? (kind === "anthropic" ? "claude-sonnet-4-5" : "gpt-4o-mini");
+export function createProvider(profile: ModelProfile | null = activeProfile()): Provider | null {
+  if (!profile) return null;
+  const key = profile.apiKey.trim();
+  if (!key) return null;
+  const thinking = profile.reasoning && profile.thinking !== "off" ? profile.thinking : null;
+  const base = profile.baseURL.replace(/\/$/, "");
+  const model = profile.model;
 
-  if (kind === "anthropic") {
-    if (!key) return null;
-    const base = process.env.CIRCUIT_API_BASE ?? "https://api.anthropic.com";
+  if (profile.kind === "anthropic") {
     return {
       name: "anthropic",
       model,
       async chat(messages) {
         const system = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
         const rest = messages.filter((m) => m.role !== "system");
+        const body: Record<string, unknown> = {
+          model,
+          max_tokens: thinking ? Math.max(8000, ANTHROPIC_BUDGET[thinking] + 4096) : 8000,
+          system,
+          messages: rest,
+        };
+        if (thinking) {
+          body.thinking = { type: "enabled", budget_tokens: ANTHROPIC_BUDGET[thinking] };
+        } else {
+          body.temperature = 0.2;
+        }
         const res = await fetch(`${base}/v1/messages`, {
           method: "POST",
           headers: {
@@ -39,7 +61,7 @@ export function createProvider(): Provider | null {
             "x-api-key": key,
             "anthropic-version": "2023-06-01",
           },
-          body: JSON.stringify({ model, max_tokens: 8000, system, messages: rest }),
+          body: JSON.stringify(body),
         });
         if (!res.ok) throw new Error(`Anthropic ${res.status}: ${(await res.text()).slice(0, 400)}`);
         const json = (await res.json()) as { content: Array<{ type: string; text?: string }> };
@@ -48,20 +70,43 @@ export function createProvider(): Provider | null {
     };
   }
 
-  if (!key) return null;
-  const base = (process.env.CIRCUIT_API_BASE ?? "https://api.openai.com/v1").replace(/\/$/, "");
+  if (profile.kind === "gemini") {
+    return {
+      name: "gemini",
+      model,
+      async chat(messages) {
+        const system = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
+        const contents = messages
+          .filter((m) => m.role !== "system")
+          .map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
+        const generationConfig: Record<string, unknown> = { temperature: 0.2 };
+        if (thinking) generationConfig.thinkingConfig = { thinkingBudget: GEMINI_BUDGET[thinking], includeThoughts: false };
+        const res = await fetch(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${key}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig }),
+        });
+        if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 400)}`);
+        const json = (await res.json()) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
+        };
+        const parts = json.candidates?.[0]?.content?.parts ?? [];
+        return parts.filter((p) => !p.thought).map((p) => p.text ?? "").join("");
+      },
+    };
+  }
+
   return {
     name: "openai-compatible",
     model,
     async chat(messages) {
+      const body: Record<string, unknown> = { model, messages };
+      if (thinking) body.reasoning_effort = OPENAI_EFFORT[thinking];
+      else body.temperature = 0.2;
       const res = await fetch(`${base}/chat/completions`, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
-        body: JSON.stringify({
-          model,
-          temperature: 0.2,
-          messages,
-        }),
+        body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error(`OpenAI 兼容接口 ${res.status}: ${(await res.text()).slice(0, 400)}`);
       const json = (await res.json()) as {
@@ -71,6 +116,8 @@ export function createProvider(): Provider | null {
     },
   };
 }
+
+const NO_MODEL = "未配置模型。请打开网页右上角「模型」填好供应商、模型与密钥，或设置 CIRCUIT_API_KEY 等环境变量。";
 
 function partsCatalog(): string {
   return allParts()
@@ -140,11 +187,7 @@ export interface GenerateResult {
 /** 需求 → Design IR，失败会把 schema 报错回灌给模型再试一次 */
 export async function generateDesign(userPrompt: string): Promise<GenerateResult> {
   const provider = createProvider();
-  if (!provider) {
-    throw new Error(
-      "未配置模型。请设置 CIRCUIT_API_KEY / CIRCUIT_API_BASE / CIRCUIT_MODEL（OpenAI 兼容）或 CIRCUIT_PROVIDER=anthropic",
-    );
-  }
+  if (!provider) throw new Error(NO_MODEL);
 
   const messages: ChatMessage[] = [
     { role: "system", content: SYSTEM + partsCatalog() },
@@ -216,11 +259,7 @@ export async function generateConverged(
   opts: { maxRounds?: number; onRound?: (r: RoundReport) => void } = {},
 ): Promise<ConvergeResult> {
   const provider = createProvider();
-  if (!provider) {
-    throw new Error(
-      "未配置模型。请设置 CIRCUIT_API_KEY / CIRCUIT_API_BASE / CIRCUIT_MODEL（OpenAI 兼容）或 CIRCUIT_PROVIDER=anthropic",
-    );
-  }
+  if (!provider) throw new Error(NO_MODEL);
 
   const maxRounds = opts.maxRounds ?? 4;
   const messages: ChatMessage[] = [

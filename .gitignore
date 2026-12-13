@@ -1,6 +1,7 @@
 node_modules/
 out/
 dist/
+data/models.json
 tools/freerouting*.jar
 *.log
 .DS_Store

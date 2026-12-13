@@ -5,6 +5,10 @@ import { buildDesign, writeFiles, verifyWithKicad } from "./pipeline.js";
 import { allParts } from "./library/parts.js";
 import { findKicadCli } from "./backends/kicad.js";
 import { readFileSync } from "node:fs";
+import { mergeProfile, publicConfig, saveModelConfig, loadModelConfig, type ModelProfile } from "./agent/config.js";
+import { createProvider } from "./agent/index.js";
+import { buildDesignEpro2 } from "./emit/epro2-design.js";
+import { writeEpro2 } from "./emit/epru.js";
 
 const app = express();
 app.use(express.json({ limit: "4mb" }));
@@ -42,6 +46,23 @@ app.post("/api/build", async (req, res) => {
     const result = buildDesign(spec, { repair: req.body?.repair !== false });
     writeFiles(OUT, result.files);
 
+    // 顺手产一份立创原生工程，失败只跳过这一份产物
+    const files = Object.keys(result.files).map((name) => `/files/${name}`);
+    let epro2Note = "";
+    try {
+      const d = buildDesignEpro2(result.model);
+      const epro = writeEpro2(OUT, {
+        title: "lceda-preview",
+        parts: d.parts,
+        placement: d.placement,
+        nets: d.nets,
+        unusedPins: d.unusedPins,
+      });
+      files.push(`/files/${epro.zipPath.split(/[\\/]/).pop()}`);
+    } catch (e) {
+      epro2Note = (e as Error).message.split("\n")[0];
+    }
+
     let kicad = null;
     if (verify) kicad = await verifyWithKicad(OUT);
 
@@ -57,7 +78,8 @@ app.post("/api/build", async (req, res) => {
       issues: result.issuesAfter,
       repairs: result.repairs,
       kicad,
-      files: Object.keys(result.files).map((name) => `/files/${name}`),
+      epro2Note,
+      files,
       design: result.design,
     });
   } catch (e) {
@@ -65,14 +87,78 @@ app.post("/api/build", async (req, res) => {
   }
 });
 
-app.post("/api/generate", async (req, res) => {
+/* ---------------- 模型配置 ---------------- */
+
+app.get("/api/models", (_req, res) => {
+  res.json({ ok: true, ...publicConfig() });
+});
+
+app.post("/api/models", (req, res) => {
   try {
-    const { generateDesign } = await import("./agent/index.js");
-    const g = await generateDesign(String(req.body?.prompt ?? ""));
-    res.json({ ok: true, design: g.design, model: g.model, attempts: g.attempts });
+    const incoming = req.body?.profile as ModelProfile | undefined;
+    if (!incoming) throw new Error("缺少 profile");
+    const profile = mergeProfile({
+      kind: incoming.kind,
+      preset: String(incoming.preset ?? "custom"),
+      baseURL: String(incoming.baseURL ?? "").trim(),
+      model: String(incoming.model ?? "").trim(),
+      apiKey: String(incoming.apiKey ?? ""),
+      thinking: incoming.thinking ?? "off",
+      reasoning: Boolean(incoming.reasoning),
+    });
+    if (!profile.baseURL) throw new Error("BaseURL 不能为空");
+    if (!profile.model) throw new Error("模型名不能为空");
+    saveModelConfig({ ...loadModelConfig(), profile });
+    res.json({ ok: true, ...publicConfig() });
   } catch (e) {
     res.status(400).json({ ok: false, error: e instanceof Error ? e.message : String(e) });
   }
+});
+
+app.post("/api/models/test", async (req, res) => {
+  const started = Date.now();
+  try {
+    const incoming = req.body?.profile as ModelProfile | undefined;
+    const profile = incoming ? mergeProfile(incoming) : loadModelConfig().profile;
+    const provider = createProvider(profile);
+    if (!provider) throw new Error("密钥为空，无法测试");
+    const reply = await provider.chat([{ role: "user", content: "只回复两个字：正常" }]);
+    res.json({ ok: true, ms: Date.now() - started, model: `${provider.name}:${provider.model}`, reply: reply.slice(0, 40) });
+  } catch (e) {
+    res.json({ ok: false, ms: Date.now() - started, error: e instanceof Error ? e.message : String(e) });
+  }
+});
+
+/* ---------------- 需求 → 设计（SSE 逐轮推送） ---------------- */
+
+app.post("/api/generate", async (req, res) => {
+  const prompt = String(req.body?.prompt ?? "").trim();
+  const rounds = Number(req.body?.rounds ?? 4);
+  res.writeHead(200, {
+    "content-type": "text/event-stream; charset=utf-8",
+    "cache-control": "no-cache",
+    connection: "keep-alive",
+  });
+  const send = (event: string, data: unknown) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+
+  try {
+    if (!prompt) throw new Error("需求描述不能为空");
+    const { generateConverged } = await import("./agent/index.js");
+    const g = await generateConverged(prompt, {
+      maxRounds: rounds,
+      onRound: (r) => {
+        send("round", {
+          round: r.round,
+          repaired: r.repaired,
+          errors: r.errors.map((e) => ({ code: e.code, title: e.title, detail: e.detail })),
+        });
+      },
+    });
+    send("done", { ok: g.ok, model: g.model, rounds: g.rounds, design: g.design });
+  } catch (e) {
+    send("error", { error: e instanceof Error ? e.message : String(e) });
+  }
+  res.end();
 });
 
 app.use("/files", express.static(OUT, { maxAge: 0 }));

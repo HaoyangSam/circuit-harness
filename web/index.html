@@ -42,7 +42,7 @@
   .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
   .card h2{margin:0;padding:11px 14px;font-size:13px;font-weight:600;border-bottom:1px solid var(--line);
            color:var(--muted);display:flex;justify-content:space-between;align-items:center}
-  textarea{width:100%;height:calc(100vh - 240px);min-height:340px;border:0;outline:none;resize:none;
+  textarea{width:100%;height:calc(100vh - 470px);min-height:180px;border:0;outline:none;resize:none;
            padding:12px 14px;font:12px/1.6 var(--mono);background:#FCFCFD;color:#1D2939}
   .row{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
   .tabs{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line);background:#FAFAFB}
@@ -75,6 +75,21 @@
   .guide{padding:0;height:calc(100vh - 210px);overflow:auto;background:#fff}
   .guide pre{margin:0;padding:18px 22px;font:12.5px/1.75 var(--mono);white-space:pre-wrap;color:#1D2939}
   .badge{font-size:11px;padding:1px 7px;border-radius:999px;background:#F2F4F7;color:var(--muted)}
+  #prompt{height:86px;min-height:70px;border-bottom:1px solid var(--line)}
+  #genLog{max-height:96px}
+  dialog{border:1px solid var(--line);border-radius:14px;padding:0;width:440px;max-width:92vw;
+         box-shadow:0 18px 48px rgba(16,24,40,.18)}
+  dialog::backdrop{background:rgba(16,24,40,.28)}
+  dialog h3{margin:0;padding:14px 18px;font-size:14px;border-bottom:1px solid var(--line)}
+  dialog form{padding:0}
+  .fields{padding:14px 18px;display:grid;gap:11px}
+  .fields label{display:grid;gap:5px;font-size:12px;color:var(--muted)}
+  .fields input,.fields select{font:13px/1.4 inherit;padding:7px 10px;border:1px solid var(--line);
+         border-radius:8px;background:#fff;color:var(--ink);width:100%}
+  .fields .inline{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink)}
+  .fields .inline input{width:auto}
+  .hint{padding:0 18px 12px;font-size:12px;color:var(--muted);min-height:16px}
+  .hint.err{color:var(--err)} .hint.ok{color:var(--ok)}
 </style>
 </head>
 <body>
@@ -84,7 +99,9 @@
   <span class="chip" id="chipNets">网络 <b>–</b></span>
   <span class="chip" id="chipErr">错误 <b>–</b></span>
   <span class="chip" id="chipFix">修复 <b>–</b></span>
+  <span class="chip" id="chipModel">模型 <b>未配置</b></span>
   <div class="spacer"></div>
+  <button id="btnModel">模型设置</button>
   <button id="btnExample">载入示例</button>
   <button id="btnKicad">KiCad 校验</button>
   <button class="primary" id="btnBuild">生成产物</button>
@@ -92,6 +109,20 @@
 
 <main>
   <section class="card">
+    <h2>需求 → 设计 <span class="badge">agent</span></h2>
+    <textarea id="prompt" spellcheck="false" placeholder="用一句话描述需求，例如：ESP32 最小系统，USB-C 供电，带复位按键和电源指示灯"></textarea>
+    <div class="row">
+      <button class="primary" id="btnGen">生成设计</button>
+      <select id="genRounds" title="最多几轮自检回环"
+              style="font:13px inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px">
+        <option value="3">3 轮</option>
+        <option value="4" selected>4 轮</option>
+        <option value="6">6 轮</option>
+      </select>
+      <span class="chip" id="genState">未生成</span>
+    </div>
+    <div class="log" id="genLog">填写需求后点「生成设计」，模型出稿 → 自检 → 回灌错误再出稿，通过后自动出图。</div>
+
     <h2>设计输入 <span class="badge">Design IR</span></h2>
     <textarea id="spec" spellcheck="false" placeholder="加载示例或粘贴 Design IR JSON…"></textarea>
     <div class="row">
@@ -125,11 +156,214 @@
   </section>
 </main>
 
+<dialog id="dlgModel">
+  <h3>模型设置 <span class="badge" id="mHint">密钥只存在本机 data/models.json</span></h3>
+  <div class="fields">
+    <label>供应商预设
+      <select id="mPreset"></select>
+    </label>
+    <label>接口地址 BaseURL
+      <input id="mBase" spellcheck="false" placeholder="https://api.openai.com/v1"/>
+    </label>
+    <label>模型名
+      <input id="mModel" spellcheck="false" placeholder="gpt-4o-mini"/>
+    </label>
+    <label>思考等级
+      <select id="mThink">
+        <option value="off">关闭</option>
+        <option value="low">低</option>
+        <option value="medium">中</option>
+        <option value="high">高</option>
+      </select>
+    </label>
+    <label class="inline"><input type="checkbox" id="mReason"/> 该模型支持思考参数（不支持时勾上会 400）</label>
+    <label>API Key
+      <input id="mKey" type="password" spellcheck="false" placeholder="粘贴密钥；留空表示沿用已保存的密钥"/>
+    </label>
+  </div>
+  <div class="hint" id="mMsg">密钥只保存在本机，接口返回一律打码。</div>
+  <div class="row">
+    <button id="btnTest">测试连接</button>
+    <div class="spacer"></div>
+    <button id="btnCloseModel">关闭</button>
+    <button class="primary" id="btnSaveModel">保存</button>
+  </div>
+</dialog>
+
 <script>
 const $ = (id) => document.getElementById(id);
 let scale = 1, tx = 0, ty = 0, dragging = false, lastX = 0, lastY = 0;
 let currentView = "schematic";
 let built = false;
+let presets = [];
+
+function setModelChip(p) {
+  if (!p) return setChip("chipModel", "模型", "未配置", "warn");
+  const think = p.thinking && p.thinking !== "off" ? ` · 思考:${p.thinking}` : "";
+  setChip("chipModel", "模型", `${p.model}${think}`, p.hasKey ? "ok" : "warn");
+}
+
+function fillModelForm(p) {
+  $("mBase").value = p.baseURL || "";
+  $("mModel").value = p.model || "";
+  $("mThink").value = p.thinking || "off";
+  $("mReason").checked = !!p.reasoning;
+  $("mKey").value = "";
+  $("mKey").placeholder = p.hasKey ? `已保存 ${p.apiKey}，留空则沿用` : "粘贴密钥";
+}
+
+function profileFromForm() {
+  const id = $("mPreset").value;
+  return {
+    preset: id,
+    kind: presets.find((p) => p.id === id)?.kind || "openai",
+    baseURL: $("mBase").value.trim(),
+    model: $("mModel").value.trim(),
+    thinking: $("mThink").value,
+    reasoning: $("mReason").checked,
+    apiKey: $("mKey").value.trim(),
+  };
+}
+
+function modelMsg(text, cls) {
+  const el = $("mMsg");
+  el.className = "hint" + (cls ? " " + cls : "");
+  el.textContent = text;
+}
+
+async function loadModels() {
+  const res = await fetch("/api/models");
+  const d = await res.json();
+  presets = d.presets || [];
+  $("mPreset").innerHTML =
+    presets.map((p) => `<option value="${p.id}">${p.label}</option>`).join("") +
+    '<option value="custom">自定义</option>';
+  if (d.profile) {
+    $("mPreset").value = d.profile.preset || "custom";
+    fillModelForm(d.profile);
+    setModelChip(d.profile);
+  } else {
+    const first = presets[0];
+    if (first) {
+      $("mPreset").value = first.id;
+      $("mBase").value = first.baseURL;
+      $("mModel").value = first.model;
+      $("mReason").checked = first.reasoning;
+    }
+    setModelChip(null);
+  }
+}
+
+function applyPreset(id) {
+  const p = presets.find((x) => x.id === id);
+  if (!p) return;
+  $("mBase").value = p.baseURL;
+  $("mModel").value = p.model;
+  $("mReason").checked = p.reasoning;
+  modelMsg(p.note || "已填入预设，按需改模型名与密钥");
+}
+
+async function saveModel() {
+  modelMsg("保存中…");
+  try {
+    const res = await fetch("/api/models", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ profile: profileFromForm() }),
+    });
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.error || "保存失败");
+    fillModelForm(d.profile);
+    setModelChip(d.profile);
+    modelMsg("已保存到本机 data/models.json", "ok");
+  } catch (e) {
+    modelMsg("保存失败：" + e.message, "err");
+  }
+}
+
+async function testModel() {
+  modelMsg("正在请求模型…");
+  try {
+    const res = await fetch("/api/models/test", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ profile: profileFromForm() }),
+    });
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.error || "测试失败");
+    modelMsg(`连通：${d.model}，${d.ms}ms，返回「${d.reply}」`, "ok");
+  } catch (e) {
+    modelMsg("测试失败：" + e.message, "err");
+  }
+}
+
+/** 读 SSE 流：逐轮把模型自检结果打到日志里 */
+async function generate() {
+  const prompt = $("prompt").value.trim();
+  if (!prompt) {
+    $("genLog").textContent = "先在上面的输入框里写需求";
+    return;
+  }
+  const logEl = $("genLog");
+  logEl.textContent = "";
+  const append = (s) => (logEl.textContent = logEl.textContent ? logEl.textContent + "\n" + s : s);
+  $("btnGen").disabled = true;
+  $("genState").textContent = "生成中…";
+  $("genState").className = "chip warn";
+
+  try {
+    const res = await fetch("/api/generate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ prompt, rounds: Number($("genRounds").value) }),
+    });
+    if (!res.ok || !res.body) throw new Error((await res.text()).slice(0, 200));
+
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+    let done = null;
+    for (;;) {
+      const { value, done: eof } = await reader.read();
+      if (eof) break;
+      buf += dec.decode(value, { stream: true });
+      let idx;
+      while ((idx = buf.indexOf("\n\n")) >= 0) {
+        const block = buf.slice(0, idx);
+        buf = buf.slice(idx + 2);
+        const ev = /^event: (.+)$/m.exec(block)?.[1];
+        const raw = /^data: (.+)$/m.exec(block)?.[1];
+        if (!ev || !raw) continue;
+        const d = JSON.parse(raw);
+        if (ev === "round") {
+          if (!d.errors.length) append(`第 ${d.round} 轮：0 error（自动修复 ${d.repaired} 处）`);
+          else {
+            append(`第 ${d.round} 轮：${d.errors.length} 个 error，回灌模型`);
+            d.errors.slice(0, 3).forEach((e) => append(`  · ${e.code} ${e.title}`));
+          }
+        } else if (ev === "done") {
+          done = d;
+        } else if (ev === "error") {
+          throw new Error(d.error);
+        }
+      }
+    }
+    if (!done) throw new Error("没有收到生成结果");
+    $("spec").value = JSON.stringify(done.design, null, 2);
+    $("jsonState").textContent = "模型生成";
+    $("jsonState").className = "chip ok";
+    append(`完成：${done.model}，${done.rounds} 轮${done.ok ? "" : "（仍有未解决 error）"}`);
+    $("genState").textContent = done.ok ? "已收敛" : "未收敛";
+    $("genState").className = "chip " + (done.ok ? "ok" : "err");
+    if (done.ok) await build(false);
+  } catch (e) {
+    append("失败：" + e.message);
+    $("genState").textContent = "失败";
+    $("genState").className = "chip err";
+  } finally {
+    $("btnGen").disabled = false;
+  }
+}
 
 function applyTransform() {
   const img = $("canvas");
@@ -279,6 +513,12 @@ $("btnExample").onclick = loadExample;
 $("btnBuild").onclick = () => build(false);
 $("btnKicad").onclick = () => build(true);
 $("btnParse").onclick = parseSpec;
+$("btnGen").onclick = generate;
+$("btnModel").onclick = () => $("dlgModel").showModal();
+$("btnCloseModel").onclick = () => $("dlgModel").close();
+$("btnSaveModel").onclick = saveModel;
+$("btnTest").onclick = testModel;
+$("mPreset").onchange = () => applyPreset($("mPreset").value);
 
 document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => showView(t.dataset.view)));
 
@@ -314,6 +554,7 @@ window.addEventListener("mouseup", () => {
   $("canvas").style.cursor = "grab";
 });
 
+loadModels();
 loadExample().then(() => build(false));
 </script>
 </body>
