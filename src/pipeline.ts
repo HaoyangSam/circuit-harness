@@ -11,6 +11,7 @@ import { layoutBlocks } from "./layout/block.js";
 import { renderSchematic } from "./render/schematic.js";
 import { renderBlock } from "./render/block.js";
 import { emitKiCadNetlist, emitKiCadSch, emitKiCadSymLib, SYM_LIB_TABLE } from "./emit/kicad.js";
+import { emitSpiceNetlist } from "./emit/spice.js";
 import {
   bomCsv,
   bomMarkdown,
@@ -50,6 +51,7 @@ function artifactSet(model: DesignModel, layout: SchematicLayout, issues: Issue[
     "design.json": JSON.stringify(model.design, null, 2),
     "design.kicad_sch": emitKiCadSch(model, layout),
     "design.net": emitKiCadNetlist(model),
+    "design.cir": emitSpiceNetlist(model).netlist,
     "harness.kicad_sym": emitKiCadSymLib(layout),
     "sym-lib-table": SYM_LIB_TABLE,
     "design.kicad_pro": `{\n  "meta": { "filename": "design.kicad_pro", "version": 1 }\n}\n`,
