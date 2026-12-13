@@ -104,6 +104,8 @@ export const DesignSchema = z.object({
     name: z.string(),
     rev: z.number().int().default(1),
     targets: z.array(z.string()).default(["kicad", "lceda", "spice"]),
+    /** 导出的 KiCad 原理图格式版本：6/7/8/9，默认 8。部分导入器只认特定版本 */
+    kicadVersion: z.number().int().min(6).max(9).default(8),
   }),
   requirements: RequirementsSchema,
   components: z.array(ComponentSchema).min(1),

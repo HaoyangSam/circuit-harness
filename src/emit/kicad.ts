@@ -92,8 +92,16 @@ const PWR_FLAG_LIB = `    (symbol "harness:PWR_FLAG" (power) (pin_numbers hide) 
       )
     )`;
 
+/** KiCad 各版本的文件格式版本号，可在 design.meta.kicadVersion 里切换 */
+const KICAD_FORMAT: Record<number, string> = {
+  6: "20211123",
+  7: "20230121",
+  8: "20231120",
+  9: "20250114",
+};
+
 /**
- * 生成 KiCad 8 原理图。
+ * 生成 KiCad 原理图。
  * 连通性策略：每个网络节点都在引脚端点放一个同名 label，
  * 即使走线被用户手动调整，网络关系也不会丢。
  */
@@ -211,7 +219,8 @@ export function emitKiCadSch(model: DesignModel, layout: SchematicLayout): strin
   const paper =
     layout.width * MM_PER_PX > 400 ? "A3" : layout.width * MM_PER_PX > 280 ? "A4" : "A4";
 
-  return `(kicad_sch (version 20231120) (generator "eeschema") (generator_version "8.0")
+  const ver = model.design.meta.kicadVersion ?? 8;
+  return `(kicad_sch (version ${KICAD_FORMAT[ver] ?? KICAD_FORMAT[8]}) (generator "eeschema") (generator_version "${ver}.0")
   (uuid "${rootUuid}")
   (paper "${paper}")
   (title_block
