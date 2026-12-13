@@ -1,0 +1,28 @@
+{
+  "name": "circuit-harness",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "EDA harness: Design IR -> multi-target schematic artifacts",
+  "bin": {
+    "circuit": "./dist/cli.js"
+  },
+  "scripts": {
+    "dev": "tsx src/cli.ts",
+    "demo": "tsx src/cli.ts build examples/stm32-min.json --out out/stm32-min",
+    "build": "tsc -p tsconfig.json",
+    "start": "tsx src/server.ts",
+    "serve": "tsx src/server.ts"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "yaml": "^2.5.1",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.7.4",
+    "tsx": "^4.19.1",
+    "typescript": "^5.6.2"
+  }
+}

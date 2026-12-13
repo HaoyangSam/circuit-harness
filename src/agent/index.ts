@@ -1,0 +1,157 @@
+import { allParts } from "../library/parts.js";
+import { DesignSchema } from "../ir/schema.js";
+
+export interface ChatMessage {
+  role: "system" | "user" | "assistant";
+  content: string;
+}
+
+export interface Provider {
+  name: string;
+  model: string;
+  chat(messages: ChatMessage[]): Promise<string>;
+}
+
+/**
+ * 多模型适配：任何 OpenAI 兼容网关（OpenAI / DeepSeek / 通义 / 智谱 / vLLM / Ollama）
+ * 走 /chat/completions，Anthropic 走 /v1/messages。
+ */
+export function createProvider(): Provider | null {
+  const kind = (process.env.CIRCUIT_PROVIDER ?? "openai").toLowerCase();
+  const key = process.env.CIRCUIT_API_KEY ?? process.env.OPENAI_API_KEY ?? process.env.ANTHROPIC_API_KEY;
+  const model = process.env.CIRCUIT_MODEL ?? (kind === "anthropic" ? "claude-sonnet-4-5" : "gpt-4o-mini");
+
+  if (kind === "anthropic") {
+    if (!key) return null;
+    const base = process.env.CIRCUIT_API_BASE ?? "https://api.anthropic.com";
+    return {
+      name: "anthropic",
+      model,
+      async chat(messages) {
+        const system = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
+        const rest = messages.filter((m) => m.role !== "system");
+        const res = await fetch(`${base}/v1/messages`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-api-key": key,
+            "anthropic-version": "2023-06-01",
+          },
+          body: JSON.stringify({ model, max_tokens: 8000, system, messages: rest }),
+        });
+        if (!res.ok) throw new Error(`Anthropic ${res.status}: ${(await res.text()).slice(0, 400)}`);
+        const json = (await res.json()) as { content: Array<{ type: string; text?: string }> };
+        return json.content.filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
+      },
+    };
+  }
+
+  if (!key) return null;
+  const base = (process.env.CIRCUIT_API_BASE ?? "https://api.openai.com/v1").replace(/\/$/, "");
+  return {
+    name: "openai-compatible",
+    model,
+    async chat(messages) {
+      const res = await fetch(`${base}/chat/completions`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+        body: JSON.stringify({
+          model,
+          temperature: 0.2,
+          messages,
+        }),
+      });
+      if (!res.ok) throw new Error(`OpenAI 兼容接口 ${res.status}: ${(await res.text()).slice(0, 400)}`);
+      const json = (await res.json()) as {
+        choices: Array<{ message: { content: string } }>;
+      };
+      return json.choices?.[0]?.message?.content ?? "";
+    },
+  };
+}
+
+function partsCatalog(): string {
+  return allParts()
+    .map((p) => {
+      const pins = p.pins.map((x) => `${x.num}:${x.name}(${x.type})`).join(" ");
+      return `- ${p.id} | ${p.mpn} | ${p.kind} | ${p.footprint} | 引脚: ${pins}`;
+    })
+    .join("\n");
+}
+
+const SYSTEM = `你是一名资深硬件工程师，负责把需求转换成机器可校验的电路设计数据（Design IR）。
+
+你只能输出一个 JSON 对象，不要输出任何解释、Markdown 或代码围栏。
+
+JSON 结构：
+{
+  "meta": { "name": "设计名", "rev": 1, "targets": ["lceda","kicad"] },
+  "requirements": { "title": "一句话标题", "summary": "设计说明", "vin": 5,
+                    "rails": [{ "name":"3V3", "voltage":3.3, "imax":0.5 }],
+                    "interfaces": ["SWD"], "notes": [] },
+  "components": [{ "ref":"U1", "part":"库里存在的 id", "value":"可选" }],
+  "nets": [{ "name":"3V3", "class":"power|ground|signal|analog|diff", "voltage":3.3,
+             "nodes":[{ "ref":"U1", "pin":"24" }] }],
+  "blocks": [{ "id":"mcu", "label":"主控", "kind":"mcu", "refs":["U1"] }],
+  "links": [{ "from":"power", "to":"mcu", "label":"3V3", "arrow":"to" }]
+}
+
+硬性规则：
+1. 只能用下面器件库里的 part id，不能自造型号。
+2. 每个电源引脚都必须接入电源网络；每个地引脚都必须接入 class=ground 的网络。
+3. 每条电源轨至少一颗去耦电容，电容一端接电源、一端接地。
+4. 复位/启动类引脚必须有上拉电阻。
+5. 网络名不要重复；位号不要重复；引脚号必须是该器件真实存在的引脚。
+6. 不要编造立创编号。
+
+器件库：
+`;
+
+function extractJson(text: string): unknown {
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(text);
+  const body = fenced ? fenced[1] : text;
+  const start = body.indexOf("{");
+  const end = body.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error("模型没有返回 JSON");
+  return JSON.parse(body.slice(start, end + 1));
+}
+
+export interface GenerateResult {
+  design: unknown;
+  model: string;
+  attempts: number;
+  raw?: string;
+}
+
+/** 需求 → Design IR，失败会把 schema 报错回灌给模型再试一次 */
+export async function generateDesign(userPrompt: string): Promise<GenerateResult> {
+  const provider = createProvider();
+  if (!provider) {
+    throw new Error(
+      "未配置模型。请设置 CIRCUIT_API_KEY / CIRCUIT_API_BASE / CIRCUIT_MODEL（OpenAI 兼容）或 CIRCUIT_PROVIDER=anthropic",
+    );
+  }
+
+  const messages: ChatMessage[] = [
+    { role: "system", content: SYSTEM + partsCatalog() },
+    { role: "user", content: userPrompt },
+  ];
+
+  let lastError = "";
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const raw = await provider.chat(messages);
+    try {
+      const design = extractJson(raw);
+      DesignSchema.parse(design);
+      return { design, model: `${provider.name}:${provider.model}`, attempts: attempt, raw };
+    } catch (e) {
+      lastError = e instanceof Error ? e.message : String(e);
+      messages.push({ role: "assistant", content: raw });
+      messages.push({
+        role: "user",
+        content: `上面这份 JSON 不合法，报错：${lastError}\n请修正后重新输出完整 JSON。`,
+      });
+    }
+  }
+  throw new Error(`模型两次都没能给出合法设计数据：${lastError}`);
+}

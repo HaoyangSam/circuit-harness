@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>circuit-harness · 电路设计编排台</title>
+<style>
+  :root{
+    --bg:#F5F6F8; --panel:#FFFFFF; --ink:#101828; --muted:#667085; --line:#E4E7EC;
+    --accent:#0F5132; --accent-soft:#E7F3EC; --ok:#067647; --warn:#B54708; --err:#B42318;
+    --info:#175CD3; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:14px/1.55 "Inter","PingFang SC",system-ui,-apple-system,"Segoe UI",sans-serif}
+  header{display:flex;align-items:center;gap:16px;padding:14px 20px;background:var(--panel);
+         border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+  .brand{font-weight:700;letter-spacing:.2px}
+  .brand span{color:var(--accent)}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);
+        border-radius:999px;font-size:12px;color:var(--muted);background:#FAFAFB}
+  .chip b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .chip.err{color:var(--err);border-color:#F3C0BB;background:#FDF3F2}
+  .chip.warn{color:var(--warn);border-color:#F5D6B8;background:#FEF7F0}
+  .chip.ok{color:var(--ok);border-color:#B9E3CB;background:#F1F9F4}
+  .spacer{flex:1}
+  button{font:inherit;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);
+         padding:7px 14px;cursor:pointer;transition:.15s}
+  button:hover{border-color:#C6CBD4}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button.primary:hover{background:#0B3D26}
+  button:disabled{opacity:.55;cursor:progress}
+  main{display:grid;grid-template-columns:330px minmax(0,1fr) 330px;gap:14px;padding:14px;align-items:start}
+  @media (max-width:1360px){ main{grid-template-columns:280px minmax(0,1fr) 280px} }
+  @media (max-width:1120px){
+    main{grid-template-columns:1fr;gap:12px}
+    main > section:nth-child(1){order:2}
+    main > section:nth-child(3){order:3}
+    .stage{height:56vh}
+    textarea{height:220px}
+  }
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .card h2{margin:0;padding:11px 14px;font-size:13px;font-weight:600;border-bottom:1px solid var(--line);
+           color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+  textarea{width:100%;height:calc(100vh - 240px);min-height:340px;border:0;outline:none;resize:none;
+           padding:12px 14px;font:12px/1.6 var(--mono);background:#FCFCFD;color:#1D2939}
+  .row{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
+  .tabs{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line);background:#FAFAFB}
+  .tab{padding:6px 12px;border-radius:7px;font-size:13px;color:var(--muted);cursor:pointer;border:1px solid transparent}
+  .tab.active{background:#fff;border-color:var(--line);color:var(--ink);font-weight:600}
+  .stage{position:relative;height:calc(100vh - 210px);min-height:420px;overflow:hidden;background:
+         radial-gradient(circle at 1px 1px,#E9EBEF 1px,transparent 0) 0 0/18px 18px,#FCFCFD}
+  .stage img{transform-origin:0 0;position:absolute;top:0;left:0;cursor:grab;background:#fff;
+             box-shadow:0 2px 18px rgba(16,24,40,.08)}
+  .zoombar{position:absolute;right:12px;bottom:12px;display:flex;gap:6px;background:#fff;
+           border:1px solid var(--line);border-radius:9px;padding:4px;z-index:3}
+  .zoombar button{padding:3px 9px;border:0;background:transparent;font-size:13px}
+  .zoombar button:hover{background:#F2F4F7}
+  .empty{display:flex;height:100%;align-items:center;justify-content:center;color:var(--muted);
+         font-size:13px;text-align:center;padding:24px}
+  .issues{max-height:calc(100vh - 210px);overflow:auto}
+  .issue{padding:10px 13px;border-bottom:1px solid #F2F4F7}
+  .issue .t{display:flex;gap:7px;align-items:baseline;font-size:13px;font-weight:600}
+  .issue .d{color:var(--muted);font-size:12px;margin-top:3px}
+  .issue .h{color:var(--info);font-size:12px;margin-top:2px}
+  .dot{width:7px;height:7px;border-radius:50%;flex:none;margin-top:6px}
+  .dot.error{background:var(--err)} .dot.warning{background:#DC6803} .dot.info{background:var(--info)}
+  .code{font:11px/1 var(--mono);color:var(--muted);background:#F2F4F7;padding:2px 5px;border-radius:4px}
+  .files{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}
+  .files a{font-size:12px;color:var(--accent);text-decoration:none;border:1px solid var(--accent-soft);
+           background:var(--accent-soft);padding:3px 9px;border-radius:999px}
+  .files a:hover{background:#D8EADD}
+  .log{font:11px/1.6 var(--mono);color:var(--muted);padding:8px 12px;border-top:1px solid var(--line);
+       max-height:120px;overflow:auto;white-space:pre-wrap}
+  .guide{padding:0;height:calc(100vh - 210px);overflow:auto;background:#fff}
+  .guide pre{margin:0;padding:18px 22px;font:12.5px/1.75 var(--mono);white-space:pre-wrap;color:#1D2939}
+  .badge{font-size:11px;padding:1px 7px;border-radius:999px;background:#F2F4F7;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">circuit<span>·</span>harness</div>
+  <span class="chip" id="chipParts">器件 <b>–</b></span>
+  <span class="chip" id="chipNets">网络 <b>–</b></span>
+  <span class="chip" id="chipErr">错误 <b>–</b></span>
+  <span class="chip" id="chipFix">修复 <b>–</b></span>
+  <div class="spacer"></div>
+  <button id="btnExample">载入示例</button>
+  <button id="btnKicad">KiCad 校验</button>
+  <button class="primary" id="btnBuild">生成产物</button>
+</header>
+
+<main>
+  <section class="card">
+    <h2>设计输入 <span class="badge">Design IR</span></h2>
+    <textarea id="spec" spellcheck="false" placeholder="加载示例或粘贴 Design IR JSON…"></textarea>
+    <div class="row">
+      <button id="btnParse">校验 JSON</button>
+      <span class="chip" id="jsonState">未解析</span>
+    </div>
+    <div class="log" id="log">就绪</div>
+  </section>
+
+  <section class="card">
+    <div class="tabs">
+      <div class="tab active" data-view="schematic">原理图</div>
+      <div class="tab" data-view="block">系统框图</div>
+      <div class="tab" data-view="guide">复刻手册</div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="empty" id="empty">点击「生成产物」后在这里查看渲染结果<br/>滚轮缩放 · 拖拽平移</div>
+      <img id="canvas" style="display:none" alt=""/>
+      <div class="zoombar">
+        <button data-z="out">−</button>
+        <button data-z="reset">100%</button>
+        <button data-z="in">+</button>
+      </div>
+    </div>
+    <div class="files" id="files"></div>
+  </section>
+
+  <section class="card">
+    <h2>检查结果 <span class="badge" id="issueCount">0</span></h2>
+    <div class="issues" id="issues"><div class="empty" style="height:200px">尚无检查结果</div></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let scale = 1, tx = 0, ty = 0, dragging = false, lastX = 0, lastY = 0;
+let currentView = "schematic";
+let built = false;
+
+function applyTransform() {
+  const img = $("canvas");
+  img.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`;
+  document.querySelector('[data-z="reset"]').textContent = Math.round(scale * 100) + "%";
+}
+
+function log(msg) {
+  const el = $("log");
+  el.textContent = msg;
+}
+
+function setChip(id, label, value, cls) {
+  const el = $(id);
+  el.className = "chip" + (cls ? " " + cls : "");
+  el.innerHTML = label + " <b>" + value + "</b>";
+}
+
+async function loadExample() {
+  const res = await fetch("/api/example");
+  const json = await res.json();
+  $("spec").value = JSON.stringify(json, null, 2);
+  $("jsonState").textContent = "已载入示例";
+  $("jsonState").className = "chip ok";
+}
+
+function parseSpec() {
+  try {
+    const v = JSON.parse($("spec").value);
+    $("jsonState").textContent = "JSON 合法";
+    $("jsonState").className = "chip ok";
+    return v;
+  } catch (e) {
+    $("jsonState").textContent = "JSON 解析失败";
+    $("jsonState").className = "chip err";
+    log("JSON 解析失败：" + e.message);
+    return null;
+  }
+}
+
+async function build(verify) {
+  const spec = parseSpec();
+  if (!spec) return;
+  const btns = [$("btnBuild"), $("btnKicad")];
+  btns.forEach((b) => (b.disabled = true));
+  log(verify ? "正在生成并调用 KiCad 校验…" : "正在生成产物…");
+  try {
+    const res = await fetch("/api/build", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ spec, verify: !!verify }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "生成失败");
+    built = true;
+    renderResult(data);
+    log(
+      `完成：${data.summary.components} 器件 / ${data.summary.nets} 网络` +
+        (data.summary.repairs ? ` / 自动修复 ${data.summary.repairs} 处` : "") +
+        (data.kicad ? `\nKiCad: ${data.kicad.note || (data.kicad.ercPassed ? "ERC 通过" : "ERC 有告警")}` : "")
+    );
+  } catch (e) {
+    log("失败：" + e.message);
+  } finally {
+    btns.forEach((b) => (b.disabled = false));
+  }
+}
+
+function renderResult(data) {
+  const s = data.summary;
+  setChip("chipParts", "器件", s.components);
+  setChip("chipNets", "网络", s.nets);
+  setChip("chipErr", "错误", s.errors, s.errors ? "err" : "ok");
+  setChip("chipFix", "修复", s.repairs, s.repairs ? "warn" : "");
+
+  const box = $("issues");
+  const list = data.issues || [];
+  $("issueCount").textContent = list.length;
+  if (!list.length) {
+    box.innerHTML = '<div class="empty" style="height:160px">检查通过，没有发现问题</div>';
+  } else {
+    box.innerHTML = list
+      .map(
+        (i) => `<div class="issue">
+          <div class="t"><span class="dot ${i.severity}"></span><span class="code">${i.code}</span>${i.title}</div>
+          <div class="d">${i.detail}</div>
+          ${i.hint ? `<div class="h">→ ${i.hint}</div>` : ""}
+        </div>`
+      )
+      .join("");
+  }
+
+  $("files").innerHTML = (data.files || [])
+    .map((f) => {
+      const name = f.split("/").pop();
+      return `<a href="${f}" target="_blank" rel="noreferrer">${name}</a>`;
+    })
+    .join("");
+
+  showView(currentView, true);
+}
+
+function showView(view, force) {
+  if (!built && !force) return;
+  currentView = view;
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.view === view));
+  const stage = $("stage");
+  const img = $("canvas");
+  const empty = $("empty");
+  document.querySelector(".guide")?.remove();
+
+  if (view === "guide") {
+    img.style.display = "none";
+    empty.style.display = "none";
+    const div = document.createElement("div");
+    div.className = "guide";
+    div.innerHTML = '<pre>加载中…</pre>';
+    stage.appendChild(div);
+    fetch("/files/guide.md?t=" + Date.now())
+      .then((r) => r.text())
+      .then((t) => (div.querySelector("pre").textContent = t))
+      .catch(() => (div.querySelector("pre").textContent = "手册尚未生成"));
+    return;
+  }
+
+  const map = { schematic: "/files/schematic.svg", block: "/files/block.svg" };
+  img.style.display = "block";
+  empty.style.display = "none";
+  img.style.width = "auto";
+  img.src = map[view] + "?t=" + Date.now();
+  img.onload = () => {
+    if (view === "schematic") {
+      const box = stage.getBoundingClientRect();
+      scale = Math.min(1, (box.width - 40) / img.naturalWidth);
+      tx = 20;
+      ty = 20;
+    } else {
+      scale = 1;
+      tx = 20;
+      ty = 20;
+    }
+    applyTransform();
+  };
+}
+
+$("btnExample").onclick = loadExample;
+$("btnBuild").onclick = () => build(false);
+$("btnKicad").onclick = () => build(true);
+$("btnParse").onclick = parseSpec;
+
+document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => showView(t.dataset.view)));
+
+document.querySelectorAll(".zoombar button").forEach((b) => {
+  b.onclick = () => {
+    if (b.dataset.z === "in") scale = Math.min(4, scale * 1.2);
+    else if (b.dataset.z === "out") scale = Math.max(0.15, scale / 1.2);
+    else { scale = 1; tx = 20; ty = 20; }
+    applyTransform();
+  };
+});
+
+$("stage").addEventListener("wheel", (e) => {
+  if ($("canvas").style.display === "none") return;
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+  scale = Math.max(0.15, Math.min(4, scale * factor));
+  applyTransform();
+}, { passive: false });
+
+$("canvas").addEventListener("mousedown", (e) => {
+  dragging = true; lastX = e.clientX; lastY = e.clientY;
+  $("canvas").style.cursor = "grabbing";
+});
+window.addEventListener("mousemove", (e) => {
+  if (!dragging) return;
+  tx += e.clientX - lastX; ty += e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  applyTransform();
+});
+window.addEventListener("mouseup", () => {
+  dragging = false;
+  $("canvas").style.cursor = "grab";
+});
+
+loadExample().then(() => build(false));
+</script>
+</body>
+</html>

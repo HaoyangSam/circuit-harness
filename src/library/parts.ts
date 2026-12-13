@@ -1,0 +1,316 @@
+import type { PinType } from "../ir/schema.js";
+
+export type PartKind =
+  | "resistor"
+  | "capacitor"
+  | "inductor"
+  | "diode"
+  | "led"
+  | "crystal"
+  | "ic"
+  | "connector"
+  | "regulator";
+
+export interface PartPin {
+  num: string;
+  name: string;
+  type: PinType;
+}
+
+export interface PartAttrs {
+  /** 耐压 */
+  vmax?: number;
+  /** 额定电流 A */
+  imax?: number;
+  /** 稳压器最小输入电压 */
+  vinMin?: number;
+  /** 稳压器输出 */
+  vout?: number;
+  /** 稳压器最大输出电流 A */
+  ioutMax?: number;
+  /** 容值 */
+  capacitance?: number;
+  /** 阻值 */
+  resistance?: number;
+}
+
+export interface PartDef {
+  id: string;
+  mpn: string;
+  kind: PartKind;
+  footprint: string;
+  value?: string;
+  /** 立创编号。null 表示未核验，导出时要求用户按 MPN 搜索 */
+  lcsc: string | null;
+  lcscVerified: boolean;
+  pins: PartPin[];
+  attrs?: PartAttrs;
+  desc?: string;
+}
+
+const R2 = (num: string, name = "~", type: PinType = "passive"): PartPin => ({ num, name, type });
+const bipolar = (): PartPin[] => [R2("1"), R2("2")];
+
+/** LQFP-48 STM32F103C8T6 引脚表 */
+const STM32_PINS: PartPin[] = [
+  ["1", "VBAT", "power_in"],
+  ["2", "PC13", "bidirectional"],
+  ["3", "PC14", "bidirectional"],
+  ["4", "PC15", "bidirectional"],
+  ["5", "PD0", "bidirectional"],
+  ["6", "PD1", "bidirectional"],
+  ["7", "NRST", "input"],
+  ["8", "VSSA", "power_in"],
+  ["9", "VDDA", "power_in"],
+  ["10", "PA0", "bidirectional"],
+  ["11", "PA1", "bidirectional"],
+  ["12", "PA2", "bidirectional"],
+  ["13", "PA3", "bidirectional"],
+  ["14", "PA4", "bidirectional"],
+  ["15", "PA5", "bidirectional"],
+  ["16", "PA6", "bidirectional"],
+  ["17", "PA7", "bidirectional"],
+  ["18", "PB0", "bidirectional"],
+  ["19", "PB1", "bidirectional"],
+  ["20", "PB2", "bidirectional"],
+  ["21", "PB10", "bidirectional"],
+  ["22", "PB11", "bidirectional"],
+  ["23", "VSS_1", "power_in"],
+  ["24", "VDD_1", "power_in"],
+  ["25", "PB12", "bidirectional"],
+  ["26", "PB13", "bidirectional"],
+  ["27", "PB14", "bidirectional"],
+  ["28", "PB15", "bidirectional"],
+  ["29", "PA8", "bidirectional"],
+  ["30", "PA9", "bidirectional"],
+  ["31", "PA10", "bidirectional"],
+  ["32", "PA11", "bidirectional"],
+  ["33", "PA12", "bidirectional"],
+  ["34", "PA13", "bidirectional"],
+  ["35", "VSS_2", "power_in"],
+  ["36", "VDD_2", "power_in"],
+  ["37", "PA14", "bidirectional"],
+  ["38", "PA15", "bidirectional"],
+  ["39", "PB3", "bidirectional"],
+  ["40", "PB4", "bidirectional"],
+  ["41", "PB5", "bidirectional"],
+  ["42", "PB6", "bidirectional"],
+  ["43", "PB7", "bidirectional"],
+  ["44", "BOOT0", "input"],
+  ["45", "PB8", "bidirectional"],
+  ["46", "PB9", "bidirectional"],
+  ["47", "VSS_3", "power_in"],
+  ["48", "VDD_3", "power_in"],
+].map(([num, name, type]) => ({ num, name, type: type as PinType }));
+
+const PARTS: PartDef[] = [
+  {
+    id: "R-0402",
+    mpn: "0402WGF1001TCE",
+    kind: "resistor",
+    footprint: "Resistor_SMD:R_0402_1005Metric",
+    value: "10k",
+    lcsc: null,
+    lcscVerified: false,
+    pins: bipolar(),
+    attrs: { resistance: 10_000, imax: 0.05, vmax: 50 },
+    desc: "0402 贴片电阻（默认 10kΩ）",
+  },
+  {
+    id: "R-0603",
+    mpn: "0603WAF1002T5E",
+    kind: "resistor",
+    footprint: "Resistor_SMD:R_0603_1608Metric",
+    value: "10k",
+    lcsc: null,
+    lcscVerified: false,
+    pins: bipolar(),
+    attrs: { resistance: 10_000, imax: 0.1, vmax: 75 },
+    desc: "0603 贴片电阻（默认 10kΩ）",
+  },
+  {
+    id: "C-0402-100N",
+    mpn: "CL05B104KO5NNNC",
+    kind: "capacitor",
+    footprint: "Capacitor_SMD:C_0402_1005Metric",
+    value: "100nF",
+    lcsc: null,
+    lcscVerified: false,
+    pins: bipolar(),
+    attrs: { capacitance: 100e-9, vmax: 16 },
+    desc: "0402 100nF 去耦电容",
+  },
+  {
+    id: "C-0603-10U",
+    mpn: "CL10A106KP8NNNC",
+    kind: "capacitor",
+    footprint: "Capacitor_SMD:C_0603_1608Metric",
+    value: "10uF",
+    lcsc: null,
+    lcscVerified: false,
+    pins: bipolar(),
+    attrs: { capacitance: 10e-6, vmax: 10 },
+    desc: "0603 10uF 储能电容",
+  },
+  {
+    id: "C-0805-22P",
+    mpn: "CL21C220JBANNNC",
+    kind: "capacitor",
+    footprint: "Capacitor_SMD:C_0805_2012Metric",
+    value: "22pF",
+    lcsc: null,
+    lcscVerified: false,
+    pins: bipolar(),
+    attrs: { capacitance: 22e-12, vmax: 50 },
+    desc: "0805 22pF 晶振负载电容",
+  },
+  {
+    id: "L-0603-10U",
+    mpn: "LSQPA160808T100M",
+    kind: "inductor",
+    footprint: "Inductor_SMD:L_0603_1608Metric",
+    value: "10uH",
+    lcsc: null,
+    lcscVerified: false,
+    pins: bipolar(),
+    attrs: { imax: 0.5 },
+    desc: "0603 10uH 电感",
+  },
+  {
+    id: "LED-0805",
+    mpn: "KT-0805R",
+    kind: "led",
+    footprint: "LED_SMD:LED_0805_2012Metric",
+    value: "RED",
+    lcsc: null,
+    lcscVerified: false,
+    pins: [
+      { num: "1", name: "K", type: "passive" },
+      { num: "2", name: "A", type: "passive" },
+    ],
+    attrs: { vmax: 5 },
+    desc: "0805 红色 LED",
+  },
+  {
+    id: "D-SOD323",
+    mpn: "1N4148W",
+    kind: "diode",
+    footprint: "Diode_SMD:D_SOD-323",
+    value: "1N4148W",
+    lcsc: null,
+    lcscVerified: false,
+    pins: [
+      { num: "1", name: "K", type: "passive" },
+      { num: "2", name: "A", type: "passive" },
+    ],
+    attrs: { imax: 0.3, vmax: 100 },
+    desc: "SOD-323 开关二极管",
+  },
+  {
+    id: "XTAL-8M",
+    mpn: "X32258MSB4SI",
+    kind: "crystal",
+    footprint: "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+    value: "8MHz",
+    lcsc: null,
+    lcscVerified: false,
+    pins: [
+      { num: "1", name: "XIN", type: "passive" },
+      { num: "2", name: "GND", type: "passive" },
+      { num: "3", name: "XOUT", type: "passive" },
+      { num: "4", name: "GND", type: "passive" },
+    ],
+    desc: "3225 封装 8MHz 无源晶振",
+  },
+  {
+    id: "STM32F103C8T6",
+    mpn: "STM32F103C8T6",
+    kind: "ic",
+    footprint: "Package_QFP:LQFP-48_7x7mm_P0.5mm",
+    lcsc: null,
+    lcscVerified: false,
+    pins: STM32_PINS,
+    attrs: { vmax: 3.6 },
+    desc: "ARM Cortex-M3 72MHz 64KB Flash",
+  },
+  {
+    id: "AMS1117-3.3",
+    mpn: "AMS1117-3.3",
+    kind: "regulator",
+    footprint: "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+    value: "3.3V",
+    lcsc: null,
+    lcscVerified: false,
+    pins: [
+      { num: "1", name: "GND", type: "power_in" },
+      { num: "2", name: "VOUT", type: "power_out" },
+      { num: "3", name: "VIN", type: "power_in" },
+    ],
+    attrs: { vinMin: 4.75, vout: 3.3, ioutMax: 1.0 },
+    desc: "1A 低压差线性稳压器",
+  },
+  {
+    id: "HDR-1X04",
+    mpn: "PZ254V-11-04P",
+    kind: "connector",
+    footprint: "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
+    value: "2.54mm",
+    lcsc: null,
+    lcscVerified: false,
+    pins: [
+      { num: "1", name: "PIN1", type: "passive" },
+      { num: "2", name: "PIN2", type: "passive" },
+      { num: "3", name: "PIN3", type: "passive" },
+      { num: "4", name: "PIN4", type: "passive" },
+    ],
+    desc: "2.54mm 单排 4P 排针（SWD）",
+  },
+  {
+    id: "HDR-1X02",
+    mpn: "PZ254V-11-02P",
+    kind: "connector",
+    footprint: "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+    value: "2.54mm",
+    lcsc: null,
+    lcscVerified: false,
+    pins: [
+      { num: "1", name: "PIN1", type: "passive" },
+      { num: "2", name: "PIN2", type: "passive" },
+    ],
+    desc: "2.54mm 单排 2P 排针（电源输入）",
+  },
+  {
+    id: "SW-PUSH",
+    mpn: "TS-1187A-B-A-B",
+    kind: "ic",
+    footprint: "Button_Switch_SMD:SW_SPST_PTS645",
+    lcsc: null,
+    lcscVerified: false,
+    pins: [
+      { num: "1", name: "A", type: "passive" },
+      { num: "2", name: "B", type: "passive" },
+    ],
+    desc: "贴片轻触开关",
+  },
+];
+
+const INDEX = new Map(PARTS.map((p) => [p.id, p]));
+
+export function getPart(id: string): PartDef | undefined {
+  return INDEX.get(id);
+}
+
+export function allParts(): PartDef[] {
+  return PARTS;
+}
+
+/** 用于错误提示：给出最接近的几个候选，帮助模型自我纠正 */
+export function suggestParts(id: string, limit = 3): string[] {
+  const needle = id.toLowerCase();
+  return PARTS.map((p) => p.id)
+    .filter((pid) => {
+      const a = pid.toLowerCase();
+      return a.includes(needle.slice(0, 3)) || needle.includes(a.slice(0, 3));
+    })
+    .slice(0, limit);
+}

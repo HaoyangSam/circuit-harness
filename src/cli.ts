@@ -1,0 +1,211 @@
+#!/usr/bin/env node
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
+import { parse as parseYaml } from "yaml";
+import { buildDesign, verifyWithKicad, writeFiles } from "./pipeline.js";
+import { allParts } from "./library/parts.js";
+import { findKicadCli } from "./backends/kicad.js";
+
+const C = {
+  reset: "\x1b[0m",
+  dim: "\x1b[2m",
+  bold: "\x1b[1m",
+  green: "\x1b[32m",
+  red: "\x1b[31m",
+  yellow: "\x1b[33m",
+  blue: "\x1b[34m",
+  cyan: "\x1b[36m",
+};
+
+function loadSpec(path: string): unknown {
+  const raw = readFileSync(path, "utf8");
+  if (path.endsWith(".json")) return JSON.parse(raw);
+  return parseYaml(raw);
+}
+
+function parseArgs(argv: string[]) {
+  const flags = new Map<string, string | boolean>();
+  const positional: string[] = [];
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith("--")) {
+      const key = a.slice(2);
+      const next = argv[i + 1];
+      if (next && !next.startsWith("--")) {
+        flags.set(key, next);
+        i++;
+      } else {
+        flags.set(key, true);
+      }
+    } else {
+      positional.push(a);
+    }
+  }
+  return { flags, positional };
+}
+
+function banner(text: string) {
+  console.log(`\n${C.bold}${C.cyan}${text}${C.reset}`);
+}
+
+function usage() {
+  console.log(`
+${C.bold}circuit-harness${C.reset} — 从设计意图生成多目标 EDA 产物
+
+${C.bold}用法${C.reset}
+  circuit build <spec.json|spec.yaml> [--out DIR] [--no-repair] [--kicad]
+  circuit gen "<需求描述>" [--out DIR] [--kicad]
+  circuit check <spec.json|spec.yaml>
+  circuit parts [关键字]
+  circuit doctor
+  circuit serve [--port 5178]
+
+${C.bold}说明${C.reset}
+  build   生成 SVG 原理图 / 框图 / KiCad 文件 / BOM / 引脚表 / 复刻手册
+  check   只跑自检，输出问题清单
+  parts   查看本地器件库
+  doctor  检查 KiCad / Python / Java 等外部后端
+`);
+}
+
+async function cmdBuild(path: string, flags: Map<string, string | boolean>) {
+  const outDir = resolve(String(flags.get("out") ?? join("out", basename(path).replace(/\.[^.]+$/, ""))));
+  const t0 = Date.now();
+
+  banner("① 解析设计数据");
+  const spec = loadSpec(path);
+
+  banner("② 结构校验 + 电气自检 + 自动修复");
+  const result = buildDesign(spec, { repair: flags.get("no-repair") ? false : true });
+  const before = result.issuesBefore;
+  console.log(
+    `  首轮发现 ${before.filter((i) => i.severity === "error").length} 错误 / ${
+      before.filter((i) => i.severity === "warning").length
+    } 警告，自动修复 ${result.repairs.length} 处`,
+  );
+  if (result.repairs.length) {
+    for (const r of result.repairs.slice(0, 8)) console.log(`   ${C.green}+${C.reset} ${r.label}`);
+    if (result.repairs.length > 8) console.log(`   ${C.dim}… 其余 ${result.repairs.length - 8} 条见 repair-log.md${C.reset}`);
+  }
+
+  banner("③ 排版与渲染");
+  console.log(
+    `  画布 ${Math.round(result.layout.width)} × ${Math.round(result.layout.height)} · ${result.layout.components.length} 器件 · ${result.layout.wires.length} 条走线`,
+  );
+
+  banner("④ 写出产物");
+  const files = writeFiles(outDir, result.files);
+  for (const f of files) console.log(`   ${C.dim}→${C.reset} ${f}`);
+
+  const after = result.issuesAfter;
+  const errs = after.filter((i) => i.severity === "error");
+  banner("⑤ 检查结果");
+  if (errs.length) {
+    for (const e of errs) console.log(`   ${C.red}✗ ${e.code}${C.reset} ${e.title} — ${e.detail}`);
+  } else {
+    console.log(`   ${C.green}✓ 0 个 error${C.reset}，${after.filter((i) => i.severity === "warning").length} 个警告`);
+  }
+
+  if (flags.get("kicad")) {
+    banner("⑥ KiCad 官方校验");
+    const k = await verifyWithKicad(outDir);
+    if (!k.available) {
+      console.log(`   ${C.yellow}!${C.reset} ${k.note}`);
+    } else {
+      console.log(`   kicad-cli: ${k.version ?? "?"} (${k.cliPath})`);
+      console.log(`   解析原理图: ${k.exportedSvg ? "通过" : "失败"}`);
+      if (k.ercPassed !== undefined) console.log(`   ERC: ${k.ercPassed ? "通过" : "有告警/失败"}`);
+      if (k.note) console.log(`   ${C.yellow}${k.note}${C.reset}`);
+    }
+  }
+
+  console.log(
+    `\n${C.green}${C.bold}完成${C.reset} ${((Date.now() - t0) / 1000).toFixed(1)}s → ${outDir}`,
+  );
+  console.log(`打开 ${C.cyan}${join(outDir, "guide.md")}${C.reset} 查看复刻手册\n`);
+}
+
+function cmdCheck(path: string) {
+  banner("自检");
+  const result = buildDesign(loadSpec(path), { repair: false });
+  const issues = result.issuesAfter;
+  const errors = issues.filter((i) => i.severity === "error");
+  const warnings = issues.filter((i) => i.severity === "warning");
+  for (const i of [...errors, ...warnings]) {
+    const mark = i.severity === "error" ? `${C.red}✗` : `${C.yellow}!`;
+    const where = [i.anchor.ref, i.anchor.pin, i.anchor.net].filter(Boolean).join(".");
+    console.log(`${mark} ${i.code}${C.reset} ${i.title}${where ? ` ${C.dim}(${where})${C.reset}` : ""}`);
+    console.log(`   ${i.detail}`);
+  }
+  console.log(`\n${errors.length} 错误 · ${warnings.length} 警告\n`);
+}
+
+function cmdParts(query?: string) {
+  const parts = allParts().filter(
+    (p) => !query || p.id.toLowerCase().includes(query.toLowerCase()) || p.mpn.toLowerCase().includes(query.toLowerCase()),
+  );
+  console.log(`\n${C.bold}本地器件库${C.reset} ${C.dim}(${parts.length} 个)${C.reset}\n`);
+  for (const p of parts) {
+    console.log(`  ${C.bold}${p.id.padEnd(18)}${C.reset} ${p.mpn.padEnd(24)} ${p.footprint}`);
+  }
+  console.log();
+}
+
+function cmdDoctor() {
+  const cli = findKicadCli();
+  console.log(`\n${C.bold}外部后端检测${C.reset}\n`);
+  console.log(`  KiCad CLI : ${cli ? `${C.green}${cli}${C.reset}` : `${C.yellow}未安装${C.reset}（官方 ERC / Gerber 需要）`}`);
+  console.log(`  Node      : ${C.green}${process.version}${C.reset}`);
+  console.log(`  Python    : ${C.dim}用于立创元件库同步（可选）${C.reset}`);
+  console.log();
+}
+
+async function main() {
+  const { flags, positional } = parseArgs(process.argv.slice(2));
+  const [cmd, arg] = positional;
+
+  switch (cmd) {
+    case "build":
+      if (!arg) return usage();
+      await cmdBuild(arg, flags);
+      break;
+    case "check":
+      if (!arg) return usage();
+      cmdCheck(arg);
+      break;
+    case "parts":
+      cmdParts(arg);
+      break;
+    case "gen": {
+      const prompt = positional.slice(1).join(" ");
+      if (!prompt) return usage();
+      const outDir = resolve(String(flags.get("out") ?? "out/generated"));
+      banner("① 调用模型把需求转成 Design IR");
+      const { generateDesign } = await import("./agent/index.js");
+      const g = await generateDesign(prompt);
+      console.log(`   ${C.green}✓${C.reset} ${g.model}（第 ${g.attempts} 次通过 schema 校验）`);
+      mkdirSync(outDir, { recursive: true });
+      const specPath = join(outDir, "spec.json");
+      writeFileSync(specPath, JSON.stringify(g.design, null, 2));
+      console.log(`   ${C.dim}→${C.reset} ${specPath}`);
+      await cmdBuild(specPath, flags);
+      break;
+    }
+    case "doctor":
+      cmdDoctor();
+      break;
+    case "serve": {
+      const port = Number(flags.get("port") ?? 5178);
+      process.env.PORT = String(port);
+      await import("./server.js");
+      break;
+    }
+    default:
+      usage();
+  }
+}
+
+main().catch((e) => {
+  console.error(`${C.red}失败${C.reset}: ${e instanceof Error ? e.message : e}`);
+  process.exitCode = 1;
+});
