@@ -124,6 +124,7 @@ async function cmdBuild(path: string, flags: Map<string, string | boolean>) {
       parts: d.parts,
       placement: d.placement,
       nets: d.nets,
+      unusedPins: d.unusedPins,
     });
     const check = checkEpru(readFileSync(epro.epruPath, "utf8"), {
       required: new Set(
@@ -440,6 +441,7 @@ async function main() {
         parts: d.parts,
         placement: d.placement,
         nets: d.nets,
+        unusedPins: d.unusedPins,
       });
       console.log(`   ${C.dim}→${C.reset} ${result.zipPath}`);
       console.log(`   ${C.dim}→${C.reset} ${result.epruPath}`);
@@ -471,7 +473,7 @@ async function main() {
         const un = check.unconnected.length;
         console.log(
           `   ${C.green}✓ 结构自检通过${C.reset}：${s.pins} 个引脚中 ${s.pins - un} 个按设计连到导线${
-            un ? `，${un} 个本来就没接网络` : ""
+            un ? `，${un} 个本来就没接网络（已放 ${d.unusedPins.length} 个非连接标识）` : ""
           }`,
         );
       } else {

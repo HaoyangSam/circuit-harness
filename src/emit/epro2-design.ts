@@ -16,6 +16,8 @@ export interface DesignEpro2 {
   parts: EpruPart[];
   placement: Array<{ name: string; x: number; y: number }>;
   nets: NetWire[];
+  /** 没接任何网络的引脚（"U1.2"），导出时会挂非连接标识 */
+  unusedPins: string[];
   /** 每个位号用到的封装及其数据来源，供 CLI 提示哪些尺寸还要核对 */
   coverage: Array<{ ref: string; footprint: string; source: FootprintSource }>;
 }
@@ -141,7 +143,18 @@ export function buildDesignEpro2(model: DesignModel): DesignEpro2 {
   }
 
   validate(nets, allPins, model);
-  return { parts, placement, nets, coverage };
+
+  const used = new Set<string>();
+  for (const net of model.nets) for (const n of net.nodes) used.add(`${n.ref}.${n.pin}`);
+  const unusedPins: string[] = [];
+  for (const part of parts) {
+    for (const pin of part.pins) {
+      const label = `${part.name}.${pin.number}`;
+      if (!used.has(label)) unusedPins.push(label);
+    }
+  }
+
+  return { parts, placement, nets, unusedPins, coverage };
 }
 
 function clean(segments: Segment[]): Segment[] {

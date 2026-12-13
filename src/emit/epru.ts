@@ -126,6 +126,9 @@ const symbolUuidOf = (part: EpruPart) => uuidOf(`${part.name}:SYMBOL`);
 const footprintUuidOf = (part: EpruPart) => uuidOf(`fp:${part.footprintName}`);
 const deviceUuidOf = (part: EpruPart) => uuidOf(`${part.name}:DEVICE`);
 
+/** 符号里第 index 个引脚的记录 id：每个脚占 4 个 z（PIN + 引脚名/引脚号/引脚类型） */
+const pinRecordId = (index: number) => `e${3 + index * 4}`;
+
 /* ---------------- 封装文档 ---------------- */
 
 const LAYERS: Array<[number, string, string, string, string]> = [
@@ -347,8 +350,8 @@ function symbolDoc(part: EpruPart): Doc {
   ];
 
   let z = 3;
-  for (const pin of part.pins) {
-    const pinId = `e${z}`;
+  for (const [pinIndex, pin] of part.pins.entries()) {
+    const pinId = pinRecordId(pinIndex);
     records.push({
       type: "PIN",
       id: pinId,
@@ -510,6 +513,7 @@ function schPageDoc(
   wires: Wire[],
   nets: NetWire[],
   schUuid: string,
+  unusedPins: string[] = [],
 ): Doc {
   const records: Rec[] = [
     { type: "META", id: "META", payload: { title: "P1", schematic: schUuid, source: "", zIndex: 1 } },
@@ -532,6 +536,8 @@ function schPageDoc(
     ...extra,
   });
 
+  const unused = new Set(unusedPins);
+
   placed.forEach(({ part, x, y }, idx) => {
     const compId = uuidOf(`${part.name}:comp`);
     records.push({
@@ -552,6 +558,23 @@ function schPageDoc(
       payload.parentId = compId;
       records.push({ type: "ATTR", id: uuidOf(`${part.name}:attr:${key}`), payload });
     }
+
+    // 没接网络的引脚：挂一条 NO_CONNECT 属性，立创就把它画成非连接标识，不再报「引脚悬空」
+    part.pins.forEach((pin, i) => {
+      if (!unused.has(`${part.name}.${pin.number}`)) return;
+      records.push({
+        type: "ATTR",
+        id: uuidOf(`${part.name}:NC:${pin.number}`),
+        payload: {
+          parentId: `${compId}-${pinRecordId(i)}`,
+          key: "NO_CONNECT",
+          x: x + pin.x,
+          y: y + pin.y,
+          value: "yes",
+          zIndex: 100 + i,
+        },
+      });
+    });
   });
 
   let wireZ = 8;
@@ -609,6 +632,8 @@ export interface Epro2Options {
   wires?: Array<{ from: [string, string]; to: [string, string]; net: string }>;
   /** 按网络给出的树状导线（真实设计走这条路，坐标已含引脚位置） */
   nets?: NetWire[];
+  /** 没接网络的引脚（"U1.2"），会给它们挂非连接标识 */
+  unusedPins?: string[];
 }
 
 export interface Epro2Result {
@@ -678,7 +703,7 @@ export function writeEpro2(outDir: string, opts: Epro2Options): Epro2Result {
       uuid: schUuid,
       records: [{ type: "META", id: "META", payload: { title: "Schematic1", source: "", board: boardUuid, zIndex: null } }],
     },
-    schPageDoc(placed, wires, opts.nets ?? [], schUuid),
+    schPageDoc(placed, wires, opts.nets ?? [], schUuid, opts.unusedPins ?? []),
     // 符号按实例、封装按封装名去重；器件放最后，引用前面的符号与封装
     ...opts.parts.map(symbolDoc),
     ...[...new Map(opts.parts.map((p) => [p.footprintName, p])).values()].map(footprintDoc),
