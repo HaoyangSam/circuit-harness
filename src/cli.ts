@@ -65,6 +65,7 @@ ${C.bold}用法${C.reset}
   circuit lcsc set <器件id> <C编号>  记录立创编号（--price / --stock 可选）
   circuit doctor
   circuit serve [--port 5178]
+  circuit auto  "<需求>" [--out 目录] [--no-route]   # 需求一路做到 Gerber
 
 ${C.bold}说明${C.reset}
   build   生成 SVG 原理图 / 框图 / KiCad 文件 / BOM / 引脚表 / 复刻手册
@@ -105,11 +106,16 @@ async function cmdBuild(path: string, flags: Map<string, string | boolean>) {
 
   const after = result.issuesAfter;
   const errs = after.filter((i) => i.severity === "error");
+  const infos = after.filter((i) => i.severity === "info");
   banner("⑤ 检查结果");
   if (errs.length) {
     for (const e of errs) console.log(`   ${C.red}✗ ${e.code}${C.reset} ${e.title} — ${e.detail}`);
   } else {
     console.log(`   ${C.green}✓ 0 个 error${C.reset}，${after.filter((i) => i.severity === "warning").length} 个警告`);
+  }
+  if (infos.length) {
+    console.log(`   ${C.blue}ℹ ${infos.length} 项无法校验${C.reset} ${C.dim}（数据不足，不是通过）${C.reset}`);
+    for (const i of infos) console.log(`     ${C.dim}${i.detail}${C.reset}`);
   }
 
   if (flags.get("kicad")) {
@@ -129,6 +135,7 @@ async function cmdBuild(path: string, flags: Map<string, string | boolean>) {
     `\n${C.green}${C.bold}完成${C.reset} ${((Date.now() - t0) / 1000).toFixed(1)}s → ${outDir}`,
   );
   console.log(`打开 ${C.cyan}${join(outDir, "guide.md")}${C.reset} 查看复刻手册\n`);
+  return result;
 }
 
 function cmdCheck(path: string) {
@@ -137,13 +144,18 @@ function cmdCheck(path: string) {
   const issues = result.issuesAfter;
   const errors = issues.filter((i) => i.severity === "error");
   const warnings = issues.filter((i) => i.severity === "warning");
+  const infos = issues.filter((i) => i.severity === "info");
   for (const i of [...errors, ...warnings]) {
     const mark = i.severity === "error" ? `${C.red}✗` : `${C.yellow}!`;
     const where = [i.anchor.ref, i.anchor.pin, i.anchor.net].filter(Boolean).join(".");
     console.log(`${mark} ${i.code}${C.reset} ${i.title}${where ? ` ${C.dim}(${where})${C.reset}` : ""}`);
     console.log(`   ${i.detail}`);
   }
-  console.log(`\n${errors.length} 错误 · ${warnings.length} 警告\n`);
+  for (const i of infos) {
+    console.log(`${C.blue}ℹ${C.reset} ${i.code} ${i.title}`);
+    console.log(`   ${C.dim}${i.detail}${C.reset}`);
+  }
+  console.log(`\n${errors.length} 错误 · ${warnings.length} 警告 · ${C.blue}${infos.length} 项无法校验${C.reset}\n`);
 }
 
 function cmdParts(query?: string) {
@@ -276,6 +288,63 @@ async function main() {
       writeFileSync(specPath, JSON.stringify(g.design, null, 2));
       console.log(`   ${C.dim}→${C.reset} ${specPath}`);
       await cmdBuild(specPath, flags);
+      break;
+    }
+    case "auto": {
+      const prompt = positional.slice(1).join(" ");
+      if (!prompt) return usage();
+      const outDir = resolve(String(flags.get("out") ?? "out/auto"));
+      banner("① 需求 → Design IR（带错误回环）");
+      const { generateConverged } = await import("./agent/index.js");
+      const g = await generateConverged(prompt, {
+        maxRounds: Number(flags.get("rounds") ?? 4),
+        onRound: (r) => {
+          const errs = r.errors.filter((e) => e.severity === "error");
+          console.log(
+            errs.length === 0
+              ? `   ${C.green}✓${C.reset} 第 ${r.round} 轮：0 error`
+              : `   ${C.yellow}!${C.reset} 第 ${r.round} 轮：${errs.length} 个 error，回灌模型`,
+          );
+          for (const e of errs.slice(0, 3)) console.log(`     ${C.dim}${e.code} ${e.title}${C.reset}`);
+        },
+      });
+      if (!g.ok) {
+        mkdirSync(outDir, { recursive: true });
+        writeFileSync(join(outDir, "spec.json"), JSON.stringify(g.design, null, 2));
+        console.log(`\n   ${C.red}✗ ${g.rounds} 轮后仍有未解决 error，未出图${C.reset}\n`);
+        process.exitCode = 1;
+        break;
+      }
+      mkdirSync(outDir, { recursive: true });
+      const specPath = join(outDir, "spec.json");
+      writeFileSync(specPath, JSON.stringify(g.design, null, 2));
+      console.log(`   ${C.dim}→${C.reset} ${specPath}`);
+
+      const built = await cmdBuild(specPath, flags);
+      if (!built) break;
+      if (built.issuesAfter.some((i) => i.severity === "error")) {
+        console.log(`${C.red}✗ 自检未通过，拒绝出板${C.reset}\n`);
+        process.exitCode = 1;
+        break;
+      }
+
+      banner("⑥ 出板（pcbnew + Freerouting + Gerber）");
+      const pcb = buildPcb(built.model, outDir, { route: !flags.get("no-route") });
+      for (const l of pcb.log) console.log(`   ${l.includes("失败") || l.includes("未") ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
+      if (!pcb.ok) {
+        console.log(`\n${C.red}✗ 建板失败，未导出 Gerber${C.reset}\n`);
+        process.exitCode = 1;
+        break;
+      }
+      const fab = exportFabrication(pcb.pcbPath, outDir);
+      for (const l of fab.log) {
+        const bad = l.includes("失败") || l.includes("违规") || l.includes("未");
+        console.log(`   ${bad ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
+      }
+      console.log(`\n${C.green}${C.bold}全链路完成${C.reset} → ${outDir}`);
+      console.log(`  原理图 ${C.cyan}${join(outDir, "report.html")}${C.reset}`);
+      console.log(`  板文件 ${C.cyan}${pcb.pcbPath}${C.reset}`);
+      console.log(`  Gerber ${C.cyan}${fab.gerberDir}${C.reset}\n`);
       break;
     }
     case "doctor":

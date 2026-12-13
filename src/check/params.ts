@@ -79,23 +79,47 @@ function otherNet(model: DesignModel, ref: string, net: string): string | undefi
 export function checkParams(model: DesignModel): Issue[] {
   const issues: Issue[] = [];
 
+  // 数据不足时不能装作查过了。这里把每处「跳过检查」的原因按规则聚合成 info，
+  // 让「0 error」和「没查」在报告里能区分开。
+  const skipped = new Map<string, { code: string; title: string; hint: string; refs: string[] }>();
+  function note(code: string, title: string, hint: string, ref: string) {
+    const key = `${code}|${title}`;
+    const e = skipped.get(key) ?? { code, title, hint, refs: [] };
+    if (!e.refs.includes(ref)) e.refs.push(ref);
+    skipped.set(key, e);
+  }
+
   // --- ERC020 LED 限流电流 ---
   for (const led of model.components.filter((c) => c.part.kind === "led")) {
     const anode = pinNet(model, led.ref, "2");
     const cathode = pinNet(model, led.ref, "1");
-    if (!anode || !cathode) continue;
+    if (!anode || !cathode) {
+      note("ERC020", "LED 限流电流", "LED 未接成完整回路，无法计算电流", led.ref);
+      continue;
+    }
 
     const vf = led.part.attrs?.vf ?? 2.0;
     const imax = led.part.attrs?.imax ?? 0.02;
 
     const resistors = compsOnNet(model, anode, "resistor");
-    if (resistors.length === 0) continue;
+    if (resistors.length === 0) {
+      note("ERC020", "LED 限流电流", "LED 阳极侧没有串联限流电阻", led.ref);
+      continue;
+    }
 
     const r = resistors[0];
     const ohm = parseOhm(r.value, r.part.attrs?.resistance);
     const supplyNet = otherNet(model, r.ref, anode);
     const supply = netVoltage(model, supplyNet);
-    if (!ohm || supply === undefined) continue;
+    if (!ohm || supply === undefined) {
+      note(
+        "ERC020",
+        "LED 限流电流",
+        `供电网络 ${supplyNet ?? "(未接)"} 的电压推不出来，请在 networks 里补 voltage`,
+        led.ref,
+      );
+      continue;
+    }
 
     const current = (supply - vf) / ohm;
     if (current > imax * 1.2) {
@@ -122,10 +146,16 @@ export function checkParams(model: DesignModel): Issue[] {
   // --- ERC021/022 电容耐压与降额 ---
   for (const cap of model.components.filter((c) => c.part.kind === "capacitor")) {
     const vmax = cap.part.attrs?.vmax;
-    if (!vmax) continue;
+    if (!vmax) {
+      note("ERC021", "电容耐压", "器件没有额定电压参数", cap.ref);
+      continue;
+    }
     const nets = ["1", "2"].map((p) => pinNet(model, cap.ref, p)).filter(Boolean) as string[];
     const applied = Math.max(...nets.map((n) => netVoltage(model, n) ?? 0));
-    if (applied <= 0) continue;
+    if (applied <= 0) {
+      note("ERC021", "电容耐压", "两端网络电压都推不出来", cap.ref);
+      continue;
+    }
 
     if (applied > vmax) {
       issues.push({
@@ -154,7 +184,15 @@ export function checkParams(model: DesignModel): Issue[] {
     const voutNet = pinNet(model, reg.ref, "2");
     const vin = netVoltage(model, vinNet);
     const vout = netVoltage(model, voutNet) ?? reg.part.attrs?.vout;
-    if (vin === undefined) continue;
+    if (vin === undefined) {
+      note(
+        "ERC023",
+        "稳压器输入与压差",
+        `输入网络 ${vinNet ?? "(未接)"} 的电压推不出来，请在 networks 里补 voltage`,
+        reg.ref,
+      );
+      continue;
+    }
 
     const vinMin = reg.part.attrs?.vinMin;
     if (vinMin && vin < vinMin) {
@@ -184,7 +222,10 @@ export function checkParams(model: DesignModel): Issue[] {
     const target = xtal.part.attrs?.cl;
     if (!target) continue;
     const sides = ["1", "3"].map((p) => pinNet(model, xtal.ref, p)).filter(Boolean) as string[];
-    if (sides.length !== 2) continue;
+    if (sides.length !== 2) {
+      note("ERC025", "晶振负载电容", "两端没有分别接到有效网络", xtal.ref);
+      continue;
+    }
 
     const caps: number[] = [];
     for (const net of sides) {
@@ -196,7 +237,10 @@ export function checkParams(model: DesignModel): Issue[] {
         if (f) caps.push(f);
       }
     }
-    if (caps.length !== 2) continue;
+    if (caps.length !== 2) {
+      note("ERC025", "晶振负载电容", "没有找到两脚各自对地的负载电容", xtal.ref);
+      continue;
+    }
 
     const clEff = (caps[0] * caps[1]) / (caps[0] + caps[1]) + C_STRAY;
     const dev = Math.abs(clEff - target) / target;
@@ -222,7 +266,10 @@ export function checkParams(model: DesignModel): Issue[] {
     const va = netVoltage(model, a);
     const vb = netVoltage(model, b);
     const grounded = [a, b].some((n) => (n ? model.nets.find((x) => x.name === n)?.class === "ground" : false));
-    if (va === undefined || vb === undefined || !grounded) continue;
+    if (va === undefined || vb === undefined || !grounded) {
+      note("ERC026", "电阻功率", "两端电压推不出来或没有接地端", r.ref);
+      continue;
+    }
 
     const p = ((va - vb) * (va - vb)) / ohm;
     if (p > pmax) {
@@ -235,6 +282,17 @@ export function checkParams(model: DesignModel): Issue[] {
         hint: "换更大封装或提高阻值",
       });
     }
+  }
+
+  for (const s of skipped.values()) {
+    issues.push({
+      code: s.code,
+      severity: "info",
+      title: `未校验：${s.title}`,
+      detail: `数据不足，这几项没有检查（不代表通过）：${s.refs.join("、")}`,
+      anchor: { ref: s.refs[0] },
+      hint: s.hint,
+    });
   }
 
   return issues;
