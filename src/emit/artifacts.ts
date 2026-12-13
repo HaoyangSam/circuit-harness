@@ -286,6 +286,24 @@ ${checkpoints.join("\n")}
 ngspice -b design.cir -o sim.log
 \`\`\`
 
+## 8. PCB
+
+PCB 不在 build 里默认生成，需要单独跑：
+
+\`\`\`
+circuit pcb design.json --route
+\`\`\`
+
+它复用 KiCad 自带的 pcbnew 与 Freerouting，不自己画焊盘、不自己写布线算法：
+
+1. 按 KiCad 官方封装库加载每个器件的封装，焊盘由库提供
+2. 规则化摆放（大器件优先、货架式排布），生成 2 层板与板框
+3. 导出 Specctra DSN
+4. Freerouting 布线（Java，需 tools/freerouting.jar）
+5. SES 回导，得到已布线的 design.kicad_pcb
+
+注意：这一步的布局是**规则化**的，不是最优布局。器件多、网络交叉多时，先自动布线看结果，再在 KiCad 里手动挪关键器件（晶振靠近 MCU、去耦电容贴着电源脚）重布一次，效果会明显更好。
+
 ---
 
 *本手册由 circuit-harness 自动生成，坐标以 (0,0) 为图纸左上角、单位为 2.54mm 网格。*

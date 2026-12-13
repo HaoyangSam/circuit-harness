@@ -6,6 +6,7 @@ import { buildDesign, verifyWithKicad, writeFiles } from "./pipeline.js";
 import { allParts, getPart } from "./library/parts.js";
 import { currentBindings, isValidCnum, setBinding } from "./library/lcsc.js";
 import { findKicadCli } from "./backends/kicad.js";
+import { buildPcb } from "./backends/pcb.js";
 
 const C = {
   reset: "\x1b[0m",
@@ -58,6 +59,7 @@ ${C.bold}用法${C.reset}
   circuit gen "<需求描述>" [--out DIR] [--kicad]
   circuit check <spec.json|spec.yaml>
   circuit parts [关键字]
+  circuit pcb <设计文件> [--out 目录] [--route]   生成 PCB（--route 调 Freerouting 布线）
   circuit lcsc                      查看料号绑定状态
   circuit lcsc set <器件id> <C编号>  记录立创编号（--price / --stock 可选）
   circuit doctor
@@ -179,6 +181,19 @@ async function main() {
     case "parts":
       cmdParts(arg);
       break;
+    case "pcb": {
+      const outDir = resolve(String(flags.get("out") ?? join("out", "pcb")));
+      mkdirSync(outDir, { recursive: true });
+      banner("PCB 生成（pcbnew + Freerouting）");
+      const built = buildDesign(loadSpec(arg), { repair: true });
+      const r = buildPcb(built.model, outDir, { route: Boolean(flags.get("route")) });
+      for (const l of r.log) console.log(`   ${l.startsWith("未") || l.includes("失败") ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
+      console.log(`\n   板文件: ${r.pcbPath}`);
+      console.log(`   DSN   : ${r.dsnPath}`);
+      if (r.sesPath) console.log(`   SES   : ${r.sesPath}`);
+      console.log(`   ${C.dim}用 KiCad 打开 design.kicad_pcb 查看${C.reset}\n`);
+      break;
+    }
     case "lcsc": {
       const sub = positional[1];
       const partId = positional[2];
