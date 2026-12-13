@@ -1,10 +1,17 @@
 import type { Issue } from "../ir/issues.js";
 import type { DesignModel, ResolvedNet } from "../model.js";
-import { getPart } from "../library/parts.js";
-import { checkParams } from "./params.js";
+import { allParts, getPart } from "../library/parts.js";
+import { checkParams, parseOhm } from "./params.js";
 
 /** 复位 / 使能类输入脚，浮空会导致上电行为不确定 */
 const PULL_REQUIRED = /^(NRST|RESET|RST|BOOT0|BOOT1|EN|SHDN)$/i;
+
+/** USB-C 受电端 Rd = 5.1k（±10%，实际 4.7k 也能被充电器接受） */
+const RD_MIN = 4_590;
+const RD_MAX = 5_610;
+
+const I2C_PIN = /^(SDA|SCL)\d*$/i;
+const I2C_NET = /(^|[^A-Z0-9_])(SDA|SCL)\d*([^A-Z0-9_]|$)/i;
 
 function makeAllocator(model: DesignModel) {
   const counters = new Map<string, number>();
@@ -41,6 +48,50 @@ function hasDecoupling(model: DesignModel, rail: ResolvedNet, gnd: ResolvedNet):
     }
   }
   return false;
+}
+
+function netOf(model: DesignModel, name: string): ResolvedNet | undefined {
+  return model.nets.find((n) => n.name === name);
+}
+
+/** 电阻另一端接到的网络（电阻按两端器件处理） */
+function otherPinNet(model: DesignModel, ref: string, usedPin: string, netName: string): string | undefined {
+  const comp = model.byRef.get(ref);
+  if (!comp) return undefined;
+  for (const pin of comp.part.pins) {
+    if (pin.num === usedPin) continue;
+    const other = (model.pinToNets.get(`${ref}:${pin.num}`) ?? []).find((n) => n !== netName);
+    if (other) return other;
+  }
+  return undefined;
+}
+
+interface Pull {
+  ref: string;
+  ohm?: number;
+  /** 另一端所在网络 */
+  to: string;
+}
+
+/** 某个网络上所有「另一端接到别处」的电阻 */
+function pullsOnNet(model: DesignModel, netName: string): Pull[] {
+  const net = netOf(model, netName);
+  if (!net) return [];
+  const seen = new Set<string>();
+  const out: Pull[] = [];
+  for (const node of net.nodes) {
+    if (node.comp.part.kind !== "resistor" || seen.has(node.ref)) continue;
+    const to = otherPinNet(model, node.ref, node.pin, netName);
+    if (!to) continue;
+    seen.add(node.ref);
+    out.push({ ref: node.ref, ohm: parseOhm(node.comp.value, node.comp.part.attrs?.resistance), to });
+  }
+  return out;
+}
+
+/** 优先用库里真实阻值的电阻，找不到再退回通用 0402 + value 覆盖 */
+function resistorPart(ohm: number): string {
+  return allParts().find((p) => p.kind === "resistor" && p.attrs?.resistance === ohm)?.id ?? "R-0402";
 }
 
 export function runChecks(model: DesignModel): Issue[] {
@@ -250,6 +301,126 @@ export function runChecks(model: DesignModel): Issue[] {
         repairLabel: `给 ${net.name} 加上拉电阻 ${ref} (10k)`,
       });
     }
+  }
+
+  // --- ERC027 USB-C 受电口缺少 CC 下拉（Rd 5.1k） ---
+  for (const comp of model.components) {
+    if (comp.part.kind !== "connector") continue;
+    const tag = `${comp.part.id} ${comp.part.mpn}`;
+    if (!/usb[-_ ]?c|type[-_ ]?c/i.test(tag)) continue;
+
+    const ccPins = comp.part.pins.filter((p) => /^CC\d*$/i.test(p.name));
+    if (!ccPins.length) continue;
+
+    for (const pin of ccPins) {
+      const netName = (model.pinToNets.get(`${comp.ref}:${pin.num}`) ?? [])[0];
+      if (!netName) {
+        issues.push({
+          code: "ERC027",
+          severity: "error",
+          title: "USB-C CC 脚悬空",
+          detail: `${comp.ref}(${comp.part.mpn}) 的 ${pin.name}(${pin.num}) 没有接任何网络，Type-C 充电器不会识别到设备`,
+          anchor: { ref: comp.ref, pin: pin.num },
+          hint: "受电设备每个 CC 脚各接一只 5.1kΩ 到 GND（4.7k 也可用）",
+        });
+        continue;
+      }
+
+      const pulls = pullsOnNet(model, netName);
+      // 有电阻上拉到电源轨 → 这是供电端（Rp），不按受电端规则查
+      if (pulls.some((p) => netOf(model, p.to)?.class === "power")) continue;
+      // CC 直接接到 PD / CC 控制器（如 LDR6023）时，由芯片负责，不要求分立 Rd
+      const byController = (netOf(model, netName)?.nodes ?? []).some((n) => {
+        if (n.ref === comp.ref) return false;
+        return /^CC\d*$/i.test(n.comp.part.pins.find((p) => p.num === n.pin)?.name ?? "");
+      });
+      if (byController) continue;
+
+      const rd = pulls.find((p) => netOf(model, p.to)?.class === "ground");
+      if (!rd) {
+        let repair: Issue["repair"];
+        let ref = "";
+        if (gnd) {
+          ref = alloc("R");
+          repair = [
+            { kind: "add_component", ref, part: resistorPart(5_100), value: "5.1k" },
+            { kind: "connect_node", net: netName, ref, pin: "1" },
+            { kind: "connect_node", net: gnd.name, ref, pin: "2" },
+          ];
+        }
+        issues.push({
+          code: "ERC027",
+          severity: "error",
+          title: "USB-C 缺少 CC 下拉（5.1k）",
+          detail: `${comp.ref} 的 ${pin.name}（网络 ${netName}）没有下拉到地，充电器会认为没有设备，VBUS 不上电`,
+          anchor: { ref: comp.ref, pin: pin.num, net: netName },
+          hint: "每个 CC 脚各接一只 5.1kΩ 到 GND，两只不能共用一颗",
+          repair,
+          repairLabel: repair ? `给 ${netName} 增加 5.1k 下拉 ${ref}` : undefined,
+        });
+      } else if (rd.ohm !== undefined && (rd.ohm < RD_MIN || rd.ohm > RD_MAX)) {
+        const shown = rd.ohm >= 1000 ? `${(rd.ohm / 1000).toFixed(1)}kΩ` : `${rd.ohm}Ω`;
+        issues.push({
+          code: "ERC027",
+          severity: "warning",
+          title: "USB-C CC 下拉阻值偏离 5.1k",
+          detail: `${comp.ref} 的 ${pin.name} 经 ${rd.ref}(${shown}) 下拉，偏离规范值 5.1kΩ（4.7k~5.6k 可接受）`,
+          anchor: { ref: rd.ref, net: netName },
+          hint: "把下拉电阻改为 5.1kΩ",
+        });
+      }
+    }
+  }
+
+  // --- ERC028 I2C 总线缺少上拉 ---
+  const rail33 = model.nets.find((n) => n.class === "power" && n.voltage === 3.3);
+  const i2cRail = rail33 ?? powerNets(model)[0];
+  for (const net of model.nets) {
+    if (net.class === "power" || net.class === "ground") continue;
+    if (net.nodes.length < 2) continue;
+
+    const pinNamed = net.nodes.some((n) =>
+      I2C_PIN.test(n.comp.part.pins.find((p) => p.num === n.pin)?.name ?? ""),
+    );
+    if (!pinNamed && !I2C_NET.test(net.name)) continue;
+
+    const ups = pullsOnNet(model, net.name).filter((p) => netOf(model, p.to)?.class === "power");
+    if (ups.length) {
+      const odd = ups.find((p) => p.ohm !== undefined && (p.ohm < 1_000 || p.ohm > 10_000));
+      if (odd) {
+        const shown = (odd.ohm ?? 0) >= 1000 ? `${((odd.ohm ?? 0) / 1000).toFixed(1)}kΩ` : `${odd.ohm}Ω`;
+        issues.push({
+          code: "ERC028",
+          severity: "warning",
+          title: "I2C 上拉阻值不合适",
+          detail: `${net.name} 的上拉 ${odd.ref} 为 ${shown}，常规范围 1k~10k（3.3V 总线多用 4.7k）`,
+          anchor: { ref: odd.ref, net: net.name },
+          hint: "改为 4.7kΩ 左右，兼顾上升沿与灌电流",
+        });
+      }
+      continue;
+    }
+
+    let repair: Issue["repair"];
+    let ref = "";
+    if (i2cRail && i2cRail.name !== net.name) {
+      ref = alloc("R");
+      repair = [
+        { kind: "add_component", ref, part: resistorPart(4_700), value: "4.7k" },
+        { kind: "connect_node", net: net.name, ref, pin: "2" },
+        { kind: "connect_node", net: i2cRail.name, ref, pin: "1" },
+      ];
+    }
+    issues.push({
+      code: "ERC028",
+      severity: "warning",
+      title: "I2C 总线缺少上拉",
+      detail: `${net.name} 上没有接到电源的电阻，I2C 是开漏输出，缺上拉无法拉高`,
+      anchor: { net: net.name },
+      hint: i2cRail ? `从 ${i2cRail.name} 经 4.7k 上拉` : "先定义一个电源轨，再补上拉电阻",
+      repair,
+      repairLabel: repair ? `给 ${net.name} 增加 4.7k 上拉 ${ref}` : undefined,
+    });
   }
 
   // --- INFO 料号未核验 ---

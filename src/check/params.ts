@@ -29,7 +29,7 @@ function netVoltage(model: DesignModel, net: string | undefined): number | undef
   return n?.voltage ?? model.railVoltage.get(net) ?? voltageFromName(net);
 }
 
-function parseOhm(v: string | undefined, fallback?: number): number | undefined {
+export function parseOhm(v: string | undefined, fallback?: number): number | undefined {
   if (!v) return fallback;
   const m = /^([\d.]+)\s*([kKmMrR]?)/.exec(v.trim());
   if (!m) return fallback;
