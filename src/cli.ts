@@ -9,6 +9,7 @@ import { currentBindings, isValidCnum, setBinding } from "./library/lcsc.js";
 import { findKicadCli } from "./backends/kicad.js";
 import { writeLcedaBundle } from "./emit/lceda.js";
 import { checkEpru, sliceParts, writeEpro2 } from "./emit/epru.js";
+import { buildDesignEpro2 } from "./emit/epro2-design.js";
 import { buildPcb, exportFabrication } from "./backends/pcb.js";
 
 const C = {
@@ -65,6 +66,7 @@ ${C.bold}用法${C.reset}
   circuit pcb <设计文件> [--out 目录] [--route]   生成 PCB（--route 调 Freerouting 布线）
   circuit lcsc                      查看料号绑定状态
   circuit epru [--out DIR] [--name 工程名]  生成立创EDA 原生工程最小切片并自检
+  circuit epro2 <设计文件> [--out DIR] [--name 工程名]  按真实设计生成立创EDA 原生工程并自检
   circuit lcsc set <器件id> <C编号>  记录立创编号（--price / --stock 可选）
   circuit doctor
   circuit serve [--port 5178]
@@ -113,6 +115,25 @@ async function cmdBuild(path: string, flags: Map<string, string | boolean>) {
   for (const f of files) console.log(`   ${C.dim}→${C.reset} ${f}`);
   const bundle = writeLcedaBundle(outDir);
   if (bundle) console.log(`   ${C.dim}→${C.reset} ${bundle.path} ${C.dim}（立创EDA 导入包：原理图，出板后会自动带上 PCB）${C.reset}`);
+
+  // 顺手产一份立创原生工程；封装表还没覆盖的器件只跳过这一份产物，不影响其它产物
+  try {
+    const d = buildDesignEpro2(result.model);
+    const epro = writeEpro2(outDir, {
+      title: `lceda-${basename(outDir)}`,
+      parts: d.parts,
+      placement: d.placement,
+      nets: d.nets,
+    });
+    const check = checkEpru(readFileSync(epro.epruPath, "utf8"));
+    if (check.ok) {
+      console.log(`   ${C.dim}→${C.reset} ${epro.zipPath} ${C.dim}（立创EDA 原生工程：${check.stats.components} 器件，结构自检通过）${C.reset}`);
+    } else {
+      console.log(`   ${C.yellow}!${C.reset} 立创原生工程自检未通过：${check.problems[0]}`);
+    }
+  } catch (e) {
+    console.log(`   ${C.yellow}!${C.reset} 立创原生工程跳过：${(e as Error).message.split("\n")[0]}`);
+  }
 
   const after = result.issuesAfter;
   const errs = after.filter((i) => i.severity === "error");
@@ -391,6 +412,64 @@ async function main() {
         process.exitCode = 1;
       }
       console.log(`\n   ${C.dim}把这个 .epro2 拖进立创EDA 专业版，再点「原理图 → 转 PCB」验证封装是否报错${C.reset}\n`);
+      break;
+    }
+    case "epro2": {
+      if (!arg) return usage();
+      const outDir = resolve(String(flags.get("out") ?? join("out", "epro2")));
+      const name = String(flags.get("name") ?? `lceda-${basename(arg).replace(/\.[^.]+$/, "")}`);
+      banner(`立创EDA 原生工程（.epro2 · ${name}）`);
+
+      const built = buildDesign(loadSpec(arg), { repair: flags.get("no-repair") ? false : true });
+      const blocking = built.issuesAfter.filter((i) => i.severity === "error");
+      if (blocking.length) {
+        console.log(`   ${C.red}✗ 有 ${blocking.length} 个未解决的 error，拒绝导出${C.reset}`);
+        for (const e of blocking.slice(0, 5)) console.log(`     ${e.code} ${e.title} — ${e.detail}`);
+        console.log(`   ${C.dim}先修好设计再导出${C.reset}\n`);
+        process.exitCode = 1;
+        break;
+      }
+
+      const d = buildDesignEpro2(built.model);
+      const result = writeEpro2(outDir, {
+        title: name,
+        parts: d.parts,
+        placement: d.placement,
+        nets: d.nets,
+      });
+      console.log(`   ${C.dim}→${C.reset} ${result.zipPath}`);
+      console.log(`   ${C.dim}→${C.reset} ${result.epruPath}`);
+
+      const check = checkEpru(readFileSync(result.epruPath, "utf8"));
+      const s = check.stats;
+      console.log(
+        `   文档 ${s.docs}（符号 ${s.symbols} / 封装 ${s.footprints} / 器件 ${s.devices}）· 组件 ${s.components} · 导线 ${s.nets} · 引脚 ${s.pins}`,
+      );
+
+      const bySource = new Map<string, string[]>();
+      for (const c of d.coverage) {
+        const key = `${c.source}|${c.footprint}`;
+        const list = bySource.get(key) ?? [];
+        list.push(c.ref);
+        bySource.set(key, list);
+      }
+      for (const [key, refs] of bySource) {
+        const [source, footprint] = key.split("|");
+        const mark = source === "verified" ? C.green + "✓" : C.yellow + "·";
+        console.log(`   ${mark}${C.reset} ${footprint.padEnd(18)} ${C.dim}${source}${C.reset}  ${refs.join(" ")}`);
+      }
+
+      if (check.ok) {
+        console.log(
+          `   ${C.green}✓ 结构自检通过${C.reset}：${s.pins} 个引脚全部落在导线端点上，每个组件的封装都指向工程内的 FOOTPRINT 文档`,
+        );
+      } else {
+        for (const p of check.problems) console.log(`   ${C.red}✗${C.reset} ${p}`);
+        process.exitCode = 1;
+      }
+      console.log(
+        `\n   ${C.dim}导入立创EDA 专业版后用新工程名打开，再点「原理图 → 转 PCB」；标 · 的封装尺寸还没在立创核对${C.reset}\n`,
+      );
       break;
     }
     case "doctor":

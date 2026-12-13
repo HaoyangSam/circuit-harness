@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "name": "LED 指示灯",
+    "rev": 1,
+    "targets": ["lceda"]
+  },
+  "requirements": {
+    "title": "5V 输入 LED 指示灯",
+    "summary": "验证立创原生工程的真实设计切片：排针输入、限流电阻、LED、去耦电容。",
+    "vin": 5,
+    "rails": [{ "name": "5V", "voltage": 5, "imax": 0.1 }],
+    "interfaces": [],
+    "notes": ["用于验证 .epro2 生成链路，不是完整产品"]
+  },
+  "components": [
+    { "ref": "J1", "part": "HDR-1X02", "value": "5V IN" },
+    { "ref": "R1", "part": "R-0402-220R", "value": "220" },
+    { "ref": "LED1", "part": "LED-0805", "value": "RED" },
+    { "ref": "C1", "part": "C-0402-100N", "value": "100nF" }
+  ],
+  "nets": [
+    {
+      "name": "5V",
+      "class": "power",
+      "voltage": 5,
+      "nodes": [
+        { "ref": "J1", "pin": "1" },
+        { "ref": "R1", "pin": "1" },
+        { "ref": "C1", "pin": "1" }
+      ]
+    },
+    {
+      "name": "GND",
+      "class": "ground",
+      "nodes": [
+        { "ref": "J1", "pin": "2" },
+        { "ref": "C1", "pin": "2" },
+        { "ref": "LED1", "pin": "1" }
+      ]
+    },
+    {
+      "name": "LED_A",
+      "class": "signal",
+      "nodes": [
+        { "ref": "R1", "pin": "2" },
+        { "ref": "LED1", "pin": "2" }
+      ]
+    }
+  ]
+}

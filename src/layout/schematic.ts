@@ -142,12 +142,20 @@ function computeColumns(model: DesignModel): Map<string, number> {
   return col;
 }
 
-export function layoutSchematic(model: DesignModel): SchematicLayout {
+export interface LayoutOptions {
+  /**
+   * 是否把「两端都是电源/地」的两脚器件竖放。立创发射器需要全部水平朝向
+   * （验证过的符号引脚方向只有左右两种），所以传 false。
+   */
+  verticalize?: boolean;
+}
+
+export function layoutSchematic(model: DesignModel, opts: LayoutOptions = {}): SchematicLayout {
   const columns = computeColumns(model);
   const comps = [...model.components];
 
   const prepared = comps.map((comp) => {
-    const vertical = isVertical(comp, model);
+    const vertical = opts.verticalize !== false && isVertical(comp, model);
     const geom = vertical ? verticalize(comp.symbol) : comp.symbol;
     return { comp, geom, column: columns.get(comp.ref) ?? 0 };
   });

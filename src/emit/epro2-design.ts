@@ -1,0 +1,220 @@
+import type { DesignModel } from "../model.js";
+import { layoutSchematic, GRID, type PinPt } from "../layout/schematic.js";
+import { PIN_LEN } from "../library/symbols.js";
+import { footprintFor, type FootprintSource } from "./footprints.js";
+import type { EpruPart, NetWire } from "./epru.js";
+
+/**
+ * 把一份真实设计（Design IR 解析后的 DesignModel）装配成 .epro2 需要的原料：
+ * 每个位号一份符号+器件、按封装去重的焊盘、排版坐标、以及按网络连好的导线。
+ *
+ * 与 v2 切片的区别只在「数据来源」：坐标和引脚都来自 layoutSchematic / 器件库，
+ * 不再手写三个器件。为降低风险，符号只使用水平朝向（立创引脚方向只核验过左右）。
+ */
+
+export interface DesignEpro2 {
+  parts: EpruPart[];
+  placement: Array<{ name: string; x: number; y: number }>;
+  nets: NetWire[];
+  /** 每个位号用到的封装及其数据来源，供 CLI 提示哪些尺寸还要核对 */
+  coverage: Array<{ ref: string; footprint: string; source: FootprintSource }>;
+}
+
+const snap = (v: number) => Math.round(v / GRID) * GRID;
+const STUB = GRID;
+const EPS = 0.5;
+
+type Segment = [[number, number], [number, number]];
+
+export function buildDesignEpro2(model: DesignModel): DesignEpro2 {
+  const layout = layoutSchematic(model, { verticalize: false });
+
+  const parts: EpruPart[] = [];
+  const placement: DesignEpro2["placement"] = [];
+  const coverage: DesignEpro2["coverage"] = [];
+
+  for (const lc of layout.components) {
+    const comp = lc.comp;
+    const fp = footprintFor(comp.footprint);
+    coverage.push({ ref: comp.ref, footprint: fp.name, source: fp.source });
+
+    const pins = lc.geom.pins.map((pin) => {
+      if (pin.dy !== 0) throw new Error(`${comp.ref} 的引脚 ${pin.num} 不是水平朝向，暂不支持竖放符号`);
+      return {
+        number: pin.num,
+        name: pin.name,
+        x: pin.x,
+        y: pin.y,
+        length: PIN_LEN,
+        rotation: (pin.dx < 0 ? 0 : 180) as 0 | 180,
+      };
+    });
+
+    parts.push({
+      name: comp.ref,
+      designator: comp.ref,
+      value: comp.value || comp.part.value || comp.part.mpn,
+      // 只有核验过的立创编号才写进供应商字段
+      lcsc: comp.lcscVerified ? (comp.lcsc ?? undefined) : undefined,
+      footprintName: fp.name,
+      pins,
+      pads: fp.pads,
+      body: [-lc.geom.w / 2, -lc.geom.h / 2, lc.geom.w / 2, lc.geom.h / 2],
+    });
+    placement.push({ name: comp.ref, x: lc.x, y: lc.y });
+  }
+
+  const allPins = [...layout.pinPts.values()];
+  const bodies = layout.components.map((c) => ({
+    ref: c.ref,
+    x0: c.x - c.w / 2,
+    x1: c.x + c.w / 2,
+    y0: c.y - c.h / 2,
+    y1: c.y + c.h / 2,
+  }));
+
+  // 所有网络的通道排在全图下方，每条网络一层，互不重叠
+  const baseY = snap(Math.max(...layout.components.map((c) => c.y + c.h / 2), 0) + 80);
+
+  const nets: NetWire[] = [];
+  /** 已占用的竖直干线：不同网络的线不得共线重叠，否则在立创里等于短路 */
+  const verticals: Array<{ x: number; y0: number; y1: number }> = [];
+  let corridorIdx = 0;
+
+  for (const net of model.nets) {
+    const pts = net.nodes
+      .map((n) => layout.pinPts.get(`${n.ref}:${n.pin}`))
+      .filter((p): p is PinPt => Boolean(p))
+      .sort((a, b) => a.x - b.x || a.y - b.y);
+
+    if (pts.length < 2) {
+      throw new Error(`网络 ${net.name} 只有 ${pts.length} 个引脚，其余引脚会悬空；先补全连接再导出`);
+    }
+
+    if (pts.length === 2 && straightOk(pts[0], pts[1], allPins, bodies)) {
+      nets.push({ net: net.name, segments: [[[pts[0].x, pts[0].y], [pts[1].x, pts[1].y]]] });
+      continue;
+    }
+
+    const corridorY = baseY + corridorIdx++ * GRID * 2;
+
+    // 同一根竖直干线的引脚分到一组（排针的多个脚会落在同一列）
+    const groups = new Map<number, Array<{ p: PinPt; dir: number }>>();
+    for (const p of pts) {
+      const dir = p.dx < 0 ? -1 : 1;
+      const key = p.x + dir * STUB;
+      const list = groups.get(key) ?? [];
+      list.push({ p, dir });
+      groups.set(key, list);
+    }
+
+    const placedGroups: Array<{ x: number; list: Array<{ p: PinPt; dir: number }> }> = [];
+    for (const [defaultX, list] of groups) {
+      const topY = Math.min(...list.map((d) => d.p.y));
+      const y0 = Math.min(topY, corridorY);
+      const y1 = Math.max(topY, corridorY);
+      let x = defaultX;
+      // 与别的网络的竖直干线（或别人家的引脚热端）撞上时，往外让一格
+      for (let k = 0; k < 20; k++) {
+        const dir = list[0].dir;
+        x = list[0].p.x + dir * (STUB + k * GRID);
+        const clashLine = verticals.some((v) => Math.abs(v.x - x) < EPS && y0 < v.y1 - EPS && y1 > v.y0 + EPS);
+        const clashPin = allPins.some(
+          (p) => Math.abs(p.x - x) < EPS && p.y > y0 + EPS && p.y < y1 - EPS && !list.some((d) => d.p === p),
+        );
+        if (!clashLine && !clashPin) break;
+      }
+      verticals.push({ x, y0, y1 });
+      placedGroups.push({ x, list });
+    }
+
+    const xs = [...new Set(placedGroups.map((g) => g.x))].sort((a, b) => a - b);
+    const segments: Segment[] = [];
+    if (xs.length > 1) segments.push([[xs[0], corridorY], [xs[xs.length - 1], corridorY]]);
+    for (const g of placedGroups) {
+      const topY = Math.min(...g.list.map((d) => d.p.y));
+      segments.push([[g.x, topY], [g.x, corridorY]]);
+      for (const d of g.list) segments.push([[d.p.x, d.p.y], [g.x, d.p.y]]);
+    }
+
+    nets.push({ net: net.name, segments: clean(segments) });
+  }
+
+  validate(nets, allPins, model);
+  return { parts, placement, nets, coverage };
+}
+
+function clean(segments: Segment[]): Segment[] {
+  return segments.filter(([a, b]) => a[0] !== b[0] || a[1] !== b[1]);
+}
+
+/** 两个引脚同高、中间没有别的引脚和器件本体时，直接拉一条水平线 */
+function straightOk(
+  a: PinPt,
+  b: PinPt,
+  pins: PinPt[],
+  bodies: Array<{ ref: string; x0: number; x1: number; y0: number; y1: number }>,
+): boolean {
+  if (Math.abs(a.y - b.y) > EPS) return false;
+  const lo = Math.min(a.x, b.x);
+  const hi = Math.max(a.x, b.x);
+
+  for (const p of pins) {
+    if (p === a || p === b) continue;
+    if (Math.abs(p.y - a.y) < EPS && p.x > lo - EPS && p.x < hi + EPS) return false;
+  }
+  for (const body of bodies) {
+    if (body.ref === a.ref || body.ref === b.ref) continue;
+    if (a.y > body.y0 && a.y < body.y1 && hi > body.x0 && lo < body.x1) return false;
+  }
+  return true;
+}
+
+/**
+ * 自检：导线不能穿过别人的引脚热端，不同网络的线段也不能共线重叠 ——
+ * 这两种情况在立创里分别等于「误连」和「短路」，必须在导出前拦住。
+ */
+function validate(nets: NetWire[], pins: PinPt[], model: DesignModel): void {
+  const problems: string[] = [];
+  const netOfPin = new Map<string, string>();
+  for (const net of model.nets) for (const n of net.nodes) netOfPin.set(`${n.ref}:${n.pin}`, net.name);
+
+  const segs: Array<{ net: string; a: Segment[0]; b: Segment[1] }> = [];
+  for (const n of nets) for (const [a, b] of n.segments) segs.push({ net: n.net, a, b });
+
+  for (const seg of segs) {
+    for (const p of pins) {
+      if (p.x < Math.min(seg.a[0], seg.b[0]) + EPS || p.x > Math.max(seg.a[0], seg.b[0]) - EPS) continue;
+      if (p.y < Math.min(seg.a[1], seg.b[1]) + EPS || p.y > Math.max(seg.a[1], seg.b[1]) - EPS) continue;
+      if ((p.x === seg.a[0] && p.y === seg.a[1]) || (p.x === seg.b[0] && p.y === seg.b[1])) continue;
+      const owner = netOfPin.get(`${p.ref}:${p.pin}`);
+      if (owner !== seg.net) problems.push(`导线 ${seg.net} 穿过了 ${p.ref}.${p.pin}（属于 ${owner ?? "?"}）`);
+    }
+  }
+
+  for (let i = 0; i < segs.length; i++) {
+    for (let j = i + 1; j < segs.length; j++) {
+      const a = segs[i];
+      const b = segs[j];
+      if (a.net === b.net) continue;
+      const aVert = Math.abs(a.a[0] - a.b[0]) < EPS;
+      const bVert = Math.abs(b.a[0] - b.b[0]) < EPS;
+      if (aVert && bVert && Math.abs(a.a[0] - b.a[0]) < EPS) {
+        const lo = Math.max(Math.min(a.a[1], a.b[1]), Math.min(b.a[1], b.b[1]));
+        const hi = Math.min(Math.max(a.a[1], a.b[1]), Math.max(b.a[1], b.b[1]));
+        if (hi - lo > EPS) problems.push(`网络 ${a.net} 与 ${b.net} 的竖直导线在 x=${a.a[0]} 处重叠`);
+      }
+      const aHorz = Math.abs(a.a[1] - a.b[1]) < EPS;
+      const bHorz = Math.abs(b.a[1] - b.b[1]) < EPS;
+      if (aHorz && bHorz && Math.abs(a.a[1] - b.a[1]) < EPS) {
+        const lo = Math.max(Math.min(a.a[0], a.b[0]), Math.min(b.a[0], b.b[0]));
+        const hi = Math.min(Math.max(a.a[0], a.b[0]), Math.max(b.a[0], b.b[0]));
+        if (hi - lo > EPS) problems.push(`网络 ${a.net} 与 ${b.net} 的水平导线在 y=${a.a[1]} 处重叠`);
+      }
+    }
+  }
+
+  if (problems.length) {
+    throw new Error(`导线自检未通过：\n  - ${problems.slice(0, 8).join("\n  - ")}`);
+  }
+}

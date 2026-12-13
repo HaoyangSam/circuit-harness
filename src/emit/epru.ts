@@ -88,10 +88,13 @@ export interface EpruPad {
 
 export interface EpruPin {
   number: string;
-  /** 符号坐标（10mil），热端位置；本切片只做水平引脚（y = 0） */
+  /** 引脚名（符号上显示的文字）；缺省时用引脚号 */
+  name?: string;
+  /** 符号坐标（10mil），热端位置 */
   x: number;
   y: number;
   length: number;
+  /** 引脚从热端伸向本体的方向：0 = 向右，180 = 向左 */
   rotation: 0 | 90 | 180 | 270;
 }
 
@@ -113,6 +116,15 @@ export interface EpruPart {
 function prefixOf(part: EpruPart): string {
   return part.designator.replace(/[0-9]+$/, "") || part.designator;
 }
+
+/**
+ * 符号 / 器件按实例区分（每个位号一份），封装按封装名区分。
+ * 多个位号共用同一封装时只写一份 FOOTPRINT 文档，器件都指向它 ——
+ * 这与真实工程的结构一致，也避免工程里出现一堆同名封装。
+ */
+const symbolUuidOf = (part: EpruPart) => uuidOf(`${part.name}:SYMBOL`);
+const footprintUuidOf = (part: EpruPart) => uuidOf(`fp:${part.footprintName}`);
+const deviceUuidOf = (part: EpruPart) => uuidOf(`${part.name}:DEVICE`);
 
 /* ---------------- 封装文档 ---------------- */
 
@@ -187,7 +199,7 @@ function footprintDoc(part: EpruPart): Doc {
   const poly = (layerId: number, width: number, path: Array<number | string>) =>
     records.push({
       type: "POLY",
-      id: uuidOf(`${part.name}:poly:${z}`),
+      id: uuidOf(`${part.footprintName}:poly:${z}`),
       payload: {
         groupId: 0,
         netName: "",
@@ -220,7 +232,7 @@ function footprintDoc(part: EpruPart): Doc {
   for (const pad of part.pads) {
     records.push({
       type: "PAD",
-      id: uuidOf(`${part.name}:pad:${pad.number}`),
+      id: uuidOf(`${part.footprintName}:pad:${pad.number}`),
       payload: {
         groupId: 0,
         netName: "",
@@ -280,10 +292,10 @@ function footprintDoc(part: EpruPart): Doc {
     locked: false,
     zIndex: z++,
   });
-  records.push({ type: "ATTR", id: uuidOf(`${part.name}:fp-attr`), payload: attr("Footprint", part.footprintName) });
+  records.push({ type: "ATTR", id: uuidOf(`${part.footprintName}:fp-attr`), payload: attr("Footprint", part.footprintName) });
   records.push({
     type: "ATTR",
-    id: uuidOf(`${part.name}:dsg-attr`),
+    id: uuidOf(`${part.footprintName}:dsg-attr`),
     payload: attr("Designator", `${prefixOf(part)}?`),
   });
 
@@ -293,7 +305,7 @@ function footprintDoc(part: EpruPart): Doc {
     payload: { title: part.footprintName, description: "", tags: [part.footprintName.split("_")[0]], source: "" },
   });
 
-  return { docType: "FOOTPRINT", uuid: uuidOf(`${part.name}:FOOTPRINT`), records };
+  return { docType: "FOOTPRINT", uuid: footprintUuidOf(part), records };
 }
 
 /* ---------------- 符号文档 ---------------- */
@@ -356,7 +368,7 @@ function symbolDoc(part: EpruPart): Doc {
     records.push({
       type: "ATTR",
       id: `e${z}`,
-      payload: { ...basis, zIndex: z, parentId: pinId, key: "Pin Name", value: pin.number, keyVisible: false, valueVisible: false, x: pin.x / 2, y: 4, rotation: 0, ...text },
+      payload: { ...basis, zIndex: z, parentId: pinId, key: "Pin Name", value: pin.name ?? pin.number, keyVisible: false, valueVisible: false, x: pin.x / 2, y: 4, rotation: 0, ...text },
     });
     z++;
     records.push({
@@ -428,14 +440,14 @@ function symbolDoc(part: EpruPart): Doc {
     },
   });
 
-  return { docType: "SYMBOL", uuid: uuidOf(`${part.name}:SYMBOL`), records };
+  return { docType: "SYMBOL", uuid: symbolUuidOf(part), records };
 }
 
 /* ---------------- 器件文档（DEVICE，全部信息在 META.attributes 里） ---------------- */
 
 function deviceDoc(part: EpruPart): Doc {
-  const symbolUuid = uuidOf(`${part.name}:SYMBOL`);
-  const footprintUuid = uuidOf(`${part.name}:FOOTPRINT`);
+  const symbolUuid = symbolUuidOf(part);
+  const footprintUuid = footprintUuidOf(part);
   const attributes: Record<string, string> = {
     "Add into BOM": "yes",
     "Convert to PCB": "yes",
@@ -458,7 +470,7 @@ function deviceDoc(part: EpruPart): Doc {
   }
   return {
     docType: "DEVICE",
-    uuid: uuidOf(`${part.name}:DEVICE`),
+    uuid: deviceUuidOf(part),
     records: [
       {
         type: "META",
@@ -477,6 +489,12 @@ interface Wire {
   net: string;
 }
 
+/** 一条网络用一组线段表达：同一条 WIRE 下多条 LINE，允许 T 形分支 */
+export interface NetWire {
+  net: string;
+  segments: Array<[[number, number], [number, number]]>;
+}
+
 const SCH_ATTR_TEXT = {
   color: null,
   fontFamily: null,
@@ -486,7 +504,12 @@ const SCH_ATTR_TEXT = {
   underline: null,
 };
 
-function schPageDoc(placed: Array<{ part: EpruPart; x: number; y: number }>, wires: Wire[], schUuid: string): Doc {
+function schPageDoc(
+  placed: Array<{ part: EpruPart; x: number; y: number }>,
+  wires: Wire[],
+  nets: NetWire[],
+  schUuid: string,
+): Doc {
   const records: Rec[] = [
     { type: "META", id: "META", payload: { title: "P1", schematic: schUuid, source: "", zIndex: 1 } },
   ];
@@ -516,10 +539,10 @@ function schPageDoc(placed: Array<{ part: EpruPart; x: number; y: number }>, wir
       payload: { partId: `${part.name}.1`, x, y, rotation: 0, isMirror: false, attrs: {}, zIndex: idx + 1 },
     });
     const kids: Array<[string, string, Record<string, unknown>]> = [
-      ["Symbol", uuidOf(`${part.name}:SYMBOL`), { zIndex: 2 }],
-      ["Device", uuidOf(`${part.name}:DEVICE`), { zIndex: 3 }],
+      ["Symbol", symbolUuidOf(part), { zIndex: 2 }],
+      ["Device", deviceUuidOf(part), { zIndex: 3 }],
       ["Designator", part.designator, { zIndex: 4, valueVisible: true, x: x - 15, y: y + 12 }],
-      ["Footprint", uuidOf(`${part.name}:FOOTPRINT`), { zIndex: 5 }],
+      ["Footprint", footprintUuidOf(part), { zIndex: 5 }],
       ["Name", part.value, { zIndex: 6, valueVisible: true, x: x + 15, y: y - 12 }],
       ["Unique ID", `gge${uuidOf(`${part.name}:uid`).slice(0, 6)}`, { zIndex: 7 }],
     ];
@@ -531,14 +554,12 @@ function schPageDoc(placed: Array<{ part: EpruPart; x: number; y: number }>, wir
   });
 
   let wireZ = 8;
-  for (const wire of wires) {
-    const wireId = uuidOf(`wire:${wire.net}:${wire.points.map((p) => p.join(",")).join(";")}`);
+  const pushWire = (net: string, segments: Array<[[number, number], [number, number]]>, seed: string) => {
+    const wireId = uuidOf(seed);
     const z = wireZ;
     wireZ += 3;
     records.push({ type: "WIRE", id: wireId, payload: { zIndex: z, locked: false } });
-    for (let i = 0; i < wire.points.length - 1; i++) {
-      const a = wire.points[i];
-      const b = wire.points[i + 1];
+    segments.forEach(([a, b], i) => {
       records.push({
         type: "LINE",
         id: uuidOf(`line:${wireId}:${i}`),
@@ -555,14 +576,23 @@ function schPageDoc(placed: Array<{ part: EpruPart; x: number; y: number }>, wir
           lineGroup: wireId,
         },
       });
-    }
-    const tail = wire.points[wire.points.length - 1];
-    const netAttr = compAttr("NET", wire.net, { zIndex: z + 1, valueVisible: true, x: tail[0], y: tail[1] });
+    });
+    const tail = segments[segments.length - 1][1];
+    const netAttr = compAttr("NET", net, { zIndex: z + 1, valueVisible: true, x: tail[0], y: tail[1] });
     netAttr.parentId = wireId;
     records.push({ type: "ATTR", id: uuidOf(`${wireId}:net`), payload: netAttr });
     const relAttr = compAttr("Relevance", "[]", { zIndex: z + 2 });
     relAttr.parentId = wireId;
     records.push({ type: "ATTR", id: uuidOf(`${wireId}:rel`), payload: relAttr });
+  };
+
+  for (const wire of wires) {
+    const segments: Array<[[number, number], [number, number]]> = [];
+    for (let i = 0; i < wire.points.length - 1; i++) segments.push([wire.points[i], wire.points[i + 1]]);
+    pushWire(wire.net, segments, `wire:${wire.net}:${wire.points.map((p) => p.join(",")).join(";")}`);
+  }
+  for (const n of nets) {
+    pushWire(n.net, n.segments, `net:${n.net}:${n.segments.map((s) => s.flat().join(",")).join(";")}`);
   }
 
   return { docType: "SCH_PAGE", uuid: uuidOf("sch-page:1"), records };
@@ -576,6 +606,8 @@ export interface Epro2Options {
   /** 器件在原理图上的摆放（10mil 单位）与连线；不填则横向排开、相邻引脚连线 */
   placement?: Array<{ name: string; x: number; y: number }>;
   wires?: Array<{ from: [string, string]; to: [string, string]; net: string }>;
+  /** 按网络给出的树状导线（真实设计走这条路，坐标已含引脚位置） */
+  nets?: NetWire[];
 }
 
 export interface Epro2Result {
@@ -616,15 +648,17 @@ export function writeEpro2(outDir: string, opts: Epro2Options): Epro2Result {
 
   const wires: Wire[] = opts.wires
     ? opts.wires.map((w) => ({ points: [pinPoint(w.from[0], w.from[1]), pinPoint(w.to[0], w.to[1])], net: w.net }))
-    : placed.slice(0, -1).map((item, i) => {
-        const next = placed[i + 1];
-        return {
-          points: [pinAt(item, item.part.pins.length - 1), pinAt(next, 0)],
-          net: `NET_${i + 1}`,
-        };
-      });
+    : opts.nets
+      ? []
+      : placed.slice(0, -1).map((item, i) => {
+          const next = placed[i + 1];
+          return {
+            points: [pinAt(item, item.part.pins.length - 1), pinAt(next, 0)],
+            net: `NET_${i + 1}`,
+          };
+        });
 
-  if (!opts.wires && placed.length > 1) {
+  if (!opts.wires && !opts.nets && placed.length > 1) {
     const first = placed[0];
     const last = placed[placed.length - 1];
     const a = pinAt(first, 0);
@@ -643,8 +677,11 @@ export function writeEpro2(outDir: string, opts: Epro2Options): Epro2Result {
       uuid: schUuid,
       records: [{ type: "META", id: "META", payload: { title: "Schematic1", source: "", board: boardUuid, zIndex: null } }],
     },
-    schPageDoc(placed, wires, schUuid),
-    ...opts.parts.flatMap((p) => [symbolDoc(p), footprintDoc(p), deviceDoc(p)]),
+    schPageDoc(placed, wires, opts.nets ?? [], schUuid),
+    // 符号按实例、封装按封装名去重；器件放最后，引用前面的符号与封装
+    ...opts.parts.map(symbolDoc),
+    ...[...new Map(opts.parts.map((p) => [p.footprintName, p])).values()].map(footprintDoc),
+    ...opts.parts.map(deviceDoc),
   ];
 
   const text = docs.map(renderDoc).join("");
