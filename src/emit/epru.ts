@@ -789,37 +789,50 @@ function parseObj(text: string, i: number): [any, number] {
 }
 
 export function parseEpru(text: string): ParsedDoc[] {
+  // 真实工程里偶尔会有解析器不认识的记录（例如某些版本的图元写法），
+  // 逐条推进会被带偏，所以先按 DOCHEAD 把文件切成段，每段独立解析；
+  // 某一段解析失败只丢这一段，不会把后面的符号/器件库一起吞掉。
+  const starts: number[] = [];
+  let scan = 0;
+  for (;;) {
+    const at = text.indexOf('{"type":"DOCHEAD"', scan);
+    if (at < 0) break;
+    starts.push(at);
+    scan = at + 18;
+  }
+
   const docs: ParsedDoc[] = [];
-  let i = 0;
-  while (i < text.length) {
-    while (i < text.length && /\s/.test(text[i])) i++;
-    if (i >= text.length) break;
-    if (!text.startsWith('{"type":"DOCHEAD"', i)) throw new Error(`位置 ${i} 不是 DOCHEAD`);
-    const [head, afterHead] = parseObj(text, i);
-    if (head.type !== "DOCHEAD") throw new Error("DOCHEAD 缺失");
-    let p = afterHead;
-    while (p < text.length && (text[p] === "|" || /\s/.test(text[p]))) p++;
-    const [meta, afterMeta] = parseObj(text, p);
-    p = afterMeta;
-    const records: ParsedDoc["records"] = [];
-    while (p < text.length) {
-      while (p < text.length && (text[p] === "|" || /\s/.test(text[p]))) p++;
-      if (p >= text.length) break;
-      if (text.startsWith('{"type":"DOCHEAD"', p)) break;
-      const [rh, rhEnd] = parseObj(text, p);
-      let q = rhEnd;
-      while (q < text.length && (text[q] === "|" || /\s/.test(text[q]))) q++;
-      let payload: any = null;
-      if (text[q] === "{") {
-        const [pl, end] = parseObj(text, q);
-        payload = pl;
-        q = end;
+  for (let k = 0; k < starts.length; k++) {
+    const start = starts[k];
+    const end = k + 1 < starts.length ? starts[k + 1] : text.length;
+    try {
+      const [, afterHead] = parseObj(text, start);
+      let p = afterHead;
+      while (p < end && (text[p] === "|" || /\s/.test(text[p]))) p++;
+      if (p >= end) continue;
+      const [meta, afterMeta] = parseObj(text, p);
+      p = afterMeta;
+
+      const records: ParsedDoc["records"] = [];
+      while (p < end) {
+        while (p < end && (text[p] === "|" || /\s/.test(text[p]))) p++;
+        if (p >= end || text.startsWith('{"type":"DOCHEAD"', p)) break;
+        const [rh, rhEnd] = parseObj(text, p);
+        let q = rhEnd;
+        while (q < end && (text[q] === "|" || /\s/.test(text[q]))) q++;
+        let payload: any = null;
+        if (text[q] === "{") {
+          const [pl, plEnd] = parseObj(text, q);
+          payload = pl;
+          q = plEnd;
+        }
+        records.push({ type: rh.type, id: rh.id, payload });
+        p = q;
       }
-      records.push({ type: rh.type, id: rh.id, payload });
-      p = q;
+      docs.push({ docType: meta.docType, uuid: meta.uuid, records });
+    } catch {
+      // 该段格式不认识：跳过，继续下一份文档
     }
-    docs.push({ docType: meta.docType, uuid: meta.uuid, records });
-    i = p;
   }
   return docs;
 }

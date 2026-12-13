@@ -1,5 +1,5 @@
 // 由 `npm run import:parts` 从真实立创工程生成，请勿手改。
-// 来源：ProPrj_EDA-Pager寻呼机_2026-12-13、ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13、ProPrj_SuperHUB-超级拓展坞_2026-12-13、ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13
+// 来源：ProPrj_EDA-Pager寻呼机_2026-12-13、ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13、ProPrj_SuperHUB-超级拓展坞_2026-12-13、ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13、yuzuki-v15
 import type { PartDef } from "./parts.js";
 
 export const IMPORTED_PARTS: PartDef[] = [
@@ -361,6 +361,31 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
   {
+    "id": "IMP-CL03A104KQ3NNNC",
+    "mpn": "CL03A104KQ3NNNC",
+    "kind": "capacitor",
+    "footprint": "LCSC:0201",
+    "value": "100nF",
+    "lcsc": "C160831",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 1e-7
+    },
+    "desc": "导入自 yuzuki-v15"
+  },
+  {
     "id": "IMP-CL05A105KA5NQNC",
     "mpn": "CL05A105KA5NQNC",
     "kind": "capacitor",
@@ -385,6 +410,58 @@ export const IMPORTED_PARTS: PartDef[] = [
       "vmax": 25
     },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CL05A106MQ5NUNC",
+    "mpn": "CL05A106MQ5NUNC",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "value": "10uF",
+    "lcsc": "C15525",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.00001,
+      "vmax": 6.3
+    },
+    "desc": "导入自 yuzuki-v15"
+  },
+  {
+    "id": "IMP-CL05A225MQ5NSNC",
+    "mpn": "CL05A225MQ5NSNC",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "value": "2.2uF",
+    "lcsc": "C12530",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.0000022,
+      "vmax": 6.3
+    },
+    "desc": "导入自 yuzuki-v15"
   },
   {
     "id": "IMP-CL05B104KB54PNC",
@@ -3668,6 +3745,38 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
   },
   {
+    "id": "IMP-OT201624MJBA4SL",
+    "mpn": "OT201624MJBA4SL",
+    "kind": "crystal",
+    "footprint": "LCSC:SMD2016-4P",
+    "value": "24MHz",
+    "lcsc": "C725986",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "TRI",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "OUT",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "VDD",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 yuzuki-v15"
+  },
+  {
     "id": "IMP-TXM25M0004252KBCEO00T",
     "mpn": "TXM25M0004252KBCEO00T",
     "kind": "crystal",
@@ -3838,6 +3947,41 @@ export const IMPORTED_PARTS: PartDef[] = [
       "cl": 2e-11
     },
     "desc": "贴片晶振｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-XL7EL89CKI-111YLC-24M",
+    "mpn": "XL7EL89CKI-111YLC-24M",
+    "kind": "crystal",
+    "footprint": "LCSC:CRYSTAL-SMD_4P-L2.0-W1.6-BL-A",
+    "value": "24MHz",
+    "lcsc": "C2965580",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "attrs": {
+      "cl": 8e-12
+    },
+    "desc": "贴片晶振｜导入自 yuzuki-v15"
   },
   {
     "id": "IMP-1N4148WS",
@@ -5568,6 +5712,28 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
   },
   {
+    "id": "IMP-CKCS201610-2.2uH-M",
+    "mpn": "CKCS201610-2.2uH/M",
+    "kind": "ic",
+    "footprint": "LCSC:SMD",
+    "value": "2.2uH",
+    "lcsc": "C354533",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 yuzuki-v15"
+  },
+  {
     "id": "IMP-CS4344",
     "mpn": "CS4344",
     "kind": "ic",
@@ -7082,6 +7248,362 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
   {
+    "id": "IMP-F101",
+    "mpn": "F101",
+    "kind": "ic",
+    "footprint": "",
+    "lcsc": null,
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "69",
+        "name": "EPAD",
+        "type": "power_in"
+      },
+      {
+        "num": "55",
+        "name": "GPADC",
+        "type": "input"
+      },
+      {
+        "num": "57",
+        "name": "HPOUT",
+        "type": "input"
+      },
+      {
+        "num": "60",
+        "name": "USB-DM",
+        "type": "input"
+      },
+      {
+        "num": "61",
+        "name": "USB-DP",
+        "type": "input"
+      },
+      {
+        "num": "62",
+        "name": "VCC33-PB-USB",
+        "type": "input"
+      },
+      {
+        "num": "59",
+        "name": "DXOUT",
+        "type": "input"
+      },
+      {
+        "num": "58",
+        "name": "DXIN",
+        "type": "input"
+      },
+      {
+        "num": "43",
+        "name": "VCC33-PC-PF",
+        "type": "input"
+      },
+      {
+        "num": "44",
+        "name": "PF6/PWM0-3/IR-RX/SPI0-CS1/SPIF0-CS1/UART1-RTS/PF-EINT6",
+        "type": "input"
+      },
+      {
+        "num": "50",
+        "name": "PF5/SDC0-D2/DJTAG-CK/RJTAG-CK/TWI1-SDA/UART1-RX/TWI2-SDA/PF-EINT5",
+        "type": "input"
+      },
+      {
+        "num": "49",
+        "name": "PF4/SDC0-D3/UART0-RX/TWI0-SDA/UART1-TX/TWI2-SCK/PF-EINT4",
+        "type": "input"
+      },
+      {
+        "num": "48",
+        "name": "PF3/SDC0-CMD/DJTAG-DO/RJTAG-DO/TWI1-SCK/PF-EINT3",
+        "type": "input"
+      },
+      {
+        "num": "47",
+        "name": "PF2/SDC0-CLK/UART0-TX/TWI0-SCK/PF-EINT2",
+        "type": "input"
+      },
+      {
+        "num": "46",
+        "name": "PF1/SDC0-D0/DJTAG-DI/RJTAG-DI/PWM0-1/PF-EINT1",
+        "type": "input"
+      },
+      {
+        "num": "45",
+        "name": "PF0/SDC0-D1/DJTAG-MS/RJTAG-MS/PWM0-0/UART1-CTS/PF-EINT0",
+        "type": "input"
+      },
+      {
+        "num": "34",
+        "name": "PE10/NCSI0-HSYNC/UART2-TX/TWI1-SCK/I2S0-MCLK/UART1-TX/PWM0-2/SPI1-MISO/PE-EINT10",
+        "type": "input"
+      },
+      {
+        "num": "33",
+        "name": "PE9/NCSI0-D0/UART2-CTS/TWI0-SDA/UART3-RX/PWM0-1/SPI1-MOSI/PE-EINT9",
+        "type": "input"
+      },
+      {
+        "num": "32",
+        "name": "PE8/NCSI0-D1/UART2-RTS/TWI0-SCK//UART3-TX/PWM0-0/SPI1-CLK/CLK-FANOUT2/PE-EINT8",
+        "type": "input"
+      },
+      {
+        "num": "31",
+        "name": "PE7/NCSI0-PCLK/UART2-RX/LCD0-D15/SPI1-CS0/CLK-FANOUT1/PE-EINT7",
+        "type": "input"
+      },
+      {
+        "num": "30",
+        "name": "PE6/NCSI0-D2/UART2-TX/LCD0-D14/OWA-OUT/IR-RX/SPI1-CS1/PE-EINT6",
+        "type": "input"
+      },
+      {
+        "num": "29",
+        "name": "PE5/NCSI0-D3/LCD0-D17/TWI2-SDA/IR-RX/UART4-CTS/UART5-RX/SPI1-WP/SDC2-D2/PWM0-3/PE-EINT5",
+        "type": "input"
+      },
+      {
+        "num": "28",
+        "name": "PE4/NCSI0-D4/LCD0-D16/TWI2-SCK/I2S0-DIN0/UART4-RTS/UART5-TX/SPI1-HOLD/SDC2-D3/PWM0-2/PE-EINT4",
+        "type": "input"
+      },
+      {
+        "num": "27",
+        "name": "PE3/NCSI0-D5/LCD0-D9/TWI0-SDA/I2S0-DOUT0/UART4-RX/SPI1-MISO/SDC2-CMD/PWM0-1/PE-EINT3",
+        "type": "input"
+      },
+      {
+        "num": "26",
+        "name": "PE2/NCSI0-D6/LCD0-D8/TWI0-SCK/I2S0-LRCK/UART4-TX/SPI1-MOSI/SDC2-CLK/PWM0-0/PE-EINT2",
+        "type": "input"
+      },
+      {
+        "num": "25",
+        "name": "PE1/NCSI0-D7/LCD0-D1/TWI1-SDA/I2S0-BCLK/UART0-RX/SPI1-CLK/SDC2-D0/PE-EINT1",
+        "type": "input"
+      },
+      {
+        "num": "24",
+        "name": "PE0/NCSI0-MCLK/LCD0-D0/TWI1-SCK/I2S0-MCLK/UART0-TX/SPI1-CS0/SDC2-D1/CLK-FANOUT0/PE-EINT0",
+        "type": "input"
+      },
+      {
+        "num": "1",
+        "name": "PD22/OWA_OUT/IR-RX/PWM0-2/UART1-RX/UART4-CTS/PD-EINT22",
+        "type": "input"
+      },
+      {
+        "num": "23",
+        "name": "PD21/LCD0-DE/LVDS0-D3N/DSI-D3N/UART1-TX/UART4-RTS/PD-EINT21",
+        "type": "input"
+      },
+      {
+        "num": "22",
+        "name": "PD20/LCD0-VSYNC/LVDS0-D3P/DSI-D3P/UART5-CTS/UART4-RX/PD-EINT20",
+        "type": "input"
+      },
+      {
+        "num": "21",
+        "name": "PD19/LCD0-HSYNC/LVDS0-CKN/DSI-D2N/UART5-RTS/UART4-TX/PD-EINT19",
+        "type": "input"
+      },
+      {
+        "num": "20",
+        "name": "PD18/LCD0-CLK/LVDS0-CKP/DSI-D2P/UART5-RX/PD-EINT18",
+        "type": "input"
+      },
+      {
+        "num": "17",
+        "name": "PD17/LCD0-D23/LVDS0-D2N/DSI-CKN/UART5-TX/PD-EINT17",
+        "type": "input"
+      },
+      {
+        "num": "16",
+        "name": "PD16/LCD0-D22/LVDS0-D2P/DSI-CKP/UART2-CTS/PD-EINT16",
+        "type": "input"
+      },
+      {
+        "num": "15",
+        "name": "PD15/LCD0-D21/LVDS0-D1N/DSI-D1N/UART2-RTS/PD-EINT15",
+        "type": "input"
+      },
+      {
+        "num": "14",
+        "name": "PD14/LCD0-D20/LVDS0-D1P/DSI-D1P/UART2-RX/PD-EINT14",
+        "type": "input"
+      },
+      {
+        "num": "13",
+        "name": "PD13/LCD0-D19/LVDS0-D0N/DSI-D0N/UART2-TX/PD-EINT13",
+        "type": "input"
+      },
+      {
+        "num": "12",
+        "name": "PD12/LCD0-D18/LVDS0-D0P/DSI-D0P/UART3-RX/TWI0-SDA/PD-EINT12",
+        "type": "input"
+      },
+      {
+        "num": "11",
+        "name": "PD9/LCD0-D13/TWI1-SDA/I2S0-DOUT0/UART4-CTS/PWM0-3/LCD0-VSYNC/PD-EINT9",
+        "type": "input"
+      },
+      {
+        "num": "10",
+        "name": "PD8/LCD0-D12/TWI1-SCK/I2S0-LRCK/UART4-RTS/PWM0-2/PD-EINT8",
+        "type": "input"
+      },
+      {
+        "num": "9",
+        "name": "PD7/LCD0-D11/IR-RX/I2S0-BCLK/UART4-RX/PWM0-1/PD-EINT7",
+        "type": "input"
+      },
+      {
+        "num": "8",
+        "name": "PD6/LCD0-D10/SPI1-CS1/I2S0-MCLK/UART4-TX/PWM0-0/PD-EINT6",
+        "type": "input"
+      },
+      {
+        "num": "7",
+        "name": "PD5/LCD0-D7/SPI1-WP/UART2-CTS/IR-RX/TWI0-SDA/PD-EINT5",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "PD4/LCD0-D6/SPI1-HOLD/UART2-RTS/UART3-CTS/TWI0-SCK/PD-EINT4",
+        "type": "input"
+      },
+      {
+        "num": "5",
+        "name": "PD3/LCD0-D5/SPI1-MISO/UART2-RX/UART3-RTS/UART1-RX/RJTAG-CK/PD-EINT3",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "PD2/LCD0-D4/SPI1-MOSI/UART2-TX/TWI0-SDA/UART1-TX/RJTAG-DO/PD-EINT2",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "PD1/LCD0-D3/SPI1-CLK/TWI1-SDA/UART3-RX/PWM0-0/RJTAG-DI/PD-EINT1",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "PD0/LCD0-D2/SPI1-CS0/TWI1-SCK/UART3-TX/TWI0-SCK/RJTAG-MS/PD-EINT0",
+        "type": "input"
+      },
+      {
+        "num": "37",
+        "name": "PC5/SDC2-D3/SPI0-HOLD/SPIF0-HOLD/TWI1-SDA/UART3-RX/PWM0-1/TCON-FSYNC/PC-EINT5",
+        "type": "input"
+      },
+      {
+        "num": "38",
+        "name": "PC4/SDC2-D0/SPI0-MOSI/SPIF0-MOSI/BOOT-SEL1/UART3-CTS/PC-EINT4",
+        "type": "input"
+      },
+      {
+        "num": "39",
+        "name": "PC3/SDC2-D1/SPI0-WP/SPIF0-WP/TWI1-SCK/UART3-TX/PWM0-0/DBG-CLK/PC-EINT3",
+        "type": "input"
+      },
+      {
+        "num": "40",
+        "name": "PC2/SDC2-D2/SPI0-MISO/SPIF0-MISO/BOOT-SEL0/UART3-RTS/PC-EINT2",
+        "type": "input"
+      },
+      {
+        "num": "41",
+        "name": "PC1/SDC2-CMD/SPI0-CS0/SPIF0-CS0/PC-EINT1",
+        "type": "input"
+      },
+      {
+        "num": "42",
+        "name": "PC0/SDC2-CLK/SPI0-CLK/SPIF0-CLK/PC-EINT0",
+        "type": "input"
+      },
+      {
+        "num": "64",
+        "name": "PB3/BOOST0-FB/TWI2-SDA/UART1-CTS/UART2-RX/PWM0-3/IR-RX/PB-EINT3",
+        "type": "input"
+      },
+      {
+        "num": "65",
+        "name": "PB2/BOOST0-PWM/TWI2-SCK/UART1-RTS/UART2-TX/PWM0-2/SPI0-CS1/PB-EINT2",
+        "type": "input"
+      },
+      {
+        "num": "66",
+        "name": "PB1/BOOST1-FB/TWI1-SDA/UART1-RX/UART2-CTS/PWM0-1/IR-RX/PB-EINT1",
+        "type": "input"
+      },
+      {
+        "num": "67",
+        "name": "PB0/BOOST1-PWM/TWI1-SCK/UART1-TX/UART2-RTS/PWM0-0/SPIF0-CS1/PB-EINT0",
+        "type": "input"
+      },
+      {
+        "num": "52",
+        "name": "PA3/TP-Y2/PWM0-3/PA-EINT3 (1V8)",
+        "type": "input"
+      },
+      {
+        "num": "54",
+        "name": "PA2/TP-Y1/PWM0-2/PA-EINT2 (1V8)",
+        "type": "input"
+      },
+      {
+        "num": "51",
+        "name": "PA1/TP-X2/PWM0-1/PA-EINT1 (1V8)",
+        "type": "input"
+      },
+      {
+        "num": "53",
+        "name": "PA0/TP-X1/PWM0-0/PA-EINT0 (1V8)",
+        "type": "input"
+      },
+      {
+        "num": "19",
+        "name": "VCC-PE-PD",
+        "type": "input"
+      },
+      {
+        "num": "18",
+        "name": "VCC18-LVDS",
+        "type": "input"
+      },
+      {
+        "num": "68",
+        "name": "VDD-CORE0",
+        "type": "input"
+      },
+      {
+        "num": "36",
+        "name": "VDD-CORE1",
+        "type": "input"
+      },
+      {
+        "num": "56",
+        "name": "(LDO OUT100mA) VCC18_PLL_AVCC",
+        "type": "input"
+      },
+      {
+        "num": "63",
+        "name": "(LDO OUT100mA) VCC18-EFUSE-LDOA",
+        "type": "input"
+      },
+      {
+        "num": "35",
+        "name": "VCC-DRAM",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 yuzuki-v15"
+  },
+  {
     "id": "IMP-GD25Q16ESIGR",
     "mpn": "GD25Q16ESIGR",
     "kind": "ic",
@@ -8101,6 +8623,117 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-KH-2.54PH180-1X16P-L11.5",
+    "mpn": "KH-2.54PH180-1X16P-L11.5",
+    "kind": "ic",
+    "footprint": "",
+    "lcsc": "C2905491",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "20",
+        "name": "20",
+        "type": "input"
+      },
+      {
+        "num": "14",
+        "name": "14",
+        "type": "input"
+      },
+      {
+        "num": "13",
+        "name": "13",
+        "type": "input"
+      },
+      {
+        "num": "12",
+        "name": "12",
+        "type": "input"
+      },
+      {
+        "num": "11",
+        "name": "11",
+        "type": "input"
+      },
+      {
+        "num": "10",
+        "name": "10",
+        "type": "input"
+      },
+      {
+        "num": "9",
+        "name": "9",
+        "type": "input"
+      },
+      {
+        "num": "8",
+        "name": "8",
+        "type": "input"
+      },
+      {
+        "num": "7",
+        "name": "7",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "6",
+        "type": "input"
+      },
+      {
+        "num": "5",
+        "name": "5",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "input"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "input"
+      },
+      {
+        "num": "15",
+        "name": "15",
+        "type": "input"
+      },
+      {
+        "num": "16",
+        "name": "16",
+        "type": "input"
+      },
+      {
+        "num": "17",
+        "name": "17",
+        "type": "input"
+      },
+      {
+        "num": "18",
+        "name": "18",
+        "type": "input"
+      },
+      {
+        "num": "19",
+        "name": "19",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 yuzuki-v15"
   },
   {
     "id": "IMP-KH-6X6X9H-TJ",
@@ -9536,6 +10169,77 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
   {
+    "id": "IMP-MUP-M617-2",
+    "mpn": "MUP-M617-2",
+    "kind": "ic",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C5205359",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "DATA2",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "CD/DATA3",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "CMD",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "CLK",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "7",
+        "name": "DATA0",
+        "type": "input"
+      },
+      {
+        "num": "8",
+        "name": "DATA1",
+        "type": "input"
+      },
+      {
+        "num": "9",
+        "name": "CD1",
+        "type": "input"
+      },
+      {
+        "num": "10",
+        "name": "CD2",
+        "type": "input"
+      },
+      {
+        "num": "11",
+        "name": "SHELL",
+        "type": "input"
+      },
+      {
+        "num": "12",
+        "name": "SHELL",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 yuzuki-v15"
+  },
+  {
     "id": "IMP-PM254-1-02-Z-8.5",
     "mpn": "PM254-1-02-Z-8.5",
     "kind": "ic",
@@ -9555,6 +10259,57 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-PY25Q128HA-SUH-IT",
+    "mpn": "PY25Q128HA-SUH-IT",
+    "kind": "ic",
+    "footprint": "LCSC:SOP-8",
+    "lcsc": "C7419750",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "CS#",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "SO",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "WP#",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "SI",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "SCLK",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "HOLD#/RESET#",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "VCC",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 yuzuki-v15"
   },
   {
     "id": "IMP-QMB-09B-03",
@@ -13193,6 +13948,52 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
   {
+    "id": "IMP-KT-0603R",
+    "mpn": "KT-0603R",
+    "kind": "led",
+    "footprint": "LCSC:LED-SMD_L1.6-W0.8-R-RD",
+    "lcsc": "C2286",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "K",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "A",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "vf": 1.8,
+      "imax": 0.02
+    },
+    "desc": "导入自 yuzuki-v15"
+  },
+  {
+    "id": "IMP-LED_0603-R",
+    "mpn": "LED_0603-R",
+    "kind": "led",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "lcsc": null,
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "C",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "A",
+        "type": "passive"
+      }
+    ],
+    "desc": "导入自 yuzuki-v15"
+  },
+  {
     "id": "IMP-LTST-C190YKT",
     "mpn": "LTST-C190YKT",
     "kind": "led",
@@ -13388,6 +14189,42 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
   {
+    "id": "IMP-MT3520B",
+    "mpn": "MT3520B",
+    "kind": "regulator",
+    "footprint": "",
+    "lcsc": "C2684933",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "EN",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "SW",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "VIN",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "FB",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 yuzuki-v15"
+  },
+  {
     "id": "IMP-MT9284-28J",
     "mpn": "MT9284-28J",
     "kind": "regulator",
@@ -13427,6 +14264,46 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "desc": "-｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-NCP114AMX280TCG",
+    "mpn": "NCP114AMX280TCG",
+    "kind": "regulator",
+    "footprint": "LCSC:DFN-4-EP(1x1)",
+    "lcsc": "C133054",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "OUT",
+        "type": "power_out"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "EN",
+        "type": "input"
+      },
+      {
+        "num": "5",
+        "name": "EP",
+        "type": "power_in"
+      },
+      {
+        "num": "4",
+        "name": "IN",
+        "type": "power_in"
+      }
+    ],
+    "attrs": {
+      "vout": 2.8,
+      "ioutMax": 0.3
+    },
+    "desc": "导入自 yuzuki-v15"
   },
   {
     "id": "IMP-SY6280AAAC",
@@ -13779,6 +14656,32 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
+    "id": "IMP-0402WGF1001TCE",
+    "mpn": "0402WGF1001TCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "1kΩ",
+    "lcsc": "C11702",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 1000,
+      "pmax": 0.0625
+    },
+    "desc": "厚膜电阻｜导入自 yuzuki-v15"
+  },
+  {
     "id": "IMP-0402WGF1002TCE",
     "mpn": "0402WGF1002TCE",
     "kind": "resistor",
@@ -13855,6 +14758,32 @@ export const IMPORTED_PARTS: PartDef[] = [
       "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0402WGF100KTCE",
+    "mpn": "0402WGF100KTCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "1Ω",
+    "lcsc": "C25086",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 1,
+      "pmax": 0.0625
+    },
+    "desc": "厚膜电阻｜导入自 yuzuki-v15"
   },
   {
     "id": "IMP-0402WGF1242TCE",
@@ -13985,6 +14914,32 @@ export const IMPORTED_PARTS: PartDef[] = [
       "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0402WGF330JTCE",
+    "mpn": "0402WGF330JTCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "33Ω",
+    "lcsc": "C25105",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 33,
+      "pmax": 0.0625
+    },
+    "desc": "厚膜电阻｜导入自 yuzuki-v15"
   },
   {
     "id": "IMP-0402WGF4701TCE",
@@ -14819,6 +15774,32 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
+    "id": "IMP-FRC0402F1503TS",
+    "mpn": "FRC0402F1503TS",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "150kΩ",
+    "lcsc": "C2909320",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 150000,
+      "pmax": 0.0625
+    },
+    "desc": "厚膜电阻｜导入自 yuzuki-v15"
+  },
+  {
     "id": "IMP-FRC0402F3002TS",
     "mpn": "FRC0402F3002TS",
     "kind": "resistor",
@@ -14897,6 +15878,32 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
+    "id": "IMP-FRC0402F6803TS",
+    "mpn": "FRC0402F6803TS",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "680kΩ",
+    "lcsc": "C2909377",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 680000,
+      "pmax": 0.0625
+    },
+    "desc": "厚膜电阻｜导入自 yuzuki-v15"
+  },
+  {
     "id": "IMP-FRC0402F7502TS",
     "mpn": "FRC0402F7502TS",
     "kind": "resistor",
@@ -14921,6 +15928,32 @@ export const IMPORTED_PARTS: PartDef[] = [
       "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-FRC0402J753-TS",
+    "mpn": "FRC0402J753 TS",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "75kΩ",
+    "lcsc": "C2906965",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 75000,
+      "pmax": 0.0625
+    },
+    "desc": "厚膜电阻｜导入自 yuzuki-v15"
   },
   {
     "id": "IMP-FRC0603F8202TS",
