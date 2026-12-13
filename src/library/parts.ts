@@ -290,14 +290,15 @@ const PARTS: PartDef[] = [
     id: "SW-PUSH",
     mpn: "TS-1187A-B-A-B",
     kind: "ic",
-    footprint: "Button_Switch_SMD:SW_SPST_PTS645",
+    footprint: "Button_Switch_SMD:SW_SPST_PTS645Sx43SMTR92",
     lcsc: null,
     lcscVerified: false,
     pins: [
+      // 四脚轻触开关内部 1-2、3-4 各自短接，这里只用 1 和 3 两个端子
       { num: "1", name: "A", type: "passive" },
-      { num: "2", name: "B", type: "passive" },
+      { num: "3", name: "B", type: "passive" },
     ],
-    desc: "贴片轻触开关",
+    desc: "贴片轻触开关（封装按 PTS645 4.3mm 四脚，TS-1187A 尺寸接近，打样前需核对焊盘）",
   },
   {
     id: "R-0402-220R",

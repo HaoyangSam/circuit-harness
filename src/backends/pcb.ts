@@ -83,6 +83,8 @@ export interface PcbResult {
   dsnPath: string;
   sesPath?: string;
   routed: boolean;
+  /** 板子是否真的建出来了；false 时下游绝不能导 Gerber */
+  ok: boolean;
   log: string[];
 }
 
@@ -98,19 +100,19 @@ export function buildPcb(model: DesignModel, outDir: string, opts: { route?: boo
   const py = findKicadPython();
   if (!py) {
     log.push("未检测到 KiCad Python（pcbnew），跳过 PCB 生成");
-    return { specPath, pcbPath, dsnPath, routed: false, log };
+    return { specPath, pcbPath, dsnPath, routed: false, ok: false, log };
   }
 
   const build = run(py, [resolve("tools", "pcb_layout.py"), specPath, pcbPath, dsnPath], 180000);
   log.push(build.ok ? "建板与 DSN 导出成功" : `建板失败：${build.out.split("\n").slice(-3).join(" | ")}`);
-  if (!build.ok) return { specPath, pcbPath, dsnPath, routed: false, log };
+  if (!build.ok) return { specPath, pcbPath, dsnPath, routed: false, ok: false, log };
 
-  if (!opts.route) return { specPath, pcbPath, dsnPath, routed: false, log };
+  if (!opts.route) return { specPath, pcbPath, dsnPath, routed: false, ok: true, log };
 
   const jar = findFreerouting();
   if (!jar) {
     log.push("未找到 freerouting.jar（tools/freerouting.jar），跳过布线");
-    return { specPath, pcbPath, dsnPath, routed: false, log };
+    return { specPath, pcbPath, dsnPath, routed: false, ok: true, log };
   }
 
   const route = run(
@@ -119,10 +121,10 @@ export function buildPcb(model: DesignModel, outDir: string, opts: { route?: boo
     600000,
   );
   log.push(route.ok ? "Freerouting 布线完成" : `布线失败：${route.out.split("\n").slice(-3).join(" | ")}`);
-  if (!route.ok || !existsSync(sesPath)) return { specPath, pcbPath, dsnPath, routed: false, log };
+  if (!route.ok || !existsSync(sesPath)) return { specPath, pcbPath, dsnPath, routed: false, ok: true, log };
 
   const imp = run(py, [resolve("tools", "pcb_import_ses.py"), pcbPath, sesPath], 180000);
   log.push(imp.ok ? `SES 回导成功：${imp.out.split("\n").filter((l) => l.startsWith("tracks") || l.startsWith("vias")).join(" ")}` : `SES 回导失败：${imp.out}`);
 
-  return { specPath, pcbPath, dsnPath, sesPath, routed: imp.ok, log };
+  return { specPath, pcbPath, dsnPath, sesPath, routed: imp.ok, ok: true, log };
 }

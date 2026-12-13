@@ -199,6 +199,11 @@ async function main() {
       console.log(`\n   板文件: ${r.pcbPath}`);
       console.log(`   DSN   : ${r.dsnPath}`);
       if (r.sesPath) console.log(`   SES   : ${r.sesPath}`);
+      if (!r.ok) {
+        console.log(`\n${C.red}✗ 建板失败，未导出 Gerber / 钻孔${C.reset}\n`);
+        process.exitCode = 1;
+        break;
+      }
       const fab = exportFabrication(r.pcbPath, outDir);
       for (const l of fab.log) console.log(`   ${l.includes("失败") || l.includes("违规") || l.includes("未") ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
       console.log(`   ${C.dim}用 KiCad 打开 design.kicad_pcb 查看${C.reset}\n`);
