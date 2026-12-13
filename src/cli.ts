@@ -244,10 +244,27 @@ async function main() {
       const prompt = positional.slice(1).join(" ");
       if (!prompt) return usage();
       const outDir = resolve(String(flags.get("out") ?? "out/generated"));
-      banner("① 调用模型把需求转成 Design IR");
-      const { generateDesign } = await import("./agent/index.js");
-      const g = await generateDesign(prompt);
-      console.log(`   ${C.green}✓${C.reset} ${g.model}（第 ${g.attempts} 次通过 schema 校验）`);
+      banner("① 调用模型把需求转成 Design IR（带错误回环）");
+      const { generateConverged } = await import("./agent/index.js");
+      const maxRounds = Number(flags.get("rounds") ?? 3);
+      const g = await generateConverged(prompt, {
+        maxRounds,
+        onRound: (r) => {
+          const errs = r.errors.filter((e) => e.severity === "error");
+          if (errs.length === 0) {
+            console.log(`   ${C.green}✓${C.reset} 第 ${r.round} 轮：0 error（自动修复 ${r.repaired} 处）`);
+          } else {
+            console.log(`   ${C.yellow}!${C.reset} 第 ${r.round} 轮：${errs.length} 个 error，回灌模型`);
+            for (const e of errs.slice(0, 3)) console.log(`     ${C.dim}${e.code} ${e.title}${C.reset}`);
+          }
+        },
+      });
+      if (!g.ok) {
+        console.log(`\n   ${C.red}✗ ${g.rounds} 轮后仍有未解决 error，未出图${C.reset}\n`);
+        mkdirSync(outDir, { recursive: true });
+        writeFileSync(join(outDir, "spec.json"), JSON.stringify(g.design, null, 2));
+        break;
+      }
       mkdirSync(outDir, { recursive: true });
       const specPath = join(outDir, "spec.json");
       writeFileSync(specPath, JSON.stringify(g.design, null, 2));

@@ -1,5 +1,7 @@
 import { allParts } from "../library/parts.js";
 import { DesignSchema } from "../ir/schema.js";
+import { buildDesign } from "../pipeline.js";
+import type { Issue } from "../ir/issues.js";
 
 export interface ChatMessage {
   role: "system" | "user" | "assistant";
@@ -154,4 +156,102 @@ export async function generateDesign(userPrompt: string): Promise<GenerateResult
     }
   }
   throw new Error(`模型两次都没能给出合法设计数据：${lastError}`);
+}
+
+export interface RoundReport {
+  round: number;
+  errors: Issue[];
+  repaired: number;
+}
+
+export interface ConvergeResult {
+  design: unknown;
+  model: string;
+  rounds: number;
+  history: RoundReport[];
+  ok: boolean;
+  raw?: string;
+}
+
+function feedback(issues: Issue[], previous: unknown): string {
+  const list = issues
+    .slice(0, 12)
+    .map((i, k) => {
+      const at = i.anchor?.ref ? `${i.anchor.ref}${i.anchor.pin ? "." + i.anchor.pin : ""}` : "-";
+      return `${k + 1}. [${i.code}] ${i.title}（位号 ${at}）\n   依据：${i.detail}${i.hint ? `\n   建议：${i.hint}` : ""}`;
+    })
+    .join("\n");
+
+  return `你上一版输出的设计结构合法，但没通过电气/参数校验，有 ${issues.length} 个错误：
+
+${list}
+
+要求：
+1. 在上一版基础上只修改必要的部分，不要改动已经正确的连接。
+2. 仍然只能使用器件库里已有的 part id。
+3. 输出完整 JSON，不要输出解释。
+
+上一版 JSON：
+${JSON.stringify(previous)}`;
+}
+
+/**
+ * 生成 + 收敛：LLM 出稿 → 四道关校验 → 错误回灌 → 重出稿。
+ * 每次重试都带着上一版完整 IR，避免模型把已经对的部分推倒重来。
+ */
+export async function generateConverged(
+  userPrompt: string,
+  opts: { maxRounds?: number; onRound?: (r: RoundReport) => void } = {},
+): Promise<ConvergeResult> {
+  const provider = createProvider();
+  if (!provider) {
+    throw new Error(
+      "未配置模型。请设置 CIRCUIT_API_KEY / CIRCUIT_API_BASE / CIRCUIT_MODEL（OpenAI 兼容）或 CIRCUIT_PROVIDER=anthropic",
+    );
+  }
+
+  const maxRounds = opts.maxRounds ?? 3;
+  const messages: ChatMessage[] = [
+    { role: "system", content: SYSTEM + partsCatalog() },
+    { role: "user", content: userPrompt },
+  ];
+  const history: RoundReport[] = [];
+
+  let schemaError = "";
+  for (let round = 1; round <= maxRounds; round++) {
+    const raw = await provider.chat(messages);
+    let design: unknown;
+    try {
+      design = extractJson(raw);
+      DesignSchema.parse(design);
+    } catch (e) {
+      schemaError = e instanceof Error ? e.message : String(e);
+      messages.push({ role: "assistant", content: raw });
+      messages.push({
+        role: "user",
+        content: `这份 JSON 不合法：${schemaError}\n请修正结构后重新输出完整 JSON。`,
+      });
+      history.push({ round, errors: [], repaired: 0 });
+      continue;
+    }
+
+    const built = buildDesign(design, { repair: true });
+    const errors = built.issuesAfter.filter((i) => i.severity === "error");
+    const report: RoundReport = { round, errors, repaired: built.repairs.length };
+    history.push(report);
+    opts.onRound?.(report);
+
+    if (errors.length === 0) {
+      return { design, model: `${provider.name}:${provider.model}`, rounds: round, history, ok: true, raw };
+    }
+
+    messages.push({ role: "assistant", content: raw });
+    messages.push({ role: "user", content: feedback(errors, design) });
+
+    if (round === maxRounds) {
+      return { design, model: `${provider.name}:${provider.model}`, rounds: round, history, ok: false, raw };
+    }
+  }
+
+  throw new Error(`模型 ${maxRounds} 轮都未能给出合法设计数据：${schemaError}`);
 }
