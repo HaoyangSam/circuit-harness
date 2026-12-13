@@ -79,7 +79,39 @@
   .composer .bar{display:flex;align-items:center;gap:8px;border-top:1px solid #F2F4F7;padding-top:8px}
   .composer select{font:12.5px inherit;padding:4px 7px;border:1px solid var(--line);border-radius:7px;background:#fff}
   .composer .hint{font-size:11.5px;color:var(--muted)}
+  .composer .toggle{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer}
+  .composer .toggle input{accent-color:var(--accent)}
+  .intake{display:grid;gap:12px;margin:4px 0 10px}
+  .intake .q{display:grid;gap:6px}
+  .intake .qt{font-size:13px;font-weight:600}
+  .intake .opts{display:flex;flex-wrap:wrap;gap:6px}
+  .intake .opt{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--ink);
+               border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer;background:#fff}
+  .intake .opt:hover{border-color:#C6CBD4}
+  .intake .opt input{accent-color:var(--accent)}
+  .intake .other{font:12.5px/1.4 inherit;padding:6px 10px;border:1px solid var(--line);border-radius:8px;width:100%}
+  .intake .row{display:flex;align-items:center;gap:10px;padding:0}
+  .intake .done{display:grid;gap:4px;font-size:12px;color:var(--muted);border-left:2px solid #B9E3CB;
+                padding:2px 0 2px 10px;margin-bottom:4px}
+  .intake .done b{color:var(--ink);font-weight:600}
   .composer .send{margin-left:auto}
+
+  /* 附件 */
+  .attach{display:flex;flex-wrap:wrap;gap:6px;max-width:760px;margin:0 auto 6px}
+  .attach:empty{display:none}
+  .att{display:inline-flex;align-items:center;gap:6px;font-size:12px;border:1px solid var(--line);
+       background:#fff;border-radius:999px;padding:3px 9px;color:var(--ink);max-width:280px}
+  .att .kind{font-size:10px;padding:0 4px;border-radius:4px;background:#F2F4F7;color:var(--muted)}
+  .att .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .att .rm{border:0;background:transparent;color:var(--muted);padding:0;cursor:pointer;font-size:14px;line-height:1}
+  .att .rm:hover{color:var(--err)}
+  .att.uploading{opacity:.6}
+  .att.bad{border-color:#F3C0BB;background:#FDF3F2;color:var(--err)}
+  .att.bad .kind{background:#FBE4E1;color:var(--err)}
+  .user-atts{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .user-att{font-size:11px;background:rgba(255,255,255,.2);border-radius:999px;padding:1px 7px}
+  button.icon-btn{padding:3px 10px;font-size:15px;line-height:1.2;color:var(--muted);border-color:var(--line)}
+  button.icon-btn:hover{color:var(--ink)}
 
   aside{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
   .tabs{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line);background:#FAFAFB;flex:none}
@@ -163,15 +195,22 @@
     </div>
 
     <div class="composer">
+      <div class="attach" id="attachBar"></div>
       <div class="box">
-        <textarea id="prompt" rows="2" placeholder="描述你要的电路…（Enter 发送，Shift+Enter 换行）"></textarea>
+        <textarea id="prompt" rows="2" placeholder="描述你要的电路…也可以贴作业照片、讲义或引脚表（Enter 发送，Shift+Enter 换行）"></textarea>
         <div class="bar">
+          <button class="icon-btn" id="btnAttach" type="button" title="添加图片或文档">＋</button>
+          <input type="file" id="fileInput" multiple hidden
+                 accept="image/png,image/jpeg,image/webp,image/gif,.txt,.md,.markdown,.csv,.tsv,.json,.yaml,.yml,.log,.ini,.cfg,.c,.h,.cpp,.ino,.py,.xml,.html"/>
           <select id="genRounds" title="最多几轮自检回环">
             <option value="3">最多 3 轮</option>
             <option value="4" selected>最多 4 轮</option>
             <option value="6">最多 6 轮</option>
           </select>
-          <span class="hint" id="composerHint">未配置模型时会直接提示</span>
+          <span class="hint" id="composerHint">支持图片与文本资料</span>
+          <label class="toggle" title="小白模式：先分几轮把缺的信息问清楚，再生成">
+            <input type="checkbox" id="intakeToggle" checked/> 先问清楚
+          </label>
           <button class="primary send" id="btnGen">发送</button>
         </div>
       </div>
@@ -355,23 +394,35 @@ function hideWelcome() {
   if (w) w.remove();
 }
 
-function addUser(text) {
+function addUser(text, atts) {
   hideWelcome();
   const el = document.createElement("div");
   el.className = "msg user";
   el.innerHTML = `<div class="bubble"></div>`;
-  el.querySelector(".bubble").textContent = text;
+  const bubble = el.querySelector(".bubble");
+  bubble.textContent = text;
+  if (atts && atts.length) {
+    const row = document.createElement("div");
+    row.className = "user-atts";
+    atts.forEach((a) => {
+      const s = document.createElement("span");
+      s.className = "user-att";
+      s.textContent = (a.kind === "image" ? "图" : "文") + " · " + a.name;
+      row.appendChild(s);
+    });
+    bubble.appendChild(row);
+  }
   $("msgs").appendChild(el);
   $("msgs").scrollTop = $("msgs").scrollHeight;
 }
 
-function addRun(rounds) {
+function addRun(rounds, label) {
   hideWelcome();
   const el = document.createElement("div");
   el.className = "msg bot";
   el.innerHTML = `
     <div class="bubble">
-      <div class="run-head"><span class="dot pulse"></span><span class="state">生成中…</span>
+      <div class="run-head"><span class="dot pulse"></span><span class="state">${label || "生成中…"}</span>
         <span class="meta">最多 ${rounds} 轮</span></div>
       <ol class="rounds"></ol>
       <div class="body"></div>
@@ -549,29 +600,234 @@ function showView(view) {
   };
 }
 
+/* ---------------- 附件 ---------------- */
+let attachList = [];
+
+function renderAttachBar() {
+  const bar = $("attachBar");
+  bar.innerHTML = "";
+  attachList.forEach((a) => {
+    const el = document.createElement("span");
+    el.className = "att" + (a.state === "uploading" ? " uploading" : "") + (a.state === "bad" ? " bad" : "");
+    if (a.note) el.title = a.note;
+    const kind = document.createElement("span");
+    kind.className = "kind";
+    kind.textContent = a.state === "bad" ? "!" : a.kind === "image" ? "图" : a.kind === "text" ? "文" : "件";
+    const nm = document.createElement("span");
+    nm.className = "nm";
+    nm.textContent = a.name;
+    const rm = document.createElement("button");
+    rm.className = "rm";
+    rm.textContent = "×";
+    rm.title = "移除";
+    rm.onclick = () => {
+      attachList = attachList.filter((x) => x !== a);
+      renderAttachBar();
+    };
+    el.append(kind, nm, rm);
+    bar.appendChild(el);
+  });
+}
+
+function uploadFile(file) {
+  const item = {
+    key: Math.random().toString(36).slice(2),
+    name: file.name,
+    kind: file.type.startsWith("image/") ? "image" : "text",
+    state: "uploading",
+  };
+  attachList.push(item);
+  renderAttachBar();
+
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onerror = () => {
+      item.state = "bad";
+      item.note = "读取文件失败";
+      renderAttachBar();
+      resolve();
+    };
+    reader.onload = async () => {
+      const dataUrl = String(reader.result || "");
+      const data = dataUrl.split(",")[1] || "";
+      try {
+        const res = await fetch("/api/upload", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ name: file.name, mime: file.type, data }),
+        });
+        const d = await res.json();
+        if (!d.ok) throw new Error(d.error || "上传失败");
+        Object.assign(item, d.attachment, { key: item.key, state: "ok" });
+        if (item.note) $("composerHint").textContent = item.name + "：" + item.note;
+      } catch (e) {
+        item.state = "bad";
+        item.note = e.message;
+        $("composerHint").textContent = "附件失败：" + e.message;
+      }
+      renderAttachBar();
+      resolve();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 /* ---------------- 生成 ---------------- */
 function autoGrow(el) {
   el.style.height = "auto";
   el.style.height = Math.min(180, el.scrollHeight) + "px";
 }
 
-async function generate(prompt) {
+function resetBubble(bubble, label) {
+  bubble.querySelector(".state").textContent = label;
+  bubble.querySelector(".dot").className = "dot pulse";
+  bubble.querySelector(".rounds").innerHTML = "";
+  bubble.querySelector(".body").innerHTML = "";
+}
+
+/** 发送：先分几轮澄清需求（小白模式），信息够就开始设计 */
+async function send(prompt) {
   if (running) return;
   const text = (prompt ?? $("prompt").value).trim();
   if (!text) return;
-  running = true;
-  $("btnGen").disabled = true;
+  if (attachList.some((a) => a.state === "uploading")) {
+    $("composerHint").textContent = "附件还在上传，稍等一下…";
+    return;
+  }
+  const atts = attachList.filter((a) => a.state === "ok");
+  const ids = atts.map((a) => a.id);
+  attachList = [];
+  renderAttachBar();
   $("prompt").value = "";
   autoGrow($("prompt"));
-  addUser(text);
-  const bubble = addRun(Number($("genRounds").value));
+  addUser(text, atts);
+
+  const useIntake = $("intakeToggle").checked;
+  const bubble = addRun(Number($("genRounds").value), useIntake ? "正在梳理需求…" : "生成中…");
+  if (!useIntake) {
+    runGenerate(bubble, text, [], ids);
+    return;
+  }
+
+  running = true;
+  $("btnGen").disabled = true;
+  await nextIntake(bubble, { prompt: text, answers: [], round: 1, ids });
+}
+
+/** 一轮轮问：带着已答内容请求下一轮，模型说够了就生成 */
+async function nextIntake(bubble, st) {
+  try {
+    const res = await fetch("/api/intake", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ prompt: st.prompt, history: st.answers, round: st.round, attachments: st.ids }),
+    });
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.error || "梳理需求失败");
+    if (d.ready) {
+      await runGenerate(bubble, st.prompt, st.answers, st.ids);
+      return;
+    }
+    askQuestions(bubble, st, d);
+  } catch (e) {
+    failRun(bubble, e.message);
+    running = false;
+    $("btnGen").disabled = false;
+  }
+}
+
+/** 当前轮：选择题 + 可选补充说明；答完进入下一轮 */
+function askQuestions(bubble, st, d) {
+  resetBubble(bubble, `第 ${d.round}/${d.maxRounds} 轮澄清`);
+  bubble.querySelector(".dot").className = "dot warn";
+  bubble.querySelector(".meta").textContent = `${d.questions.length} 个问题 · 可留空`;
+  const body = bubble.querySelector(".body");
+  const form = document.createElement("div");
+  form.className = "intake";
+
+  if (st.answers.length) {
+    const done = document.createElement("div");
+    done.className = "done";
+    st.answers.forEach((a) => {
+      const row = document.createElement("div");
+      row.innerHTML = "<b></b>：<span></span>";
+      row.querySelector("b").textContent = a.question;
+      row.querySelector("span").textContent = a.answer;
+      done.appendChild(row);
+    });
+    form.appendChild(done);
+  }
+
+  d.questions.forEach((q, qi) => {
+    const box = document.createElement("div");
+    box.className = "q";
+    box.dataset.q = q.question;
+    box.innerHTML = `<div class="qt"></div><div class="opts"></div>
+      <input class="other" placeholder="其他答案（可留空）"/>`;
+    box.querySelector(".qt").textContent = `${qi + 1}. ${q.question}`;
+    const opts = box.querySelector(".opts");
+    q.options.forEach((opt) => {
+      const lab = document.createElement("label");
+      lab.className = "opt";
+      lab.innerHTML = `<input type="radio" name="g${d.round}_${qi}"/><span></span>`;
+      lab.querySelector("input").value = opt;
+      lab.querySelector("span").textContent = opt;
+      opts.appendChild(lab);
+    });
+    form.appendChild(box);
+  });
+
+  const free = document.createElement("div");
+  free.className = "q";
+  free.innerHTML = `<div class="qt">还想补充什么？（可留空）</div>
+    <input class="other free" placeholder="例如：这是我作业第 3 题，要求 5V 供电、只能用手头的元件"/>`;
+  form.appendChild(free);
+
+  const bar = document.createElement("div");
+  bar.className = "row";
+  bar.innerHTML = `<button class="primary" type="button">提交并继续</button>
+    <button type="button" data-skip>跳过，直接生成</button>
+    <span class="hint">最多 6 轮，信息够了会自动开始设计</span>`;
+  form.appendChild(bar);
+  body.appendChild(form);
+
+  bar.querySelector("button.primary").onclick = () => {
+    const answers = [];
+    form.querySelectorAll(".q[data-q]").forEach((box, qi) => {
+      const picked = box.querySelector(`input[name="g${d.round}_${qi}"]:checked`);
+      const other = box.querySelector(".other").value.trim();
+      const answer = other || (picked ? picked.value : "");
+      if (answer) answers.push({ question: box.dataset.q, answer });
+    });
+    const freeText = form.querySelector(".free").value.trim();
+    if (freeText) answers.push({ question: "用户补充说明", answer: freeText });
+    st.answers.push(...answers);
+    st.round = d.round + 1;
+    nextIntake(bubble, st);
+  };
+  bar.querySelector("[data-skip]").onclick = () => {
+    runGenerate(bubble, st.prompt, st.answers, st.ids);
+  };
+  $("msgs").scrollTop = $("msgs").scrollHeight;
+}
+
+async function runGenerate(bubble, text, answers, ids) {
+  running = true;
+  $("btnGen").disabled = true;
+  resetBubble(bubble, "生成中…");
+  bubble.querySelector(".meta").textContent = `最多 ${$("genRounds").value} 轮`;
   let done = null;
 
   try {
     const res = await fetch("/api/generate", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ prompt: text, rounds: Number($("genRounds").value) }),
+      body: JSON.stringify({
+        prompt: text,
+        rounds: Number($("genRounds").value),
+        answers,
+        attachments: ids || [],
+      }),
     });
     if (!res.ok || !res.body) throw new Error((await res.text()).slice(0, 200));
 
@@ -668,13 +924,33 @@ $("btnSaveModel").onclick = saveModel;
 $("btnTest").onclick = testModel;
 $("mPreset").onchange = () => applyPreset($("mPreset").value);
 
-$("btnGen").onclick = () => generate();
+$("btnGen").onclick = () => send();
 $("prompt").addEventListener("input", (e) => autoGrow(e.target));
 $("prompt").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
-    generate();
+    send();
   }
+});
+
+/* 附件：点 + 选文件；也支持直接粘贴截图 */
+$("btnAttach").onclick = () => $("fileInput").click();
+$("fileInput").onchange = async (e) => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = "";
+  for (const f of files) await uploadFile(f);
+  if (files.length) $("composerHint").textContent = `已添加 ${attachList.length} 个附件`;
+};
+$("prompt").addEventListener("paste", (e) => {
+  const files = Array.from(e.clipboardData?.items || [])
+    .map((i) => (i.kind === "file" ? i.getAsFile() : null))
+    .filter(Boolean);
+  if (!files.length) return;
+  e.preventDefault();
+  (async () => {
+    for (const f of files) await uploadFile(f);
+    $("composerHint").textContent = `已添加 ${attachList.length} 个附件`;
+  })();
 });
 
 $("btnParse").onclick = parseSpec;
@@ -731,7 +1007,7 @@ document.querySelectorAll(".presets button").forEach((b) => {
   b.onclick = () => {
     $("prompt").value = b.dataset.prompt;
     autoGrow($("prompt"));
-    generate(b.dataset.prompt);
+    send(b.dataset.prompt);
   };
 });
 

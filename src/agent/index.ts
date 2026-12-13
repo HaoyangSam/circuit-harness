@@ -4,9 +4,63 @@ import { buildDesign } from "../pipeline.js";
 import type { Issue } from "../ir/issues.js";
 import { activeProfile, type ModelProfile, type ThinkingLevel } from "./config.js";
 
+export interface TextPart {
+  type: "text";
+  text: string;
+}
+
+/** 图片以 base64 传递，各供应商在发请求时映射成自家格式 */
+export interface ImagePart {
+  type: "image";
+  mime: string;
+  data: string;
+}
+
+export type ContentPart = TextPart | ImagePart;
+
 export interface ChatMessage {
   role: "system" | "user" | "assistant";
-  content: string;
+  content: string | ContentPart[];
+}
+
+/** 从可能多模态的消息里取出纯文本（system 拼接、日志用） */
+export function textOf(content: string | ContentPart[]): string {
+  if (typeof content === "string") return content;
+  return content
+    .filter((p): p is TextPart => p.type === "text")
+    .map((p) => p.text)
+    .join("\n");
+}
+
+function userMessage(prompt: string, images?: ImagePart[]): ChatMessage {
+  if (!images?.length) return { role: "user", content: prompt };
+  return { role: "user", content: [{ type: "text", text: prompt }, ...images] };
+}
+
+/* 三家接口各自的多模态写法 */
+function toAnthropicContent(content: string | ContentPart[]) {
+  if (typeof content === "string") return content;
+  return content.map((p) =>
+    p.type === "text"
+      ? { type: "text", text: p.text }
+      : { type: "image", source: { type: "base64", media_type: p.mime, data: p.data } },
+  );
+}
+
+function toGeminiParts(content: string | ContentPart[]) {
+  if (typeof content === "string") return [{ text: content }];
+  return content.map((p) =>
+    p.type === "text" ? { text: p.text } : { inlineData: { mimeType: p.mime, data: p.data } },
+  );
+}
+
+function toOpenAIContent(content: string | ContentPart[]) {
+  if (typeof content === "string") return content;
+  return content.map((p) =>
+    p.type === "text"
+      ? { type: "text", text: p.text }
+      : { type: "image_url", image_url: { url: `data:${p.mime};base64,${p.data}` } },
+  );
 }
 
 export interface Provider {
@@ -41,8 +95,10 @@ export function createProvider(profile: ModelProfile | null = activeProfile()): 
       name: "anthropic",
       model,
       async chat(messages) {
-        const system = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
-        const rest = messages.filter((m) => m.role !== "system");
+        const system = messages.filter((m) => m.role === "system").map((m) => textOf(m.content)).join("\n\n");
+        const rest = messages
+          .filter((m) => m.role !== "system")
+          .map((m) => ({ role: m.role, content: toAnthropicContent(m.content) }));
         const body: Record<string, unknown> = {
           model,
           max_tokens: thinking ? Math.max(8000, ANTHROPIC_BUDGET[thinking] + 4096) : 8000,
@@ -75,10 +131,10 @@ export function createProvider(profile: ModelProfile | null = activeProfile()): 
       name: "gemini",
       model,
       async chat(messages) {
-        const system = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
+        const system = messages.filter((m) => m.role === "system").map((m) => textOf(m.content)).join("\n\n");
         const contents = messages
           .filter((m) => m.role !== "system")
-          .map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
+          .map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: toGeminiParts(m.content) }));
         const generationConfig: Record<string, unknown> = { temperature: 0.2 };
         if (thinking) generationConfig.thinkingConfig = { thinkingBudget: GEMINI_BUDGET[thinking], includeThoughts: false };
         const res = await fetch(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${key}`, {
@@ -100,7 +156,10 @@ export function createProvider(profile: ModelProfile | null = activeProfile()): 
     name: "openai-compatible",
     model,
     async chat(messages) {
-      const body: Record<string, unknown> = { model, messages };
+      const body: Record<string, unknown> = {
+        model,
+        messages: messages.map((m) => ({ role: m.role, content: toOpenAIContent(m.content) })),
+      };
       if (thinking) body.reasoning_effort = OPENAI_EFFORT[thinking];
       else body.temperature = 0.2;
       const res = await fetch(`${base}/chat/completions`, {
@@ -185,13 +244,13 @@ export interface GenerateResult {
 }
 
 /** 需求 → Design IR，失败会把 schema 报错回灌给模型再试一次 */
-export async function generateDesign(userPrompt: string): Promise<GenerateResult> {
+export async function generateDesign(userPrompt: string, images?: ImagePart[]): Promise<GenerateResult> {
   const provider = createProvider();
   if (!provider) throw new Error(NO_MODEL);
 
   const messages: ChatMessage[] = [
     { role: "system", content: SYSTEM + partsCatalog() },
-    { role: "user", content: userPrompt },
+    userMessage(userPrompt, images),
   ];
 
   let lastError = "";
@@ -256,7 +315,7 @@ ${JSON.stringify(previous)}`;
  */
 export async function generateConverged(
   userPrompt: string,
-  opts: { maxRounds?: number; onRound?: (r: RoundReport) => void } = {},
+  opts: { maxRounds?: number; onRound?: (r: RoundReport) => void; images?: ImagePart[] } = {},
 ): Promise<ConvergeResult> {
   const provider = createProvider();
   if (!provider) throw new Error(NO_MODEL);
@@ -264,7 +323,7 @@ export async function generateConverged(
   const maxRounds = opts.maxRounds ?? 4;
   const messages: ChatMessage[] = [
     { role: "system", content: SYSTEM + partsCatalog() },
-    { role: "user", content: userPrompt },
+    userMessage(userPrompt, opts.images),
   ];
   const history: RoundReport[] = [];
 

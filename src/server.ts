@@ -7,11 +7,13 @@ import { findKicadCli } from "./backends/kicad.js";
 import { readFileSync } from "node:fs";
 import { mergeProfile, publicConfig, saveModelConfig, loadModelConfig, type ModelProfile } from "./agent/config.js";
 import { createProvider } from "./agent/index.js";
+import { buildIntake, type IntakeAnswer } from "./agent/intake.js";
+import { resolveAttachments, saveAttachment, withTextAttachments } from "./agent/attachments.js";
 import { buildDesignEpro2 } from "./emit/epro2-design.js";
 import { writeEpro2 } from "./emit/epru.js";
 
 const app = express();
-app.use(express.json({ limit: "4mb" }));
+app.use(express.json({ limit: "12mb" }));
 
 const OUT = resolve("out", "preview");
 const WEB = resolve("web");
@@ -129,11 +131,67 @@ app.post("/api/models/test", async (req, res) => {
   }
 });
 
+/* ---------------- 附件上传 ---------------- */
+
+app.post("/api/upload", (req, res) => {
+  try {
+    const name = String(req.body?.name ?? "").trim();
+    const mime = String(req.body?.mime ?? "");
+    const data = String(req.body?.data ?? "");
+    if (!name) throw new Error("缺少文件名");
+    if (!data) throw new Error("附件内容为空");
+    const att = saveAttachment(name, mime, data);
+    res.json({
+      ok: true,
+      attachment: {
+        id: att.id,
+        name: att.name,
+        mime: att.mime,
+        kind: att.kind,
+        bytes: att.bytes,
+        note: att.note,
+        preview: att.kind === "text" ? att.text?.slice(0, 300) : undefined,
+      },
+    });
+  } catch (e) {
+    res.status(400).json({ ok: false, error: e instanceof Error ? e.message : String(e) });
+  }
+});
+
+/* ---------------- 需求澄清 ---------------- */
+
+app.post("/api/intake", async (req, res) => {
+  try {
+    const prompt = String(req.body?.prompt ?? "").trim();
+    if (!prompt) throw new Error("需求描述不能为空");
+    const ids = Array.isArray(req.body?.attachments) ? req.body.attachments.map(String) : [];
+    const { images, notes } = resolveAttachments(ids);
+    const history = Array.isArray(req.body?.history) ? (req.body.history as IntakeAnswer[]) : [];
+    const result = await buildIntake(prompt, { history, round: req.body?.round, images });
+    res.json({ ok: true, ...result, attachmentNotes: notes });
+  } catch (e) {
+    res.status(400).json({ ok: false, error: e instanceof Error ? e.message : String(e) });
+  }
+});
+
 /* ---------------- 需求 → 设计（SSE 逐轮推送） ---------------- */
 
 app.post("/api/generate", async (req, res) => {
-  const prompt = String(req.body?.prompt ?? "").trim();
+  const rawPrompt = String(req.body?.prompt ?? "").trim();
   const rounds = Number(req.body?.rounds ?? 4);
+  // 追问的答案拼成结构化约束，再交给生成器
+  const answers = Array.isArray(req.body?.answers) ? (req.body.answers as Array<{ question?: string; answer?: string }>) : [];
+  const extra = answers
+    .filter((a) => String(a.answer ?? "").trim())
+    .map((a) => `- ${String(a.question ?? "").trim()}：${String(a.answer).trim()}`)
+    .join("\n");
+  const withAnswers = extra ? `${rawPrompt}\n\n补充信息（来自需求追问，必须遵守）：\n${extra}` : rawPrompt;
+
+  // 附件：文本类拼进提示词，图片走多模态
+  const ids = Array.isArray(req.body?.attachments) ? (req.body.attachments as unknown[]).map(String) : [];
+  const resolved = resolveAttachments(ids);
+  const prompt = withTextAttachments(withAnswers, resolved.texts);
+
   res.writeHead(200, {
     "content-type": "text/event-stream; charset=utf-8",
     "cache-control": "no-cache",
@@ -146,6 +204,7 @@ app.post("/api/generate", async (req, res) => {
     const { generateConverged } = await import("./agent/index.js");
     const g = await generateConverged(prompt, {
       maxRounds: rounds,
+      images: resolved.images,
       onRound: (r) => {
         send("round", {
           round: r.round,
