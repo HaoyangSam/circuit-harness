@@ -78,9 +78,13 @@ export function bomMarkdown(model: DesignModel): string {
  */
 export function lcscMapCsv(model: DesignModel): string {
   const head = "位号,立创编号,型号,KiCad封装,立创封装,封装状态";
+  // 按立创封装分组排序：封装管理器里可以一次多选同封装的所有位号
   const rows = model.components
     .slice()
-    .sort((a, b) => a.ref.localeCompare(b.ref, "en"))
+    .sort((a, b) => {
+      const f = (a.lcscFootprint ?? "~").localeCompare(b.lcscFootprint ?? "~", "en");
+      return f !== 0 ? f : a.ref.localeCompare(b.ref, "en");
+    })
     .map((c) =>
       [c.ref, c.lcsc ?? "", c.part.mpn, c.footprint, c.lcscFootprint ?? "", c.lcscVerified ? "待绑定" : "缺料号"]
         .map((v) => `"${String(v).replace(/"/g, '""')}"`)
