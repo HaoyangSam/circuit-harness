@@ -105,6 +105,11 @@ export interface EpruPart {
   designator: string;
   value: string;
   lcsc?: string;
+  /**
+   * 立创商城绑定信息。Supplier Footprint 必须用商城的封装写法（如 0402 / SOT-223），
+   * 不能填我们自己造的封装名，否则立创会判「属性与供应商编号不匹配」。
+   */
+  supplier?: { lcsc: string; mpn?: string; footprint?: string };
   footprintName: string;
   pins: EpruPin[];
   pads: EpruPad[];
@@ -465,11 +470,19 @@ function deviceDoc(part: EpruPart): Doc {
     "SymbolName": JSON.stringify({ name: part.name, uuid: symbolUuid, source: "" }),
     "FootprintName": JSON.stringify({ name: part.footprintName, uuid: footprintUuid, source: "" }),
   };
-  // 只有在真核过立创编号时才写供应商字段：写了但属性对不上，
+  // 只有核验过的立创编号才写供应商字段：写了但属性对不上，
   // 立创 DRC 会报「元件的属性与供应商编号不匹配」。
-  if (part.lcsc) {
+  if (part.supplier) {
+    const s = part.supplier;
+    attributes["Supplier Part"] = s.lcsc;
+    attributes["Supplier"] = "LCSC";
+    if (s.footprint) attributes["Supplier Footprint"] = s.footprint;
+    if (s.mpn) {
+      attributes["Manufacturer Part"] = s.mpn;
+      attributes["LCSC Part Name"] = s.mpn;
+    }
+  } else if (part.lcsc) {
     attributes["Supplier Part"] = part.lcsc;
-    attributes["Supplier Footprint"] = part.footprintName;
     attributes["Supplier"] = "LCSC";
   }
   return {
@@ -553,6 +566,17 @@ function schPageDoc(
       ["Name", part.value, { zIndex: 6, valueVisible: true, x: x + 15, y: y - 12 }],
       ["Unique ID", `gge${uuidOf(`${part.name}:uid`).slice(0, 6)}`, { zIndex: 7 }],
     ];
+    // 实例上也带一份供应商属性，和立创自己保存的组件结构一致
+    if (part.supplier) {
+      const s = part.supplier;
+      kids.push(["Supplier Part", s.lcsc, { zIndex: 8 }]);
+      kids.push(["Supplier", "LCSC", { zIndex: 9 }]);
+      if (s.footprint) kids.push(["Supplier Footprint", s.footprint, { zIndex: 10 }]);
+      if (s.mpn) {
+        kids.push(["Manufacturer Part", s.mpn, { zIndex: 11 }]);
+        kids.push(["LCSC Part Name", s.mpn, { zIndex: 12 }]);
+      }
+    }
     for (const [key, value, extra] of kids) {
       const payload = compAttr(key, value, extra);
       payload.parentId = compId;
