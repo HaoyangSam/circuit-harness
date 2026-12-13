@@ -13,6 +13,8 @@ export interface LcscBinding {
   mpn?: string;
   /** 立创封装名 */
   footprint?: string;
+  /** 厂家名（联网查询所得，如 Samsung Electro-Mechanics） */
+  manufacturer?: string;
   stock?: number;
   price?: number;
   verified: boolean;

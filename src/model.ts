@@ -18,6 +18,8 @@ export interface ResolvedComponent {
   price?: number;
   /** 立创商城上的封装名，用于导入后核对与绑定 */
   lcscFootprint?: string;
+  /** 立创商城上的厂家名 */
+  lcscManufacturer?: string;
 }
 
 export interface ResolvedNode {
@@ -89,6 +91,7 @@ export function resolveDesign(design: Design): DesignModel {
       stock: binding?.stock,
       price: binding?.price,
       lcscFootprint: binding?.footprint,
+      lcscManufacturer: binding?.manufacturer,
     };
     components.push(rc);
     byRef.set(c.ref, rc);

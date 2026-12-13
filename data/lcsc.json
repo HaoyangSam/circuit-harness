@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-13T10:49:55.445Z",
+  "updatedAt": "2026-12-13T14:33:11.809Z",
   "parts": {
     "STM32F103C8T6": {
       "lcsc": "C8734",
@@ -9,97 +9,108 @@
       "footprint": "LQFP-48(7x7)",
       "verified": true,
       "source": "easyeda",
-      "verifiedAt": "2026-12-13"
+      "verifiedAt": "2026-12-13",
+      "manufacturer": "ST",
+      "stock": 87
     },
     "R-0402": {
       "lcsc": "C11702",
       "mpn": "0402WGF1001TCE",
       "price": 0.001,
-      "stock": 11796400,
+      "stock": 11280100,
       "footprint": "0402",
       "verified": true,
       "source": "easyeda",
-      "verifiedAt": "2026-12-13"
+      "verifiedAt": "2026-12-13",
+      "manufacturer": "UNI-ROYAL"
     },
     "R-0603": {
       "lcsc": "C98220",
       "mpn": "RC0603FR-0710KL",
       "price": 0.0023,
-      "stock": 6088000,
+      "stock": 11148100,
       "footprint": "0603",
       "verified": true,
       "source": "easyeda",
-      "verifiedAt": "2026-12-13"
+      "verifiedAt": "2026-12-13",
+      "manufacturer": "YAGEO"
     },
     "C-0402-100N": {
       "lcsc": "C1525",
       "mpn": "CL05B104KO5NNNC",
       "price": 0.0021,
-      "stock": 5524800,
+      "stock": 4063600,
       "footprint": "0402",
       "verified": true,
       "source": "easyeda",
-      "verifiedAt": "2026-12-13"
+      "verifiedAt": "2026-12-13",
+      "manufacturer": "Samsung Electro-Mechanics"
     },
     "C-0603-10U": {
       "lcsc": "C19702",
       "mpn": "CL10A106KP8NNNC",
       "price": 0.0099,
-      "stock": 873500,
+      "stock": 868680,
       "footprint": "0603",
       "verified": true,
       "source": "easyeda",
-      "verifiedAt": "2026-12-13"
+      "verifiedAt": "2026-12-13",
+      "manufacturer": "Samsung Electro-Mechanics"
     },
     "C-0805-22P": {
       "lcsc": "C1804",
       "mpn": "CL21C220JBANNNC",
       "price": 0.0098,
-      "stock": 18250,
+      "stock": 18150,
       "footprint": "0805",
       "verified": true,
       "source": "easyeda",
-      "verifiedAt": "2026-12-13"
+      "verifiedAt": "2026-12-13",
+      "manufacturer": "Samsung Electro-Mechanics"
     },
     "R-0402-220R": {
       "lcsc": "C25091",
       "mpn": "0402WGF2200TCE",
       "price": 0.002,
-      "stock": 226700,
+      "stock": 740400,
       "footprint": "0402",
       "verified": true,
       "source": "easyeda",
-      "verifiedAt": "2026-12-13"
+      "verifiedAt": "2026-12-13",
+      "manufacturer": "UNI-ROYAL"
     },
     "R-0402-4K7": {
       "lcsc": "C25900",
       "mpn": "0402WGF4701TCE",
       "price": 0.0012,
-      "stock": 3540800,
+      "stock": 3538600,
       "footprint": "0402",
       "verified": true,
       "source": "easyeda",
-      "verifiedAt": "2026-12-13"
+      "verifiedAt": "2026-12-13",
+      "manufacturer": "UNI-ROYAL"
     },
     "R-0402-10K": {
       "lcsc": "C25744",
       "mpn": "0402WGF1002TCE",
       "price": 0.001,
-      "stock": 10241600,
+      "stock": 11624500,
       "footprint": "0402",
       "verified": true,
       "source": "easyeda",
-      "verifiedAt": "2026-12-13"
+      "verifiedAt": "2026-12-13",
+      "manufacturer": "UNI-ROYAL"
     },
     "R-0402-100K": {
       "lcsc": "C25741",
       "mpn": "0402WGF1003TCE",
       "price": 0.001,
-      "stock": 6508200,
+      "stock": 6305700,
       "footprint": "0402",
       "verified": true,
       "source": "easyeda",
-      "verifiedAt": "2026-12-13"
+      "verifiedAt": "2026-12-13",
+      "manufacturer": "UNI-ROYAL"
     },
     "C-0805-33P": {
       "lcsc": "C309034",
@@ -109,27 +120,30 @@
       "footprint": "0805",
       "verified": true,
       "source": "easyeda",
-      "verifiedAt": "2026-12-13"
+      "verifiedAt": "2026-12-13",
+      "manufacturer": "CCTC"
     },
     "C-0603-1U": {
       "lcsc": "C15849",
       "mpn": "CL10A105KB8NNNC",
       "price": 0.0088,
-      "stock": 3413450,
+      "stock": 2810050,
       "footprint": "0603",
       "verified": true,
       "source": "easyeda",
-      "verifiedAt": "2026-12-13"
+      "verifiedAt": "2026-12-13",
+      "manufacturer": "Samsung Electro-Mechanics"
     },
     "L-0603-10U": {
       "lcsc": "C194437",
       "mpn": "MLZ1608N100LT000",
       "price": 0.0475,
-      "stock": 18970,
+      "stock": 18910,
       "footprint": "0603",
       "verified": true,
       "source": "easyeda",
-      "verifiedAt": "2026-12-13"
+      "verifiedAt": "2026-12-13",
+      "manufacturer": "TDK"
     },
     "D-SOD323": {
       "lcsc": "C81598",
@@ -138,67 +152,75 @@
       "footprint": "SOD-123",
       "verified": true,
       "source": "easyeda",
-      "verifiedAt": "2026-12-13"
+      "verifiedAt": "2026-12-13",
+      "manufacturer": "ST(Semtech)",
+      "stock": 1861000
     },
     "XTAL-8M": {
       "lcsc": "C2682774",
       "mpn": "X32258MSB4SI",
       "price": 0.193,
-      "stock": 180640,
+      "stock": 180620,
       "footprint": "SMD3225-4P",
       "verified": true,
       "source": "easyeda",
-      "verifiedAt": "2026-12-13"
+      "verifiedAt": "2026-12-13",
+      "manufacturer": "YXC Crystal Oscillators"
     },
     "AMS1117-3.3": {
       "lcsc": "C5120765",
       "mpn": "AMS1117-3.3V",
       "price": 0.0494,
-      "stock": 245670,
+      "stock": 245660,
       "footprint": "SOT-223",
       "verified": true,
       "source": "easyeda",
-      "verifiedAt": "2026-12-13"
+      "verifiedAt": "2026-12-13",
+      "manufacturer": "MSKSEMI"
     },
     "HDR-1X04": {
       "lcsc": "C2691448",
       "mpn": "PZ254V-11-04P",
       "price": 0.0248,
-      "stock": 704060,
+      "stock": 820260,
       "footprint": "Through Hole,P=2.54mm",
       "verified": true,
       "source": "easyeda",
-      "verifiedAt": "2026-12-13"
+      "verifiedAt": "2026-12-13",
+      "manufacturer": "XFCN"
     },
     "HDR-1X02": {
       "lcsc": "C492401",
       "mpn": "PZ254V-11-02P",
       "price": 0.0163,
-      "stock": 337600,
+      "stock": 353250,
       "footprint": "Through Hole,P=2.54mm",
       "verified": true,
       "source": "easyeda",
-      "verifiedAt": "2026-12-13"
+      "verifiedAt": "2026-12-13",
+      "manufacturer": "XFCN"
     },
     "SW-PUSH": {
       "lcsc": "C318884",
       "mpn": "TS-1187A-B-A-B",
       "price": 0.0198,
-      "stock": 121660,
+      "stock": 93740,
       "footprint": "SMD-4P,5.1x5.1mm",
       "verified": true,
       "source": "easyeda",
-      "verifiedAt": "2026-12-13"
+      "verifiedAt": "2026-12-13",
+      "manufacturer": "XKB Connection"
     },
     "LED-0805": {
       "lcsc": "C2295",
       "mpn": "KT-0805R",
       "price": 0.0107,
-      "stock": 16400,
+      "stock": 16300,
       "footprint": "0805",
       "verified": true,
       "source": "easyeda",
-      "verifiedAt": "2026-12-13"
+      "verifiedAt": "2026-12-13",
+      "manufacturer": "Hubei KENTO Elec"
     }
   }
 }

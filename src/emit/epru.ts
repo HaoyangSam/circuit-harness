@@ -109,7 +109,7 @@ export interface EpruPart {
    * 立创商城绑定信息。Supplier Footprint 必须用商城的封装写法（如 0402 / SOT-223），
    * 不能填我们自己造的封装名，否则立创会判「属性与供应商编号不匹配」。
    */
-  supplier?: { lcsc: string; mpn?: string; footprint?: string };
+  supplier?: { lcsc: string; mpn?: string; footprint?: string; manufacturer?: string };
   footprintName: string;
   pins: EpruPin[];
   pads: EpruPad[];
@@ -477,6 +477,7 @@ function deviceDoc(part: EpruPart): Doc {
     attributes["Supplier Part"] = s.lcsc;
     attributes["Supplier"] = "LCSC";
     if (s.footprint) attributes["Supplier Footprint"] = s.footprint;
+    if (s.manufacturer) attributes["Manufacturer"] = s.manufacturer;
     if (s.mpn) {
       attributes["Manufacturer Part"] = s.mpn;
       attributes["LCSC Part Name"] = s.mpn;
@@ -572,6 +573,7 @@ function schPageDoc(
       kids.push(["Supplier Part", s.lcsc, { zIndex: 8 }]);
       kids.push(["Supplier", "LCSC", { zIndex: 9 }]);
       if (s.footprint) kids.push(["Supplier Footprint", s.footprint, { zIndex: 10 }]);
+      if (s.manufacturer) kids.push(["Manufacturer", s.manufacturer, { zIndex: 13 }]);
       if (s.mpn) {
         kids.push(["Manufacturer Part", s.mpn, { zIndex: 11 }]);
         kids.push(["LCSC Part Name", s.mpn, { zIndex: 12 }]);

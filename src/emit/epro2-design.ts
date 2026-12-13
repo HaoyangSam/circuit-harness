@@ -59,7 +59,7 @@ export function buildDesignEpro2(model: DesignModel): DesignEpro2 {
       // 只有核验过的立创编号才写供应商字段；封装名用商城的写法，不能用本地封装名
       supplier:
         comp.lcscVerified && comp.lcsc
-          ? { lcsc: comp.lcsc, mpn: comp.part.mpn, footprint: comp.lcscFootprint }
+          ? { lcsc: comp.lcsc, mpn: comp.part.mpn, footprint: comp.lcscFootprint, manufacturer: comp.lcscManufacturer }
           : undefined,
       footprintName: fp.name,
       pins,
