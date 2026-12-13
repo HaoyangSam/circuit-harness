@@ -1,5 +1,5 @@
 import { allParts } from "../library/parts.js";
-import { DesignSchema } from "../ir/schema.js";
+import { DesignSchema, describeParseError } from "../ir/schema.js";
 import { buildDesign } from "../pipeline.js";
 import type { Issue } from "../ir/issues.js";
 
@@ -232,7 +232,7 @@ export async function generateConverged(
       design = extractJson(raw);
       DesignSchema.parse(design);
     } catch (e) {
-      schemaError = e instanceof Error ? e.message : String(e);
+      schemaError = describeParseError(e);
       messages.push({ role: "assistant", content: raw });
       messages.push({
         role: "user",

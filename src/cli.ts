@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { buildDesign, verifyWithKicad, writeFiles } from "./pipeline.js";
+import { describeParseError } from "./ir/schema.js";
 import { allParts, getPart } from "./library/parts.js";
 import { currentBindings, isValidCnum, setBinding } from "./library/lcsc.js";
 import { findKicadCli } from "./backends/kicad.js";
@@ -287,6 +288,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error(`${C.red}失败${C.reset}: ${e instanceof Error ? e.message : e}`);
+  console.error(`${C.red}失败${C.reset}: ${describeParseError(e)}`);
   process.exitCode = 1;
 });

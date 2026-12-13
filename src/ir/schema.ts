@@ -113,10 +113,42 @@ export const DesignSchema = z.object({
   blocks: z.array(BlockSchema).default([]),
   links: z.array(LinkSchema).default([]),
   layoutHints: LayoutHintsSchema.default({ flow: "left_to_right", zones: [] }),
+}).superRefine((d, ctx) => {
+  // 结构性防御：一个引脚只能属于一个网络。
+  // 靠提示词约束模型并不可靠，这里直接拒绝，让它必须改。
+  const owners = new Map<string, string[]>();
+  for (const net of d.nets) {
+    for (const node of net.nodes) {
+      const key = `${node.ref}.${node.pin}`;
+      const list = owners.get(key) ?? [];
+      list.push(net.name);
+      owners.set(key, list);
+    }
+  }
+  const dups = [...owners.entries()].filter(([, nets]) => nets.length > 1);
+  if (dups.length) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["nets"],
+      message: `引脚被重复连接到多个网络（每个引脚只能属于一个网络）：${dups
+        .slice(0, 6)
+        .map(([pin, nets]) => `${pin} 同时在 ${nets.join(" / ")}`)
+        .join("；")}`,
+    });
+  }
 });
 export type Design = z.infer<typeof DesignSchema>;
 
 /** 自动提供默认值的工厂，避免模型少写字段就报错 */
+/** 把 zod 的报错压成模型和人都能读的短句，避免回灌时塞一大坨 JSON */
+export function describeParseError(e: unknown): string {
+  if (e && typeof e === "object" && "issues" in e) {
+    const issues = (e as { issues: Array<{ path: Array<string | number>; message: string }> }).issues ?? [];
+    return issues.map((i) => `${i.path.join(".") || "(根)"}: ${i.message}`).join("\n");
+  }
+  return e instanceof Error ? e.message : String(e);
+}
+
 export function normalizeDesign(input: unknown): Design {
   return DesignSchema.parse(input);
 }
