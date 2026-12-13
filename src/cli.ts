@@ -64,7 +64,7 @@ ${C.bold}用法${C.reset}
   circuit parts [关键字]
   circuit pcb <设计文件> [--out 目录] [--route]   生成 PCB（--route 调 Freerouting 布线）
   circuit lcsc                      查看料号绑定状态
-  circuit epru [--out DIR]          生成立创EDA 原生工程最小切片并自检
+  circuit epru [--out DIR] [--name 工程名]  生成立创EDA 原生工程最小切片并自检
   circuit lcsc set <器件id> <C编号>  记录立创编号（--price / --stock 可选）
   circuit doctor
   circuit serve [--port 5178]
@@ -372,8 +372,9 @@ async function main() {
     }
     case "epru": {
       const outDir = resolve(String(flags.get("out") ?? join("out", "epru")));
-      banner("立创EDA 原生工程最小切片（.epro2）");
-      const result = writeEpro2(outDir, { title: "circuit-slice", parts: sliceParts() });
+      const name = String(flags.get("name") ?? "circuit-slice");
+      banner(`立创EDA 原生工程最小切片（.epro2 · ${name}）`);
+      const result = writeEpro2(outDir, { title: name, parts: sliceParts() });
       console.log(`   ${C.dim}→${C.reset} ${result.zipPath}`);
       console.log(`   ${C.dim}→${C.reset} ${result.epruPath}`);
       const check = checkEpru(readFileSync(result.epruPath, "utf8"));
