@@ -8,7 +8,17 @@ const esc = (s: string) => s.replace(/\|/g, "\\|");
 export function bomRows(model: DesignModel) {
   const map = new Map<
     string,
-    { mpn: string; footprint: string; value: string; refs: string[]; lcsc: string | null; verified: boolean; desc: string }
+    {
+      mpn: string;
+      footprint: string;
+      value: string;
+      refs: string[];
+      lcsc: string | null;
+      verified: boolean;
+      stock?: number;
+      price?: number;
+      desc: string;
+    }
   >();
   for (const c of model.components) {
     const key = `${c.part.id}|${c.value}`;
@@ -17,8 +27,10 @@ export function bomRows(model: DesignModel) {
       footprint: c.footprint,
       value: c.value,
       refs: [],
-      lcsc: c.part.lcsc,
-      verified: c.part.lcscVerified,
+      lcsc: c.lcsc,
+      verified: c.lcscVerified,
+      stock: c.stock,
+      price: c.price,
       desc: c.part.desc ?? "",
     };
     row.refs.push(c.ref);
@@ -28,7 +40,7 @@ export function bomRows(model: DesignModel) {
 }
 
 export function bomCsv(model: DesignModel): string {
-  const head = "位号,型号,参数,封装,数量,立创编号,核验,说明";
+  const head = "位号,型号,参数,封装,数量,立创编号,单价,库存,核验,说明";
   const rows = bomRows(model).map((r) =>
     [
       r.refs.join(" "),
@@ -37,6 +49,8 @@ export function bomCsv(model: DesignModel): string {
       r.footprint,
       r.refs.length,
       r.lcsc ?? "",
+      r.price ?? "",
+      r.stock ?? "",
       r.verified ? "已核验" : "待核对",
       r.desc,
     ]
@@ -50,7 +64,9 @@ export function bomMarkdown(model: DesignModel): string {
   const rows = bomRows(model)
     .map(
       (r) =>
-        `| ${r.refs.join(" ")} | ${esc(r.mpn)} | ${esc(r.value)} | ${esc(r.footprint)} | ${r.refs.length} | ${r.lcsc ?? "—"} | ${r.verified ? "已核验" : "待核对"} |`,
+        `| ${r.refs.join(" ")} | ${esc(r.mpn)} | ${esc(r.value)} | ${esc(r.footprint)} | ${r.refs.length} | ${r.lcsc ?? "—"}${r.price ? ` / $${r.price}` : ""} | ${
+          r.verified ? `已核验${r.stock ? `·库存 ${r.stock}` : ""}` : "待核对"
+        } |`,
     )
     .join("\n");
   return `| 位号 | 型号 | 参数 | 封装 | 数量 | 立创编号 | 状态 |\n|---|---|---|---|---|---|---|\n${rows}`;

@@ -3,7 +3,8 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { buildDesign, verifyWithKicad, writeFiles } from "./pipeline.js";
-import { allParts } from "./library/parts.js";
+import { allParts, getPart } from "./library/parts.js";
+import { currentBindings, isValidCnum, setBinding } from "./library/lcsc.js";
 import { findKicadCli } from "./backends/kicad.js";
 
 const C = {
@@ -57,6 +58,8 @@ ${C.bold}用法${C.reset}
   circuit gen "<需求描述>" [--out DIR] [--kicad]
   circuit check <spec.json|spec.yaml>
   circuit parts [关键字]
+  circuit lcsc                      查看料号绑定状态
+  circuit lcsc set <器件id> <C编号>  记录立创编号（--price / --stock 可选）
   circuit doctor
   circuit serve [--port 5178]
 
@@ -176,6 +179,43 @@ async function main() {
     case "parts":
       cmdParts(arg);
       break;
+    case "lcsc": {
+      const sub = positional[1];
+      const partId = positional[2];
+      const cnum = positional[3];
+      if (sub === "set" && partId && cnum) {
+        if (!isValidCnum(cnum)) {
+          console.log(`${C.red}✗${C.reset} "${cnum}" 不是合法立创编号（应形如 C12345）`);
+          break;
+        }
+        if (!getPart(partId)) {
+          console.log(`${C.red}✗${C.reset} 器件库没有 ${partId}`);
+          break;
+        }
+        setBinding(partId, {
+          lcsc: cnum.toUpperCase(),
+          verified: true,
+          source: "manual",
+          verifiedAt: new Date().toISOString(),
+          price: flags.get("price") ? Number(flags.get("price")) : undefined,
+          stock: flags.get("stock") ? Number(flags.get("stock")) : undefined,
+        });
+        console.log(`${C.green}✓${C.reset} ${partId} → ${cnum.toUpperCase()}`);
+        break;
+      }
+      const rows = currentBindings(allParts());
+      const done = rows.filter((r) => r.verified).length;
+      console.log(`\n${C.bold}立创料号绑定${C.reset} ${C.dim}(${done}/${rows.length} 已核验)${C.reset}\n`);
+      for (const r of rows) {
+        const mark = r.verified ? `${C.green}✓` : `${C.yellow}·`;
+        const extra = [r.price ? `$${r.price}` : "", r.stock ? `库存${r.stock}` : ""].filter(Boolean).join(" ");
+        console.log(
+          `  ${mark}${C.reset} ${r.partId.padEnd(18)} ${r.mpn.padEnd(26)} ${(r.lcsc ?? "—").padEnd(10)} ${C.dim}${extra}${C.reset}`,
+        );
+      }
+      console.log(`\n${C.dim}补录：circuit lcsc set <partId> <C编号> [--price 1.2] [--stock 5000]${C.reset}\n`);
+      break;
+    }
     case "gen": {
       const prompt = positional.slice(1).join(" ");
       if (!prompt) return usage();

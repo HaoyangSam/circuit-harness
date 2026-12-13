@@ -1,6 +1,7 @@
 import type { Design, IRNet, NetClass } from "./ir/schema.js";
 import type { Issue } from "./ir/issues.js";
 import { getPart, suggestParts, type PartDef } from "./library/parts.js";
+import { getBinding, isValidCnum } from "./library/lcsc.js";
 import { buildSymbol, type SymbolGeom } from "./library/symbols.js";
 
 export interface ResolvedComponent {
@@ -10,6 +11,11 @@ export interface ResolvedComponent {
   sheet: string;
   footprint: string;
   symbol: SymbolGeom;
+  /** 立创编号，来自 data/lcsc.json 的核验结果 */
+  lcsc: string | null;
+  lcscVerified: boolean;
+  stock?: number;
+  price?: number;
 }
 
 export interface ResolvedNode {
@@ -67,6 +73,8 @@ export function resolveDesign(design: Design): DesignModel {
       });
       continue;
     }
+    const binding = getBinding(part.id);
+    const lcsc = binding && isValidCnum(binding.lcsc) ? binding.lcsc : part.lcsc;
     const rc: ResolvedComponent = {
       ref: c.ref,
       part,
@@ -74,6 +82,10 @@ export function resolveDesign(design: Design): DesignModel {
       sheet: c.sheet ?? "root",
       footprint: c.footprint ?? part.footprint,
       symbol: buildSymbol(part),
+      lcsc,
+      lcscVerified: Boolean(binding?.verified && lcsc),
+      stock: binding?.stock,
+      price: binding?.price,
     };
     components.push(rc);
     byRef.set(c.ref, rc);
