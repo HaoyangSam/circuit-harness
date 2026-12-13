@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-13T14:46:10.500Z",
+  "updatedAt": "2026-12-13T15:08:31.735Z",
   "parts": {
     "STM32F103C8T6": {
       "lcsc": "C8734",
@@ -263,6 +263,22 @@
       "mpn": "TYPE-C 16PIN 2MD(073)",
       "footprint": "SMD",
       "manufacturer": "SHOU HAN(首韩)",
+      "verified": true,
+      "source": "easyeda",
+      "verifiedAt": "2026-12-13"
+    },
+    "Q-NMOS-2N7002": {
+      "lcsc": "C8545",
+      "mpn": "2N7002",
+      "footprint": "SOT-23",
+      "verified": true,
+      "source": "easyeda",
+      "verifiedAt": "2026-12-13"
+    },
+    "USB-C-24P": {
+      "lcsc": "C456013",
+      "mpn": "TYPE-C24PQCHT",
+      "footprint": "USB-C 24P",
       "verified": true,
       "source": "easyeda",
       "verifiedAt": "2026-12-13"

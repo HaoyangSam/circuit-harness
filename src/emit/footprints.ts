@@ -219,6 +219,45 @@ const USB_C_16P: FootprintGeom = {
   ],
 };
 
+/**
+ * USB-C 24P 母座（Mocintosh 工程里的 TYPE-C24PQCHT / C456013）。
+ * A1~A12 为贴片脚，B1~B12 为通孔脚（USB3 混合座），25 是两侧固定脚。
+ */
+const USB_C_24P: FootprintGeom = {
+  name: "USB-C-24P",
+  source: "lceda-sample",
+  pads: [
+    { number: "A1", x: -109.8, y: 124.3, w: 10.8, h: 49.2, shape: "RECT", layerId: TOP },
+    { number: "A2", x: -88.6, y: 124.3, w: 10.8, h: 49.2, shape: "RECT", layerId: TOP },
+    { number: "A3", x: -68.9, y: 124.3, w: 10.8, h: 49.2, shape: "RECT", layerId: TOP },
+    { number: "A4", x: -49.2, y: 124.3, w: 10.8, h: 49.2, shape: "RECT", layerId: TOP },
+    { number: "A5", x: -29.5, y: 124.3, w: 10.8, h: 49.2, shape: "RECT", layerId: TOP },
+    { number: "A6", x: -9.8, y: 124.3, w: 10.8, h: 49.2, shape: "RECT", layerId: TOP },
+    { number: "A7", x: 9.8, y: 124.3, w: 10.8, h: 49.2, shape: "RECT", layerId: TOP },
+    { number: "A8", x: 29.5, y: 124.3, w: 10.8, h: 49.2, shape: "RECT", layerId: TOP },
+    { number: "A9", x: 49.2, y: 124.3, w: 10.8, h: 49.2, shape: "RECT", layerId: TOP },
+    { number: "A10", x: 68.9, y: 124.3, w: 10.8, h: 49.2, shape: "RECT", layerId: TOP },
+    { number: "A11", x: 88.6, y: 124.3, w: 10.8, h: 49.2, shape: "RECT", layerId: TOP },
+    { number: "A12", x: 108.3, y: 124.3, w: 10.8, h: 49.2, shape: "RECT", layerId: TOP },
+    { number: "B12", x: -110.2, y: 72.1, w: 23.6, h: 23.6, shape: "ELLIPSE", hole: { w: 15.7, h: 15.7 }, layerId: MULTI },
+    { number: "B1", x: 110.2, y: 72.1, w: 23.6, h: 23.6, shape: "ELLIPSE", hole: { w: 15.7, h: 15.7 }, layerId: MULTI },
+    { number: "B2", x: 94.5, y: 44.6, w: 23.6, h: 23.6, shape: "ELLIPSE", hole: { w: 15.7, h: 15.7 }, layerId: MULTI },
+    { number: "B11", x: -94.5, y: 44.6, w: 23.6, h: 23.6, shape: "ELLIPSE", hole: { w: 15.7, h: 15.7 }, layerId: MULTI },
+    { number: "B3", x: 63, y: 44.6, w: 23.6, h: 23.6, shape: "ELLIPSE", hole: { w: 15.7, h: 15.7 }, layerId: MULTI },
+    { number: "B10", x: -63, y: 44.6, w: 23.6, h: 23.6, shape: "ELLIPSE", hole: { w: 15.7, h: 15.7 }, layerId: MULTI },
+    { number: "B5", x: 31.5, y: 44.6, w: 23.6, h: 23.6, shape: "ELLIPSE", hole: { w: 15.7, h: 15.7 }, layerId: MULTI },
+    { number: "B8", x: -31.5, y: 44.6, w: 23.6, h: 23.6, shape: "ELLIPSE", hole: { w: 15.7, h: 15.7 }, layerId: MULTI },
+    { number: "B4", x: 47.2, y: 72.1, w: 23.6, h: 23.6, shape: "ELLIPSE", hole: { w: 15.7, h: 15.7 }, layerId: MULTI },
+    { number: "B9", x: -47.2, y: 72.1, w: 23.6, h: 23.6, shape: "ELLIPSE", hole: { w: 15.7, h: 15.7 }, layerId: MULTI },
+    { number: "B6", x: 15.8, y: 72.1, w: 23.6, h: 23.6, shape: "ELLIPSE", hole: { w: 15.7, h: 15.7 }, layerId: MULTI },
+    { number: "B7", x: -15.7, y: 72.1, w: 23.6, h: 23.6, shape: "ELLIPSE", hole: { w: 15.7, h: 15.7 }, layerId: MULTI },
+    { number: "25", x: 162.6, y: 48.5, w: 39.4, h: 63, shape: "OVAL", hole: { w: 47.2, h: 23.6 }, layerId: MULTI },
+    { number: "25", x: -162.6, y: 48.5, w: 39.4, h: 63, shape: "OVAL", hole: { w: 47.2, h: 23.6 }, layerId: MULTI },
+    { number: "25", x: 176.8, y: -124.3, w: 39.4, h: 63, shape: "OVAL", hole: { w: 47.2, h: 23.6 }, layerId: MULTI },
+    { number: "25", x: -176.8, y: -124.3, w: 39.4, h: 63, shape: "OVAL", hole: { w: 47.2, h: 23.6 }, layerId: MULTI },
+  ],
+};
+
 const TABLE = new Map<string, FootprintGeom>(
   [
     // 0402：v2 切片实测尺寸
@@ -241,7 +280,7 @@ const TABLE = new Map<string, FootprintGeom>(
 );
 
 // 大封装单独注册，避免和参数化的小封装混在一张表里
-for (const fp of [lqfp48(), SOT223, CRYSTAL_3225, SW_4P, SOT23_3, SOT23_5, SOT23_6, USB_C_16P]) {
+for (const fp of [lqfp48(), SOT223, CRYSTAL_3225, SW_4P, SOT23_3, SOT23_5, SOT23_6, USB_C_16P, USB_C_24P]) {
   TABLE.set(fp.name, fp);
 }
 
@@ -259,6 +298,7 @@ const BY_KICAD_NAME: Record<string, string> = {  "Resistor_SMD:R_0402_1005Metric
   "Package_TO_SOT_SMD:SOT-23-5": "SOT-23-5",
   "Package_TO_SOT_SMD:SOT-23-6": "SOT-23-6",
   "Connector_USB:USB_C_Receptacle_USB2.0_16P": "USB-C-16P",
+  "Connector_USB:USB_C_Receptacle_USB3.1_24P": "USB-C-24P",
   "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical": "HDR-TH_1X2-P2.54",
   "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical": "HDR-TH_1X4-P2.54",
   "Package_QFP:LQFP-48_7x7mm_P0.5mm": "LQFP-48-7X7-P0.5",
