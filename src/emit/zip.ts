@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { inflateRawSync } from "node:zlib";
 
 /**
  * 最小 ZIP 写入器（store 模式，不压缩）。
@@ -98,4 +99,57 @@ export function writeZipEntries(zipPath: string, files: Array<{ name: string; da
 
   writeFileSync(zipPath, Buffer.concat(chunks));
   return entries.map((e) => e.name);
+}
+
+export interface ZipEntryData {
+  name: string;
+  data: Buffer;
+}
+
+/**
+ * 最小 ZIP 读取器：只解析中央目录，支持 store / deflate。
+ * 用来读立创导出的 .epro2（里面是 project2.json + <工程名>.epru）。
+ */
+export function readZipEntries(zipPath: string): ZipEntryData[] {
+  const buf = readFileSync(zipPath);
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd < 0) throw new Error(`${zipPath} 不是有效的 zip`);
+
+  const count = buf.readUInt16LE(eocd + 10);
+  let p = buf.readUInt32LE(eocd + 16);
+  const out: ZipEntryData[] = [];
+
+  for (let i = 0; i < count; i++) {
+    if (p + 46 > buf.length || buf.readUInt32LE(p) !== 0x02014b50) throw new Error("zip 中央目录损坏");
+    const method = buf.readUInt16LE(p + 10);
+    const compSize = buf.readUInt32LE(p + 20);
+    const nameLen = buf.readUInt16LE(p + 28);
+    const extraLen = buf.readUInt16LE(p + 30);
+    const commentLen = buf.readUInt16LE(p + 32);
+    const localOff = buf.readUInt32LE(p + 42);
+    const name = buf.subarray(p + 46, p + 46 + nameLen).toString("utf8");
+
+    if (localOff + 30 > buf.length || buf.readUInt32LE(localOff) !== 0x04034b50) {
+      throw new Error(`zip 条目 ${name} 的本地头损坏`);
+    }
+    const localNameLen = buf.readUInt16LE(localOff + 26);
+    const localExtraLen = buf.readUInt16LE(localOff + 28);
+    const start = localOff + 30 + localNameLen + localExtraLen;
+    const raw = buf.subarray(start, start + compSize);
+
+    let data: Buffer;
+    if (method === 0) data = Buffer.from(raw);
+    else if (method === 8) data = inflateRawSync(raw);
+    else throw new Error(`zip 条目 ${name} 使用了不支持的压缩方式 ${method}`);
+
+    out.push({ name, data });
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  return out;
 }

@@ -1,0 +1,15028 @@
+// 由 `npm run import:parts` 从真实立创工程生成，请勿手改。
+// 来源：ProPrj_EDA-Pager寻呼机_2026-12-13、ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13、ProPrj_SuperHUB-超级拓展坞_2026-12-13、ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13
+import type { PartDef } from "./parts.js";
+
+export const IMPORTED_PARTS: PartDef[] = [
+  {
+    "id": "IMP-0402CG220J500NT",
+    "mpn": "0402CG220J500NT",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "value": "22pF",
+    "lcsc": "C1555",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 2.2e-11
+    },
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0402CG6R8C500NT",
+    "mpn": "0402CG6R8C500NT",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "value": "6.8pF",
+    "lcsc": "C1576",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 6.8e-12
+    },
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0603B103K500NT",
+    "mpn": "0603B103K500NT",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+    "value": "10nF",
+    "lcsc": "C57112",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 1e-8
+    },
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CA45A-B-16V-47UF-M",
+    "mpn": "CA45A-B-16V-47UF-M",
+    "kind": "capacitor",
+    "footprint": "LCSC:SMD,3.5x2.8x1.9mm",
+    "lcsc": "C2976930",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CC0402JRNPO9BN561",
+    "mpn": "CC0402JRNPO9BN561",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "value": "560pF",
+    "lcsc": "C107008",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 5.6e-10
+    },
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CC0402KRX7R9BB102",
+    "mpn": "CC0402KRX7R9BB102",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "value": "1nF",
+    "lcsc": "C106205",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 1e-9
+    },
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CC0603KRX7R9BB104",
+    "mpn": "CC0603KRX7R9BB104",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+    "value": "100nF",
+    "lcsc": "C14663",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 1e-7
+    },
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-CGA0603X5R105K500JT",
+    "mpn": "CGA0603X5R105K500JT",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+    "value": "1uF",
+    "lcsc": "C6119852",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.000001
+    },
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CGA0603X5R106K100JT",
+    "mpn": "CGA0603X5R106K100JT",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+    "value": "10uF",
+    "lcsc": "C6119842",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.00001
+    },
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CGA0603X5R226M100JT",
+    "mpn": "CGA0603X5R226M100JT",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+    "value": "22uF",
+    "lcsc": "C6119863",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.000022
+    },
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-CGA0603X5R226M160JT",
+    "mpn": "CGA0603X5R226M160JT",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+    "value": "22uF",
+    "lcsc": "C6119868",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.000022
+    },
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CGA0603X5R475K250JT",
+    "mpn": "CGA0603X5R475K250JT",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+    "value": "4.7uF",
+    "lcsc": "C6119856",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.0000047
+    },
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CGA0603X7R104K500JT",
+    "mpn": "CGA0603X7R104K500JT",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+    "value": "100nF",
+    "lcsc": "C6119867",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 1e-7
+    },
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-CGA0805X5R226M350MT",
+    "mpn": "CGA0805X5R226M350MT",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0805_2012Metric",
+    "value": "22uF",
+    "lcsc": "C6119901",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.000022
+    },
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-CL05A105KA5NQNC",
+    "mpn": "CL05A105KA5NQNC",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "value": "1uF",
+    "lcsc": "C52923",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.000001
+    },
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CL05B104KB54PNC",
+    "mpn": "CL05B104KB54PNC",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "value": "100nF",
+    "lcsc": "C307331",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 1e-7
+    },
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CL05B104KO5NNNC",
+    "mpn": "CL05B104KO5NNNC",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "value": "100nF",
+    "lcsc": "C1525",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 1e-7
+    },
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-CL05B224KO5NNNC",
+    "mpn": "CL05B224KO5NNNC",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "value": "220nF",
+    "lcsc": "C16772",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 2.2e-7
+    },
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CL10A226MQ8NRNC",
+    "mpn": "CL10A226MQ8NRNC",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+    "value": "22uF",
+    "lcsc": "C59461",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.000022
+    },
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CL10A475KO8NNNC",
+    "mpn": "CL10A475KO8NNNC",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+    "value": "4.7uF",
+    "lcsc": "C19666",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.0000047
+    },
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CL10B102KB8NNNC",
+    "mpn": "CL10B102KB8NNNC",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+    "value": "1nF",
+    "lcsc": "C1588",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 1e-9
+    },
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-CL10B104KB8NNNC",
+    "mpn": "CL10B104KB8NNNC",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+    "value": "100nF",
+    "lcsc": "C1591",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 1e-7
+    },
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-CL21A106KAYNNNE",
+    "mpn": "CL21A106KAYNNNE",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0805_2012Metric",
+    "value": "10uF",
+    "lcsc": "C15850",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.00001
+    },
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-CL21A226MAQNNNE",
+    "mpn": "CL21A226MAQNNNE",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0805_2012Metric",
+    "value": "22uF",
+    "lcsc": "C45783",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.000022
+    },
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-CL21B102KBCNNNC",
+    "mpn": "CL21B102KBCNNNC",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0805_2012Metric",
+    "value": "1nF",
+    "lcsc": "C46653",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 1e-9
+    },
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-CL21B104KCFNNNE",
+    "mpn": "CL21B104KCFNNNE",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0805_2012Metric",
+    "value": "100nF",
+    "lcsc": "C28233",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 1e-7
+    },
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-FCC0402N101J500AT",
+    "mpn": "FCC0402N101J500AT",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "value": "100pF",
+    "lcsc": "C5137573",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 1e-10
+    },
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-FCC0805B104K500DT",
+    "mpn": "FCC0805B104K500DT",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0805_2012Metric",
+    "value": "100nF",
+    "lcsc": "C5137467",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 1e-7
+    },
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-GRM1555C1H120JA01D",
+    "mpn": "GRM1555C1H120JA01D",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "value": "12pF",
+    "lcsc": "C76948",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 1.2e-11
+    },
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-GRM155R61E225KE11D",
+    "mpn": "GRM155R61E225KE11D",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "value": "2.2uF",
+    "lcsc": "C385032",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.0000022
+    },
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-GRM155Z71A225KE01D",
+    "mpn": "GRM155Z71A225KE01D",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "value": "2.2uF",
+    "lcsc": "C2997286",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.0000022
+    },
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-GRM21BR61H106KE43L",
+    "mpn": "GRM21BR61H106KE43L",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0805_2012Metric",
+    "value": "10uF",
+    "lcsc": "C440198",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.00001
+    },
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-PA25V470M6x12",
+    "mpn": "PA25V470M6x12",
+    "kind": "capacitor",
+    "footprint": "LCSC:插件,D6.3xL12mm",
+    "value": "470uF",
+    "lcsc": "C46550440",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.00047
+    },
+    "desc": "聚合物｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-TLC-MSMD250-14",
+    "mpn": "TLC-MSMD250/14",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_1812_4532Metric",
+    "lcsc": "C381482",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-TLJB227M006R0500",
+    "mpn": "TLJB227M006R0500",
+    "kind": "capacitor",
+    "footprint": "LCSC:CASE-B-3528",
+    "value": "220uF",
+    "lcsc": "C30242",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.00022
+    },
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-2.54MM-4",
+    "mpn": "2.54MM*4串口调试焊盘",
+    "kind": "connector",
+    "footprint": "LCSC:-",
+    "lcsc": null,
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-AFC01-S40FCA-00",
+    "mpn": "AFC01-S40FCA-00",
+    "kind": "connector",
+    "footprint": "LCSC:SMD,P=0.5mm,卧贴",
+    "lcsc": "C262674",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "5",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "6",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "7",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "8",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "9",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "10",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "11",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "12",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "13",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "14",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "15",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "16",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "17",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "18",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "19",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "20",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "21",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "22",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "23",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "24",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "25",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "26",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "27",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "28",
+        "type": "unspecified"
+      },
+      {
+        "num": "30",
+        "name": "30",
+        "type": "unspecified"
+      },
+      {
+        "num": "29",
+        "name": "29",
+        "type": "unspecified"
+      },
+      {
+        "num": "31",
+        "name": "31",
+        "type": "unspecified"
+      },
+      {
+        "num": "32",
+        "name": "32",
+        "type": "unspecified"
+      },
+      {
+        "num": "33",
+        "name": "33",
+        "type": "unspecified"
+      },
+      {
+        "num": "34",
+        "name": "34",
+        "type": "unspecified"
+      },
+      {
+        "num": "35",
+        "name": "35",
+        "type": "unspecified"
+      },
+      {
+        "num": "36",
+        "name": "36",
+        "type": "unspecified"
+      },
+      {
+        "num": "37",
+        "name": "37",
+        "type": "unspecified"
+      },
+      {
+        "num": "38",
+        "name": "38",
+        "type": "unspecified"
+      },
+      {
+        "num": "39",
+        "name": "39",
+        "type": "unspecified"
+      },
+      {
+        "num": "40",
+        "name": "40",
+        "type": "unspecified"
+      },
+      {
+        "num": "41",
+        "name": "41",
+        "type": "unspecified"
+      },
+      {
+        "num": "42",
+        "name": "42",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-AFC11-S30ICA-00",
+    "mpn": "AFC11-S30ICA-00",
+    "kind": "connector",
+    "footprint": "LCSC:SMD,P=0.5mm",
+    "lcsc": "C262505",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "5",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "6",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "7",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "8",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "9",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "10",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "11",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "12",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "13",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "14",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "15",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "16",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "17",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "18",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "19",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "20",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "21",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "22",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "23",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "24",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "25",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "26",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "27",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "28",
+        "type": "unspecified"
+      },
+      {
+        "num": "29",
+        "name": "29",
+        "type": "unspecified"
+      },
+      {
+        "num": "30",
+        "name": "30",
+        "type": "unspecified"
+      },
+      {
+        "num": "31",
+        "name": "31",
+        "type": "unspecified"
+      },
+      {
+        "num": "32",
+        "name": "32",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-BM23PF0.8-44DS-0.35V",
+    "mpn": "BM23PF0.8-44DS-0.35V",
+    "kind": "connector",
+    "footprint": "",
+    "lcsc": null,
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "input"
+      },
+      {
+        "num": "5",
+        "name": "5",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "6",
+        "type": "input"
+      },
+      {
+        "num": "7",
+        "name": "7",
+        "type": "input"
+      },
+      {
+        "num": "8",
+        "name": "8",
+        "type": "input"
+      },
+      {
+        "num": "9",
+        "name": "9",
+        "type": "input"
+      },
+      {
+        "num": "10",
+        "name": "10",
+        "type": "input"
+      },
+      {
+        "num": "11",
+        "name": "11",
+        "type": "input"
+      },
+      {
+        "num": "12",
+        "name": "12",
+        "type": "input"
+      },
+      {
+        "num": "13",
+        "name": "13",
+        "type": "input"
+      },
+      {
+        "num": "14",
+        "name": "14",
+        "type": "input"
+      },
+      {
+        "num": "15",
+        "name": "15",
+        "type": "input"
+      },
+      {
+        "num": "16",
+        "name": "16",
+        "type": "input"
+      },
+      {
+        "num": "17",
+        "name": "17",
+        "type": "input"
+      },
+      {
+        "num": "18",
+        "name": "18",
+        "type": "input"
+      },
+      {
+        "num": "19",
+        "name": "19",
+        "type": "input"
+      },
+      {
+        "num": "20",
+        "name": "20",
+        "type": "input"
+      },
+      {
+        "num": "21",
+        "name": "21",
+        "type": "input"
+      },
+      {
+        "num": "22",
+        "name": "22",
+        "type": "input"
+      },
+      {
+        "num": "44",
+        "name": "44",
+        "type": "input"
+      },
+      {
+        "num": "43",
+        "name": "43",
+        "type": "input"
+      },
+      {
+        "num": "42",
+        "name": "42",
+        "type": "input"
+      },
+      {
+        "num": "41",
+        "name": "41",
+        "type": "input"
+      },
+      {
+        "num": "40",
+        "name": "40",
+        "type": "input"
+      },
+      {
+        "num": "39",
+        "name": "39",
+        "type": "input"
+      },
+      {
+        "num": "38",
+        "name": "38",
+        "type": "input"
+      },
+      {
+        "num": "37",
+        "name": "37",
+        "type": "input"
+      },
+      {
+        "num": "36",
+        "name": "36",
+        "type": "input"
+      },
+      {
+        "num": "35",
+        "name": "35",
+        "type": "input"
+      },
+      {
+        "num": "34",
+        "name": "34",
+        "type": "input"
+      },
+      {
+        "num": "33",
+        "name": "33",
+        "type": "input"
+      },
+      {
+        "num": "32",
+        "name": "32",
+        "type": "input"
+      },
+      {
+        "num": "31",
+        "name": "31",
+        "type": "input"
+      },
+      {
+        "num": "30",
+        "name": "30",
+        "type": "input"
+      },
+      {
+        "num": "29",
+        "name": "29",
+        "type": "input"
+      },
+      {
+        "num": "28",
+        "name": "28",
+        "type": "input"
+      },
+      {
+        "num": "27",
+        "name": "27",
+        "type": "input"
+      },
+      {
+        "num": "26",
+        "name": "26",
+        "type": "input"
+      },
+      {
+        "num": "25",
+        "name": "25",
+        "type": "input"
+      },
+      {
+        "num": "24",
+        "name": "24",
+        "type": "input"
+      },
+      {
+        "num": "23",
+        "name": "23",
+        "type": "input"
+      },
+      {
+        "num": "45",
+        "name": "45",
+        "type": "input"
+      },
+      {
+        "num": "46",
+        "name": "46",
+        "type": "input"
+      },
+      {
+        "num": "47",
+        "name": "47",
+        "type": "input"
+      },
+      {
+        "num": "48",
+        "name": "48",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-DP_Mini",
+    "mpn": "DP_Mini",
+    "kind": "connector",
+    "footprint": "",
+    "lcsc": null,
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "HPD",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "LANE0_P",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "CONFIG1",
+        "type": "input"
+      },
+      {
+        "num": "5",
+        "name": "LANE0_N",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "CONFIG2",
+        "type": "input"
+      },
+      {
+        "num": "7",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "8",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "9",
+        "name": "LANE1_P",
+        "type": "input"
+      },
+      {
+        "num": "10",
+        "name": "LANE3_P",
+        "type": "input"
+      },
+      {
+        "num": "11",
+        "name": "LANE1_N",
+        "type": "input"
+      },
+      {
+        "num": "12",
+        "name": "LANE3_N",
+        "type": "input"
+      },
+      {
+        "num": "13",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "15",
+        "name": "LANE2_P",
+        "type": "input"
+      },
+      {
+        "num": "16",
+        "name": "AUX_P",
+        "type": "input"
+      },
+      {
+        "num": "17",
+        "name": "LANE2_N",
+        "type": "input"
+      },
+      {
+        "num": "18",
+        "name": "AUX_N",
+        "type": "input"
+      },
+      {
+        "num": "20",
+        "name": "PWR",
+        "type": "input"
+      },
+      {
+        "num": "0",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "14",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "19",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-FH2.0-01-02PZD",
+    "mpn": "FH2.0-01-02PZD",
+    "kind": "connector",
+    "footprint": "LCSC:HDR-TH_2P-P2.00-V-F",
+    "lcsc": "C49286737",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-FPC-05F-30PH20",
+    "mpn": "FPC-05F-30PH20",
+    "kind": "connector",
+    "footprint": "LCSC:SMD,P=0.5mm,卧贴",
+    "lcsc": "C2856808",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "5",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "6",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "7",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "8",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "9",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "10",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "11",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "12",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "13",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "14",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "15",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "16",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "17",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "18",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "19",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "20",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "21",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "22",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "23",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "24",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "25",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "26",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "27",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "28",
+        "type": "unspecified"
+      },
+      {
+        "num": "29",
+        "name": "29",
+        "type": "unspecified"
+      },
+      {
+        "num": "30",
+        "name": "30",
+        "type": "unspecified"
+      },
+      {
+        "num": "31",
+        "name": "31",
+        "type": "unspecified"
+      },
+      {
+        "num": "32",
+        "name": "32",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-HC-PZ254-13.8L-2x3PWA",
+    "mpn": "HC-PZ254-13.8L-2x3PWA",
+    "kind": "connector",
+    "footprint": "LCSC:弯插,P=2.54mm",
+    "lcsc": "C27985205",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "6",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "5",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-HC-TYPE-C-24P-LT038C",
+    "mpn": "HC-TYPE-C-24P-LT038C",
+    "kind": "connector",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C48887172",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "A1",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "A2",
+        "name": "SSTXP1",
+        "type": "unspecified"
+      },
+      {
+        "num": "A3",
+        "name": "SSTXN1",
+        "type": "unspecified"
+      },
+      {
+        "num": "A4",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "A5",
+        "name": "CC1",
+        "type": "unspecified"
+      },
+      {
+        "num": "A6",
+        "name": "DP1",
+        "type": "unspecified"
+      },
+      {
+        "num": "A7",
+        "name": "DN1",
+        "type": "unspecified"
+      },
+      {
+        "num": "A8",
+        "name": "SBU1",
+        "type": "unspecified"
+      },
+      {
+        "num": "A9",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "A10",
+        "name": "SSRXN2",
+        "type": "unspecified"
+      },
+      {
+        "num": "A11",
+        "name": "SSRXP2",
+        "type": "unspecified"
+      },
+      {
+        "num": "A12",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "B1",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "B2",
+        "name": "SSTXP2",
+        "type": "unspecified"
+      },
+      {
+        "num": "B3",
+        "name": "SSTXN2",
+        "type": "unspecified"
+      },
+      {
+        "num": "B4",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "B5",
+        "name": "CC2",
+        "type": "unspecified"
+      },
+      {
+        "num": "B6",
+        "name": "DP2",
+        "type": "unspecified"
+      },
+      {
+        "num": "B7",
+        "name": "DN2",
+        "type": "unspecified"
+      },
+      {
+        "num": "B8",
+        "name": "SBU2",
+        "type": "unspecified"
+      },
+      {
+        "num": "B9",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "B10",
+        "name": "SSRXN1",
+        "type": "unspecified"
+      },
+      {
+        "num": "B11",
+        "name": "SSRXP1",
+        "type": "unspecified"
+      },
+      {
+        "num": "B12",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "28",
+        "name": "EH",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "EH",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "EH",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "EH",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-HC-USB3.0-C225-P",
+    "mpn": "HC-USB3.0-C225-P",
+    "kind": "connector",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C7501855",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "D-",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "D+",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "STDA_SSRX-",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "STDA_SSRX+",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "GND_DRAIN",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "STDA_SSTX-",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "STDA_SSTX+",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "11",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "12",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "13",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "14",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "15",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-HC-USB3.0-C34-P",
+    "mpn": "HC-USB3.0-C34-P",
+    "kind": "connector",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C7501852",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "D-",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "D+",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "STDA_SSRX-",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "STDA_SSRX+",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "GND_DRAIN",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "STDA_SSTX-",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "STDA_SSTX+",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "11",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "12",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "13",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-HDMI-19PIN-043",
+    "mpn": "HDMI 19PIN 043",
+    "kind": "connector",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C2858275",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "20",
+        "name": "EH",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "HotPlugDetect",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "+5VPower",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "DDC/CECGround",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "SDA",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "SCL",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "Reserved(N.C.)",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "CEC",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "TMDSClock-",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "TMDSClockShield",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "TMDSClock+",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "TMDSData0-",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "TMDSData0Shield",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "TMDSData0+",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "TMDSData1-",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "TMDSData1Shield",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "TMDSData1+",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "TMDSData2-",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "TMDSData2Shield",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "TMDSData2+",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-HDR-M_2.54_1x3P",
+    "mpn": "HDR-M_2.54_1x3P",
+    "kind": "connector",
+    "footprint": "LCSC:插件",
+    "lcsc": "C2937625",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-HDR-M_2.54_1x4P",
+    "mpn": "HDR-M_2.54_1x4P",
+    "kind": "connector",
+    "footprint": "LCSC:插件",
+    "lcsc": "C492403",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-HR911130A",
+    "mpn": "HR911130A",
+    "kind": "connector",
+    "footprint": "LCSC:插件",
+    "lcsc": "C54408",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "P2",
+        "name": "MDI0+",
+        "type": "unspecified"
+      },
+      {
+        "num": "P3",
+        "name": "MDI0-",
+        "type": "unspecified"
+      },
+      {
+        "num": "P7",
+        "name": "MDI1-",
+        "type": "unspecified"
+      },
+      {
+        "num": "P6",
+        "name": "MDI2-",
+        "type": "unspecified"
+      },
+      {
+        "num": "P9",
+        "name": "MDI3-",
+        "type": "unspecified"
+      },
+      {
+        "num": "P4",
+        "name": "MDI1+",
+        "type": "unspecified"
+      },
+      {
+        "num": "P5",
+        "name": "MDI2+",
+        "type": "unspecified"
+      },
+      {
+        "num": "P8",
+        "name": "MDI3+",
+        "type": "unspecified"
+      },
+      {
+        "num": "SHIELD0",
+        "name": "SHIELD0",
+        "type": "unspecified"
+      },
+      {
+        "num": "SHIELD1",
+        "name": "SHIELD1",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "14",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "13",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "11",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "12",
+        "type": "unspecified"
+      },
+      {
+        "num": "P1",
+        "name": "P1",
+        "type": "unspecified"
+      },
+      {
+        "num": "P10",
+        "name": "P10",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-MTP220-1102R2",
+    "mpn": "MTP220-1102R2",
+    "kind": "connector",
+    "footprint": "LCSC:HDR-TH_2P-P2.00-H-M-W4.0_N",
+    "lcsc": "C53959004",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-PH2.54-WT2P",
+    "mpn": "PH2.54-WT2P",
+    "kind": "connector",
+    "footprint": "",
+    "lcsc": null,
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-PJ-342",
+    "mpn": "PJ-342",
+    "kind": "connector",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C668606",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "6",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "5",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "7",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-PZ254V-11-02P",
+    "mpn": "PZ254V-11-02P",
+    "kind": "connector",
+    "footprint": "LCSC:插件,P=2.54mm",
+    "lcsc": "C492401",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-SMN-303",
+    "mpn": "SMN-303",
+    "kind": "connector",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C266888",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "C1",
+        "name": "VCC",
+        "type": "power_in"
+      },
+      {
+        "num": "C2",
+        "name": "RST",
+        "type": "unspecified"
+      },
+      {
+        "num": "C3",
+        "name": "CLK",
+        "type": "unspecified"
+      },
+      {
+        "num": "C7",
+        "name": "I/O",
+        "type": "unspecified"
+      },
+      {
+        "num": "C6",
+        "name": "VPP",
+        "type": "unspecified"
+      },
+      {
+        "num": "C5",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "CD",
+        "name": "CD",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "EP",
+        "type": "power_in"
+      },
+      {
+        "num": "9",
+        "name": "EP",
+        "type": "power_in"
+      },
+      {
+        "num": "10",
+        "name": "EP",
+        "type": "power_in"
+      },
+      {
+        "num": "11",
+        "name": "EP",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-TF-01A",
+    "mpn": "TF-01A",
+    "kind": "connector",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C91145",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "DAT2(RSV)",
+        "type": "bidirectional"
+      },
+      {
+        "num": "2",
+        "name": "CDDAT3(CS)",
+        "type": "bidirectional"
+      },
+      {
+        "num": "3",
+        "name": "CMD(DI)",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "CLK(SCLK)",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "7",
+        "name": "DAT0(D0)",
+        "type": "bidirectional"
+      },
+      {
+        "num": "8",
+        "name": "DAT1(RSV)",
+        "type": "bidirectional"
+      },
+      {
+        "num": "13",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "10",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "11",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "12",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "9",
+        "name": "CD",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-TF-03A",
+    "mpn": "TF-03A",
+    "kind": "connector",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C693842",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "13",
+        "name": "13",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "12",
+        "type": "unspecified"
+      },
+      {
+        "num": "WP",
+        "name": "WP",
+        "type": "unspecified"
+      },
+      {
+        "num": "CD",
+        "name": "CD",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "DAT2",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "DAT1",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "DAT0",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "CLK",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "CMD",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "CD/DAT3",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-TYPE-C-16PIN-2MD-073",
+    "mpn": "TYPE-C 16PIN 2MD(073)",
+    "kind": "connector",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C2765186",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "SBU2",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "CC1",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "DN2",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "DP1",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "DN1",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "DP2",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "SBU1",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "CC2",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "12",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "13",
+        "name": "SHELL",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "SHELL",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-TYPE-C-6P-073",
+    "mpn": "TYPE-C 6P(073)",
+    "kind": "connector",
+    "footprint": "LCSC:TYPE-C-SMD_TYPE-C-6P-073",
+    "lcsc": "C668623",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "7",
+        "name": "EH",
+        "type": "unspecified"
+      },
+      {
+        "num": "A12",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "A9",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "A5",
+        "name": "CC1",
+        "type": "unspecified"
+      },
+      {
+        "num": "B5",
+        "name": "CC2",
+        "type": "unspecified"
+      },
+      {
+        "num": "B9",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "B12",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-TYPE-C24PQCHT",
+    "mpn": "TYPE-C24PQCHT",
+    "kind": "connector",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C456013",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "A1",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "A2",
+        "name": "SSTXP1",
+        "type": "input"
+      },
+      {
+        "num": "A11",
+        "name": "SSRXP2",
+        "type": "input"
+      },
+      {
+        "num": "A12",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "B11",
+        "name": "SSRXP1",
+        "type": "input"
+      },
+      {
+        "num": "B12",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "B10",
+        "name": "SSRXN1",
+        "type": "input"
+      },
+      {
+        "num": "B9",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "B8",
+        "name": "SBU2",
+        "type": "input"
+      },
+      {
+        "num": "B7",
+        "name": "DN2",
+        "type": "input"
+      },
+      {
+        "num": "B6",
+        "name": "DP2",
+        "type": "input"
+      },
+      {
+        "num": "B5",
+        "name": "CC2",
+        "type": "input"
+      },
+      {
+        "num": "A3",
+        "name": "SSTXN1",
+        "type": "input"
+      },
+      {
+        "num": "B4",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "B3",
+        "name": "SSTXN2",
+        "type": "input"
+      },
+      {
+        "num": "B2",
+        "name": "SSTXP2",
+        "type": "input"
+      },
+      {
+        "num": "B1",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "25",
+        "name": "SHELL",
+        "type": "input"
+      },
+      {
+        "num": "A4",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "A5",
+        "name": "CC1",
+        "type": "input"
+      },
+      {
+        "num": "A6",
+        "name": "DP1",
+        "type": "input"
+      },
+      {
+        "num": "A7",
+        "name": "DN1",
+        "type": "input"
+      },
+      {
+        "num": "A8",
+        "name": "SBU1",
+        "type": "input"
+      },
+      {
+        "num": "A9",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "A10",
+        "name": "SSRXN2",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-TYPEC-304A-ACP16O",
+    "mpn": "TYPEC-304A-ACP16O",
+    "kind": "connector",
+    "footprint": "LCSC:SMD,8.94x7.35x3.26mm",
+    "lcsc": "C2909610",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "A1B12",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "B4A9",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "B8",
+        "name": "SBU2",
+        "type": "input"
+      },
+      {
+        "num": "B7",
+        "name": "DN2",
+        "type": "input"
+      },
+      {
+        "num": "B6",
+        "name": "DP2",
+        "type": "input"
+      },
+      {
+        "num": "B5",
+        "name": "CC2",
+        "type": "input"
+      },
+      {
+        "num": "B1A12",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "12",
+        "name": "SHELL",
+        "type": "input"
+      },
+      {
+        "num": "A4B9",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "A5",
+        "name": "CC1",
+        "type": "input"
+      },
+      {
+        "num": "A6",
+        "name": "DP1",
+        "type": "input"
+      },
+      {
+        "num": "A7",
+        "name": "DN1",
+        "type": "input"
+      },
+      {
+        "num": "A8",
+        "name": "SBU1",
+        "type": "input"
+      },
+      {
+        "num": "14",
+        "name": "SHELL",
+        "type": "input"
+      },
+      {
+        "num": "13",
+        "name": "SHELL",
+        "type": "input"
+      },
+      {
+        "num": "15",
+        "name": "SHELL",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-U-A-39DS-Y-1",
+    "mpn": "U-A-39DS-Y-1",
+    "kind": "connector",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C840354",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "D-",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "D+",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "SSRX-",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "SSRX+",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "8",
+        "name": "SSTX-",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "SSTX+",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "SHIELD",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "SHIELD",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-U234-091N-4BLT03-F5",
+    "mpn": "U234-091N-4BLT03-F5",
+    "kind": "connector",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C2880629",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "D-",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "D+",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "StdA_SSRX-",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "StdA_SSRX+",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "GND_DRAIN",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "StdA_SSTX-",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "StdA_SSTX+",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "SHELL",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "SHELL",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "SHELL",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "SHELL",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-UT11113-11604-7H",
+    "mpn": "UT11113-11604-7H",
+    "kind": "connector",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C426217",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "30",
+        "name": "EH",
+        "type": "unspecified"
+      },
+      {
+        "num": "29",
+        "name": "EH",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "EH",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "EH",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "EH",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "EH",
+        "type": "unspecified"
+      },
+      {
+        "num": "B1",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "B2",
+        "name": "SSTXp2",
+        "type": "unspecified"
+      },
+      {
+        "num": "B3",
+        "name": "SSTXn2",
+        "type": "unspecified"
+      },
+      {
+        "num": "B4",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "B5",
+        "name": "CC2",
+        "type": "unspecified"
+      },
+      {
+        "num": "B6",
+        "name": "DP2",
+        "type": "unspecified"
+      },
+      {
+        "num": "B7",
+        "name": "DN2",
+        "type": "unspecified"
+      },
+      {
+        "num": "B8",
+        "name": "SUB2",
+        "type": "unspecified"
+      },
+      {
+        "num": "B9",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "B10",
+        "name": "SSRXn1",
+        "type": "unspecified"
+      },
+      {
+        "num": "B11",
+        "name": "SSRXp1",
+        "type": "unspecified"
+      },
+      {
+        "num": "B12",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "A1",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "A2",
+        "name": "SSTXP1",
+        "type": "unspecified"
+      },
+      {
+        "num": "A3",
+        "name": "SSTXn1",
+        "type": "unspecified"
+      },
+      {
+        "num": "A4",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "A5",
+        "name": "CC1",
+        "type": "unspecified"
+      },
+      {
+        "num": "A6",
+        "name": "DP1",
+        "type": "unspecified"
+      },
+      {
+        "num": "A7",
+        "name": "DN1",
+        "type": "unspecified"
+      },
+      {
+        "num": "A8",
+        "name": "SUB1",
+        "type": "unspecified"
+      },
+      {
+        "num": "A9",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "A10",
+        "name": "SSRXn2",
+        "type": "unspecified"
+      },
+      {
+        "num": "A11",
+        "name": "SSRXp2",
+        "type": "unspecified"
+      },
+      {
+        "num": "A12",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-WAFER-MX1.25-4PCB",
+    "mpn": "WAFER-MX1.25-4PCB",
+    "kind": "connector",
+    "footprint": "LCSC:SMD,P=1.25mm,卧贴",
+    "lcsc": "C3029388",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "6",
+        "name": "6",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "5",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-X1321FVS-2x04-C43D48",
+    "mpn": "X1321FVS-2x04-C43D48",
+    "kind": "connector",
+    "footprint": "LCSC:HDR-SMD_8P-P1.27-V-F-R2-C4-LS4.8",
+    "lcsc": "C2684732",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "8",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "6",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "5",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "7",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-X1321WVS-2x04J-C40D53",
+    "mpn": "X1321WVS-2x04J-C40D53",
+    "kind": "connector",
+    "footprint": "LCSC:HDR-SMD_8P-P1.27-V-M-C2-C4-LS5.3",
+    "lcsc": "C2881909",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "8",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "6",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "5",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "7",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-ZX-PZ1.27-1-2PZZ",
+    "mpn": "ZX-PZ1.27-1-2PZZ",
+    "kind": "connector",
+    "footprint": "LCSC:插件,P=1.27mm",
+    "lcsc": "C41370734",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-NX3225GA-27MHZ-EXS00A-CG06607",
+    "mpn": "NX3225GA-27MHZ-EXS00A-CG06607",
+    "kind": "crystal",
+    "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+    "value": "-",
+    "lcsc": "C156249",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "4",
+        "name": "4",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "input"
+      },
+      {
+        "num": "1",
+        "name": "OSC1",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "OSC2",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-TXM25M0004252KBCEO00T",
+    "mpn": "TXM25M0004252KBCEO00T",
+    "kind": "crystal",
+    "footprint": "Crystal:Crystal_SMD_2520-4Pin_2.5x2.0mm",
+    "value": "25MHz",
+    "lcsc": "C284165",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "4",
+        "name": "4",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "input"
+      },
+      {
+        "num": "1",
+        "name": "OSC1",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "OSC2",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-X322524MOB4SI",
+    "mpn": "X322524MOB4SI",
+    "kind": "crystal",
+    "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+    "value": "24MHz",
+    "lcsc": "C70590",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "4",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "1",
+        "name": "OSC1",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "OSC2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "贴片晶振｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-X322525MOB4SI",
+    "mpn": "X322525MOB4SI",
+    "kind": "crystal",
+    "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+    "value": "25MHz",
+    "lcsc": "C9006",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "4",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "1",
+        "name": "OSC1",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "OSC2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "贴片晶振｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-X322527MSB4SI",
+    "mpn": "X322527MSB4SI",
+    "kind": "crystal",
+    "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+    "value": "27MHz",
+    "lcsc": "C9008",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "4",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "1",
+        "name": "OSC1",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "OSC2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-X32258MSB4SI",
+    "mpn": "X32258MSB4SI",
+    "kind": "crystal",
+    "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+    "value": "8MHz",
+    "lcsc": "C2682774",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "desc": "贴片晶振｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-1N4148WS",
+    "mpn": "1N4148WS",
+    "kind": "diode",
+    "footprint": "LCSC:SOD-323_L1.8-W1.3-LS2.5-RD",
+    "lcsc": "C2128",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "A",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "K",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-1N5819HW-7-F",
+    "mpn": "1N5819HW-7-F",
+    "kind": "diode",
+    "footprint": "Diode_SMD:D_SOD-123",
+    "lcsc": "C82544",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "A",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "K",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-BAT54C-215",
+    "mpn": "BAT54C,215",
+    "kind": "diode",
+    "footprint": "LCSC:SOT-23-3_L2.9-W1.6-P1.90-LS2.8-BR",
+    "lcsc": "C37704",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "A",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "A",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "K",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-LED0603",
+    "mpn": "LED0603",
+    "kind": "diode",
+    "footprint": "",
+    "lcsc": null,
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-S34",
+    "mpn": "S34",
+    "kind": "diode",
+    "footprint": "Diode_SMD:D_SOD-123",
+    "lcsc": "C698816",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "K",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "A",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-SD05C",
+    "mpn": "SD05C",
+    "kind": "diode",
+    "footprint": "LCSC:SOD-323",
+    "lcsc": "C502533",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "ESD｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-SD103AWS",
+    "mpn": "SD103AWS",
+    "kind": "diode",
+    "footprint": "LCSC:SOD-323_L1.7-W1.3-LS2.6-RD-1",
+    "lcsc": "C7420360",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "A",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "K",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-SEUCS10F3V4B",
+    "mpn": "SEUCS10F3V4B",
+    "kind": "diode",
+    "footprint": "LCSC:DFN2510-10L",
+    "lcsc": "C42400196",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "10",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "8",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "5",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "TVS｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-SMF22CA",
+    "mpn": "SMF22CA",
+    "kind": "diode",
+    "footprint": "Diode_SMD:D_SOD-123F",
+    "lcsc": "C726957",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "TVS｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-SS34",
+    "mpn": "SS34",
+    "kind": "diode",
+    "footprint": "Diode_SMD:D_SMA",
+    "lcsc": "C727060",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "A",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "C",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-SS36",
+    "mpn": "SS36",
+    "kind": "diode",
+    "footprint": "Diode_SMD:D_SMA",
+    "lcsc": "C7420367",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "A",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "K",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-TPD1E05U06DPYR",
+    "mpn": "TPD1E05U06DPYR",
+    "kind": "diode",
+    "footprint": "LCSC:X2-SON-2(0.6x1)",
+    "lcsc": "C436349",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "I/O",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "desc": "TVS｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-TPD4E02B04DQAR",
+    "mpn": "TPD4E02B04DQAR",
+    "kind": "diode",
+    "footprint": "LCSC:USON-10(1x2.5)",
+    "lcsc": "C106794",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "IO1",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "IO2",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "IO3",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "IO4",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "desc": "TVS｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-TPD4E05U06DQAR",
+    "mpn": "TPD4E05U06DQAR",
+    "kind": "diode",
+    "footprint": "LCSC:USON-10(1x2.5)",
+    "lcsc": "C138714",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "D1+",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "D1-",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "4",
+        "name": "D2+",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "D2-",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "9",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "NC",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "TVS｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-19-217-GHC-YR1S2-6T",
+    "mpn": "19-217/GHC-YR1S2/6T",
+    "kind": "ic",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "lcsc": "C2986059",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "K",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "A",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-2N7002",
+    "mpn": "2N7002",
+    "kind": "ic",
+    "footprint": "Package_TO_SOT_SMD:SOT-23",
+    "lcsc": "C8545",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "3",
+        "name": "D",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "G",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "S",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "N沟道｜导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-2N7002T",
+    "mpn": "2N7002T",
+    "kind": "ic",
+    "footprint": "LCSC:SOT-523F",
+    "lcsc": "C184364",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "3",
+        "name": "D",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "G",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "S",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "N沟道｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-2N7002T-TP",
+    "mpn": "2N7002T-TP",
+    "kind": "ic",
+    "footprint": "Package_TO_SOT_SMD:SOT-523",
+    "lcsc": "C725559",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "S",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "G",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "D",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "1个N沟道｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-2SK3541MGT2L",
+    "mpn": "2SK3541MGT2L",
+    "kind": "ic",
+    "footprint": "LCSC:-",
+    "lcsc": "C5160967",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "S",
+        "type": "input"
+      },
+      {
+        "num": "1",
+        "name": "G",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "D",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-AIR001",
+    "mpn": "AIR001",
+    "kind": "ic",
+    "footprint": "LCSC:TSSOP-20",
+    "lcsc": "C7461672",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "PA13/SWD",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "PA14/SWC",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "PB3",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "PB6/PF4/BOOT0",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "PA6",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "PA5",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "PF0/OSCIN",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "PF1/OSCOUT",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "PF2/NRST",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "PA0",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "PA1",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "PA2",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "PA3",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "PA4",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "PA7",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "PB0",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "PB2",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "PB1",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "VCC",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-ALC5686",
+    "mpn": "ALC5686",
+    "kind": "ic",
+    "footprint": "LCSC:QFN48",
+    "lcsc": "C9900100138",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "JD_2",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "SLEEVE_SENSE",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "RING2_SENSE",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "IN1P_SLEEVE",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "IN1P_RING2",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "RING2_GND",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "SLEEVE_GND",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "DACGND",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "MIC_CAP",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "DACREF",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "AGND2",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "VREF",
+        "type": "power_in"
+      },
+      {
+        "num": "13",
+        "name": "LDO_ADDA_O",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "HPO_L",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "HPO_R",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "CPVREF",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "HPVDD",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "CPVPP",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "CPVEE",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "CPVDD",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "CPP1",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "CPN1",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "CPN2",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "CPP2",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "I2S_DACDAT/UART_RTS/GPIO10",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "I2S_ADCDAT/UART_CTS/GPIO11",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "FLASH_CS",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "I2S_LRCK/PWM1_OUT/UART_RX/GPIO8",
+        "type": "unspecified"
+      },
+      {
+        "num": "29",
+        "name": "I2S_BCLK/PWM2_OUT/UART_TX/GPIO9",
+        "type": "unspecified"
+      },
+      {
+        "num": "30",
+        "name": "SCL",
+        "type": "unspecified"
+      },
+      {
+        "num": "31",
+        "name": "SDA",
+        "type": "unspecified"
+      },
+      {
+        "num": "32",
+        "name": "VDD_IO",
+        "type": "unspecified"
+      },
+      {
+        "num": "33",
+        "name": "XTLO",
+        "type": "unspecified"
+      },
+      {
+        "num": "34",
+        "name": "XTLI",
+        "type": "unspecified"
+      },
+      {
+        "num": "35",
+        "name": "DV33",
+        "type": "unspecified"
+      },
+      {
+        "num": "36",
+        "name": "DP",
+        "type": "unspecified"
+      },
+      {
+        "num": "37",
+        "name": "DM",
+        "type": "unspecified"
+      },
+      {
+        "num": "38",
+        "name": "RREF",
+        "type": "unspecified"
+      },
+      {
+        "num": "39",
+        "name": "DCVDD",
+        "type": "unspecified"
+      },
+      {
+        "num": "40",
+        "name": "VOUT_SWR",
+        "type": "power_out"
+      },
+      {
+        "num": "41",
+        "name": "AGND",
+        "type": "power_in"
+      },
+      {
+        "num": "42",
+        "name": "PGND",
+        "type": "power_in"
+      },
+      {
+        "num": "43",
+        "name": "SW",
+        "type": "unspecified"
+      },
+      {
+        "num": "44",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "45",
+        "name": "MICBIAS2",
+        "type": "unspecified"
+      },
+      {
+        "num": "46",
+        "name": "MICVDD",
+        "type": "unspecified"
+      },
+      {
+        "num": "47",
+        "name": "MICBIAS1",
+        "type": "unspecified"
+      },
+      {
+        "num": "48",
+        "name": "JD_1",
+        "type": "unspecified"
+      },
+      {
+        "num": "49",
+        "name": "EP",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-AMS1117-3.3",
+    "mpn": "AMS1117-3.3",
+    "kind": "ic",
+    "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+    "lcsc": "C6186",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "VOUT",
+        "type": "power_out"
+      },
+      {
+        "num": "3",
+        "name": "VIN",
+        "type": "power_in"
+      },
+      {
+        "num": "4",
+        "name": "VOUT",
+        "type": "power_out"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-AO3400A",
+    "mpn": "AO3400A",
+    "kind": "ic",
+    "footprint": "Package_TO_SOT_SMD:SOT-23",
+    "lcsc": "C347475",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "S",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "G",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "D",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "1个N沟道｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-AO3401A",
+    "mpn": "AO3401A",
+    "kind": "ic",
+    "footprint": "Package_TO_SOT_SMD:SOT-23",
+    "lcsc": "C15127",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "3",
+        "name": "D",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "G",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "S",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "1个P沟道｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-AO3402",
+    "mpn": "AO3402",
+    "kind": "ic",
+    "footprint": "Package_TO_SOT_SMD:SOT-23",
+    "lcsc": "C14385",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "3",
+        "name": "D",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "G",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "S",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "-｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-AO3402-235",
+    "mpn": "AO3402",
+    "kind": "ic",
+    "footprint": "Package_TO_SOT_SMD:SOT-23",
+    "lcsc": "C2938369",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "S",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "G",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "D",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "N沟道｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-AON7409",
+    "mpn": "AON7409",
+    "kind": "ic",
+    "footprint": "LCSC:DFN-8-EP(3x3)",
+    "lcsc": "C189753",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "9",
+        "name": "D",
+        "type": "input"
+      },
+      {
+        "num": "8",
+        "name": "D",
+        "type": "input"
+      },
+      {
+        "num": "7",
+        "name": "D",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "D",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "S",
+        "type": "input"
+      },
+      {
+        "num": "1",
+        "name": "S",
+        "type": "input"
+      },
+      {
+        "num": "5",
+        "name": "D",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "G",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "S",
+        "type": "input"
+      }
+    ],
+    "desc": "P沟道｜导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-AONR21357",
+    "mpn": "AONR21357",
+    "kind": "ic",
+    "footprint": "LCSC:DFN-8(3x3)",
+    "lcsc": "C431196",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "9",
+        "name": "D",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "D",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "D",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "D",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "D",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "G",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "S",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "S",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "S",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-AXE512127D",
+    "mpn": "AXE512127D",
+    "kind": "ic",
+    "footprint": "LCSC:SMD,P=0.4mm",
+    "lcsc": "C2982232",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "5",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "6",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "7",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "8",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "9",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "10",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "11",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "12",
+        "type": "unspecified"
+      },
+      {
+        "num": "Y1",
+        "name": "Y1",
+        "type": "unspecified"
+      },
+      {
+        "num": "Z1",
+        "name": "Z1",
+        "type": "unspecified"
+      },
+      {
+        "num": "Y2",
+        "name": "Y2",
+        "type": "unspecified"
+      },
+      {
+        "num": "Z2",
+        "name": "Z2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-BH-123A-A1CJ002",
+    "mpn": "BH-123A-A1CJ002",
+    "kind": "ic",
+    "footprint": "LCSC:-",
+    "lcsc": "C5290177",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "input"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-BH-AA-A1AJ020",
+    "mpn": "BH-AA-A1AJ020",
+    "kind": "ic",
+    "footprint": "LCSC:-",
+    "lcsc": "C5290181",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "input"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-BWIPX-1-001E",
+    "mpn": "BWIPX-1-001E",
+    "kind": "ic",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C496552",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "SIG",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-CH32V003F4U6",
+    "mpn": "CH32V003F4U6",
+    "kind": "ic",
+    "footprint": "LCSC:QFN-20(3X3)",
+    "lcsc": "C5299908",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "PD7/NRST/T2CH4",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "PA1/OSCI",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "PA2/OSCO",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "PD0/T1CH1N/OPN1",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "7",
+        "name": "PC0/T2CH3/UTX_",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "PC1/SDA/NSS/T2CH4_",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "PC2/SCL/URTS/T1BKIN",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "PC3/T1CH3/T1CH1N_",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "PC4/A2/T1CH4/MCO",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "PC5/SCK/T1ETR/T2CH1ETR_",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "PC6/MOSI/T1CH1CH3N_",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "PC7/MISO/T1CH2_",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "PD1/SWIO/AETR2",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "PD2/A3/T1CH1/T2CH3_",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "PD3/A4/T2CH2/AETR",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "PD4/A7/UCK/T2CH1ETR",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "PD5/A5/UTX",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "PD6/A6/URX",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "VSS",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CH341F",
+    "mpn": "CH341F",
+    "kind": "ic",
+    "footprint": "LCSC:QFN-28-EP(4x4)",
+    "lcsc": "C412870",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "ACT#",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "RSTI",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "IN7",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "ROV#",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "TXD",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "RXD",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "INT#",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "IN3",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "V3",
+        "type": "power_in"
+      },
+      {
+        "num": "10",
+        "name": "UD+",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "UD-",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "13",
+        "name": "XI",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "XO",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "CTS#",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "DSR#",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "RI#",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "DCD#",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "OUT#",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "DTR#",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "RTS#",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "SLP#",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "SDA",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "SCL",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "RDY#",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "TNOW",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "TEN#",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "VCC",
+        "type": "power_in"
+      },
+      {
+        "num": "29",
+        "name": "EP",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CH641X",
+    "mpn": "CH641X",
+    "kind": "ic",
+    "footprint": "",
+    "lcsc": null,
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "8",
+        "name": "PA4",
+        "type": "bidirectional"
+      },
+      {
+        "num": "5",
+        "name": "PA3/SDA",
+        "type": "bidirectional"
+      },
+      {
+        "num": "19",
+        "name": "PB9/CC3/T1ETR/A14",
+        "type": "bidirectional"
+      },
+      {
+        "num": "20",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "9",
+        "name": "PA5",
+        "type": "bidirectional"
+      },
+      {
+        "num": "11",
+        "name": "PA7",
+        "type": "bidirectional"
+      },
+      {
+        "num": "12",
+        "name": "PB8/QII/A9",
+        "type": "bidirectional"
+      },
+      {
+        "num": "17",
+        "name": "PA1/UDM/RX_/TX_/A13",
+        "type": "bidirectional"
+      },
+      {
+        "num": "0",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "10",
+        "name": "PA6/RST/A0",
+        "type": "bidirectional"
+      },
+      {
+        "num": "13",
+        "name": "PB7/ISN/A7",
+        "type": "bidirectional"
+      },
+      {
+        "num": "14",
+        "name": "ISP/A8",
+        "type": "bidirectional"
+      },
+      {
+        "num": "16",
+        "name": "PA0/UDP/TX_/RX_/A12",
+        "type": "bidirectional"
+      },
+      {
+        "num": "15",
+        "name": "PB0/SWIO/CC1/RX_/A10",
+        "type": "bidirectional"
+      },
+      {
+        "num": "2",
+        "name": "VHV",
+        "type": "power_in"
+      },
+      {
+        "num": "1",
+        "name": "PA2/SCL",
+        "type": "bidirectional"
+      },
+      {
+        "num": "18",
+        "name": "PB1/CC2/TX_/A11",
+        "type": "bidirectional"
+      },
+      {
+        "num": "3",
+        "name": "PB3H",
+        "type": "bidirectional"
+      },
+      {
+        "num": "4",
+        "name": "PB4H",
+        "type": "bidirectional"
+      },
+      {
+        "num": "6",
+        "name": "PA11",
+        "type": "bidirectional"
+      },
+      {
+        "num": "7",
+        "name": "PA12",
+        "type": "bidirectional"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CS4344",
+    "mpn": "CS4344",
+    "kind": "ic",
+    "footprint": "LCSC:-",
+    "lcsc": "C2914311",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "D0",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "SCLK",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "WS",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "MCLK",
+        "type": "input"
+      },
+      {
+        "num": "5",
+        "name": "VQ",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "FILT+",
+        "type": "input"
+      },
+      {
+        "num": "7",
+        "name": "AOUTL",
+        "type": "input"
+      },
+      {
+        "num": "8",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "9",
+        "name": "VA",
+        "type": "input"
+      },
+      {
+        "num": "10",
+        "name": "AOUTR",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CS5466",
+    "mpn": "CS5466",
+    "kind": "ic",
+    "footprint": "",
+    "lcsc": null,
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "AVDD18",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "AVDD18",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "LANE0_P",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "LANE0_N",
+        "type": "input"
+      },
+      {
+        "num": "5",
+        "name": "LANE1_P",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "LANE1_N",
+        "type": "input"
+      },
+      {
+        "num": "7",
+        "name": "AVDD12",
+        "type": "input"
+      },
+      {
+        "num": "8",
+        "name": "LANE2_P",
+        "type": "input"
+      },
+      {
+        "num": "9",
+        "name": "LANE2_N",
+        "type": "input"
+      },
+      {
+        "num": "10",
+        "name": "LANE3_P",
+        "type": "input"
+      },
+      {
+        "num": "11",
+        "name": "LANE3_N",
+        "type": "input"
+      },
+      {
+        "num": "12",
+        "name": "AVDD12",
+        "type": "input"
+      },
+      {
+        "num": "13",
+        "name": "AVDD18",
+        "type": "input"
+      },
+      {
+        "num": "14",
+        "name": "XTAL_IN",
+        "type": "input"
+      },
+      {
+        "num": "15",
+        "name": "XTAL_OUT",
+        "type": "input"
+      },
+      {
+        "num": "16",
+        "name": "AVDD18",
+        "type": "input"
+      },
+      {
+        "num": "17",
+        "name": "AVDD12",
+        "type": "input"
+      },
+      {
+        "num": "18",
+        "name": "AUX_P",
+        "type": "input"
+      },
+      {
+        "num": "19",
+        "name": "AUX_N",
+        "type": "input"
+      },
+      {
+        "num": "20",
+        "name": "DVDD09",
+        "type": "input"
+      },
+      {
+        "num": "21",
+        "name": "UFP_CC1",
+        "type": "input"
+      },
+      {
+        "num": "22",
+        "name": "USB_CC2",
+        "type": "input"
+      },
+      {
+        "num": "23",
+        "name": "VBUS_MON_U",
+        "type": "input"
+      },
+      {
+        "num": "24",
+        "name": "VBUS_MON_D",
+        "type": "input"
+      },
+      {
+        "num": "25",
+        "name": "DFP_CC1",
+        "type": "input"
+      },
+      {
+        "num": "26",
+        "name": "DFP_CC2",
+        "type": "input"
+      },
+      {
+        "num": "27",
+        "name": "AVDD18",
+        "type": "input"
+      },
+      {
+        "num": "28",
+        "name": "V33_IO",
+        "type": "input"
+      },
+      {
+        "num": "29",
+        "name": "V5_IN",
+        "type": "input"
+      },
+      {
+        "num": "30",
+        "name": "CFG_SDA",
+        "type": "input"
+      },
+      {
+        "num": "31",
+        "name": "CFG_SCL",
+        "type": "input"
+      },
+      {
+        "num": "32",
+        "name": "HDMI_HPD",
+        "type": "input"
+      },
+      {
+        "num": "33",
+        "name": "HDMI_SDA",
+        "type": "input"
+      },
+      {
+        "num": "34",
+        "name": "HDMI_SCL",
+        "type": "input"
+      },
+      {
+        "num": "35",
+        "name": "HDMI_CEC",
+        "type": "input"
+      },
+      {
+        "num": "36",
+        "name": "AVDD18",
+        "type": "input"
+      },
+      {
+        "num": "37",
+        "name": "AVDD_12",
+        "type": "input"
+      },
+      {
+        "num": "38",
+        "name": "HDMI_CKN",
+        "type": "input"
+      },
+      {
+        "num": "39",
+        "name": "HDMI_CKP",
+        "type": "input"
+      },
+      {
+        "num": "40",
+        "name": "HDMI_D0N",
+        "type": "input"
+      },
+      {
+        "num": "41",
+        "name": "HDMI_D0P",
+        "type": "input"
+      },
+      {
+        "num": "42",
+        "name": "AVDD18",
+        "type": "input"
+      },
+      {
+        "num": "43",
+        "name": "HDMI_D1N",
+        "type": "input"
+      },
+      {
+        "num": "44",
+        "name": "HDMI_D1P",
+        "type": "input"
+      },
+      {
+        "num": "45",
+        "name": "HDMI_D2N",
+        "type": "input"
+      },
+      {
+        "num": "46",
+        "name": "HDMI_D2P",
+        "type": "input"
+      },
+      {
+        "num": "47",
+        "name": "AVDD12",
+        "type": "input"
+      },
+      {
+        "num": "48",
+        "name": "AVDD18",
+        "type": "input"
+      },
+      {
+        "num": "49",
+        "name": "HDMI_VT",
+        "type": "input"
+      },
+      {
+        "num": "50",
+        "name": "GPIO10",
+        "type": "input"
+      },
+      {
+        "num": "51",
+        "name": "GPIO8",
+        "type": "input"
+      },
+      {
+        "num": "52",
+        "name": "GPIO9",
+        "type": "input"
+      },
+      {
+        "num": "53",
+        "name": "GPIO7",
+        "type": "input"
+      },
+      {
+        "num": "54",
+        "name": "HPD",
+        "type": "input"
+      },
+      {
+        "num": "55",
+        "name": "GPIO5",
+        "type": "input"
+      },
+      {
+        "num": "56",
+        "name": "GPIO20",
+        "type": "input"
+      },
+      {
+        "num": "57",
+        "name": "GPIO21",
+        "type": "input"
+      },
+      {
+        "num": "58",
+        "name": "VDDD09",
+        "type": "input"
+      },
+      {
+        "num": "59",
+        "name": "GPIO4",
+        "type": "input"
+      },
+      {
+        "num": "60",
+        "name": "GPIO3",
+        "type": "input"
+      },
+      {
+        "num": "61",
+        "name": "GPIO2",
+        "type": "input"
+      },
+      {
+        "num": "62",
+        "name": "GPIO1",
+        "type": "input"
+      },
+      {
+        "num": "63",
+        "name": "TEST_EN",
+        "type": "input"
+      },
+      {
+        "num": "64",
+        "name": "BB_DP",
+        "type": "input"
+      },
+      {
+        "num": "65",
+        "name": "BB_DM",
+        "type": "input"
+      },
+      {
+        "num": "66",
+        "name": "V09_IO",
+        "type": "input"
+      },
+      {
+        "num": "67",
+        "name": "AVDD12",
+        "type": "input"
+      },
+      {
+        "num": "68",
+        "name": "V12_IO",
+        "type": "input"
+      },
+      {
+        "num": "69",
+        "name": "EPAD",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-ESD5451N",
+    "mpn": "ESD5451N",
+    "kind": "ic",
+    "footprint": "LCSC:DFN1006-2",
+    "lcsc": "C2936977",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "ESD｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-ESP32-C3-WROOM-02-N4",
+    "mpn": "ESP32-C3-WROOM-02-N4",
+    "kind": "ic",
+    "footprint": "LCSC:VFQFN-32-EP",
+    "value": "2.4GHz",
+    "lcsc": "C2934560",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "19",
+        "name": "EP",
+        "type": "power_in"
+      },
+      {
+        "num": "18",
+        "name": "IO0",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "IO1",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "IO2",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "IO3",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "IO19",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "IO18",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "TXD",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "RXD",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "IO10",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "8",
+        "name": "IO9",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "IO8",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "IO7",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "IO6",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "IO5",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "IO4",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "EN",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "3V3",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-ESP32-S3-MINI-1-N8",
+    "mpn": "ESP32-S3-MINI-1-N8",
+    "kind": "ic",
+    "footprint": "LCSC:SMD",
+    "value": "2.4GHz",
+    "lcsc": "C2913206",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "3V3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "IO0",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "IO1",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "IO2",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "IO3",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "IO4",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "IO5",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "IO6",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "IO7",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "IO8",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "IO9",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "IO10",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "IO11",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "IO12",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "IO13",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "IO14",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "IO15",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "IO16",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "IO17",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "IO18",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "IO19",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "IO20",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "IO21",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "IO26",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "IO47",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "IO33",
+        "type": "unspecified"
+      },
+      {
+        "num": "29",
+        "name": "IO34",
+        "type": "unspecified"
+      },
+      {
+        "num": "30",
+        "name": "IO48",
+        "type": "unspecified"
+      },
+      {
+        "num": "31",
+        "name": "IO35",
+        "type": "unspecified"
+      },
+      {
+        "num": "32",
+        "name": "IO36",
+        "type": "unspecified"
+      },
+      {
+        "num": "33",
+        "name": "IO37",
+        "type": "unspecified"
+      },
+      {
+        "num": "34",
+        "name": "IO38",
+        "type": "unspecified"
+      },
+      {
+        "num": "35",
+        "name": "IO39",
+        "type": "unspecified"
+      },
+      {
+        "num": "36",
+        "name": "IO40",
+        "type": "unspecified"
+      },
+      {
+        "num": "37",
+        "name": "IO41",
+        "type": "unspecified"
+      },
+      {
+        "num": "38",
+        "name": "IO42",
+        "type": "unspecified"
+      },
+      {
+        "num": "39",
+        "name": "TXD0",
+        "type": "unspecified"
+      },
+      {
+        "num": "40",
+        "name": "RXD0",
+        "type": "unspecified"
+      },
+      {
+        "num": "41",
+        "name": "IO45",
+        "type": "unspecified"
+      },
+      {
+        "num": "42",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "43",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "44",
+        "name": "IO46",
+        "type": "unspecified"
+      },
+      {
+        "num": "45",
+        "name": "EN",
+        "type": "unspecified"
+      },
+      {
+        "num": "46",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "47",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "48",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "49",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "50",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "51",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "52",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "53",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "54",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "55",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "56",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "57",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "58",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "59",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "60",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "GND",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-ESP32-S3-WROOM-1-N8",
+    "mpn": "ESP32-S3-WROOM-1-N8",
+    "kind": "ic",
+    "footprint": "LCSC:SMD,18x25.5mm",
+    "value": "2.4GHz",
+    "lcsc": "C2913198",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "3V3",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "EN",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "IO4",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "IO5",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "IO6",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "IO7",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "IO15",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "IO16",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "IO17",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "IO18",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "IO8",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "IO19",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "IO20",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "IO3",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "IO46",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "IO9",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "IO10",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "IO11",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "IO12",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "IO13",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "IO14",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "IO21",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "IO47",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "IO48",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "IO45",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "IO0",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "IO35",
+        "type": "unspecified"
+      },
+      {
+        "num": "29",
+        "name": "IO36",
+        "type": "unspecified"
+      },
+      {
+        "num": "30",
+        "name": "IO37",
+        "type": "unspecified"
+      },
+      {
+        "num": "31",
+        "name": "IO38",
+        "type": "unspecified"
+      },
+      {
+        "num": "32",
+        "name": "IO39",
+        "type": "unspecified"
+      },
+      {
+        "num": "33",
+        "name": "IO40",
+        "type": "unspecified"
+      },
+      {
+        "num": "34",
+        "name": "IO41",
+        "type": "unspecified"
+      },
+      {
+        "num": "35",
+        "name": "IO42",
+        "type": "unspecified"
+      },
+      {
+        "num": "36",
+        "name": "RXD0",
+        "type": "unspecified"
+      },
+      {
+        "num": "37",
+        "name": "TXD0",
+        "type": "unspecified"
+      },
+      {
+        "num": "38",
+        "name": "IO2",
+        "type": "unspecified"
+      },
+      {
+        "num": "39",
+        "name": "IO1",
+        "type": "unspecified"
+      },
+      {
+        "num": "40",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "41",
+        "name": "EP",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-ESP32-S3-WROOM-1-N8R8",
+    "mpn": "ESP32-S3-WROOM-1-N8R8",
+    "kind": "ic",
+    "footprint": "LCSC:SMD,25.5x18mm",
+    "lcsc": "C2913201",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "3V3",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "EN",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "IO4",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "IO5",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "IO6",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "IO7",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "IO15",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "IO16",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "IO17",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "IO18",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "IO8",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "IO19",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "IO20",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "IO3",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "IO46",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "IO9",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "IO10",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "IO11",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "IO12",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "IO13",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "IO14",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "IO21",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "IO47",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "IO48",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "IO45",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "IO0",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "IO35",
+        "type": "unspecified"
+      },
+      {
+        "num": "29",
+        "name": "IO36",
+        "type": "unspecified"
+      },
+      {
+        "num": "30",
+        "name": "IO37",
+        "type": "unspecified"
+      },
+      {
+        "num": "31",
+        "name": "IO38",
+        "type": "unspecified"
+      },
+      {
+        "num": "32",
+        "name": "IO39",
+        "type": "unspecified"
+      },
+      {
+        "num": "33",
+        "name": "IO40",
+        "type": "unspecified"
+      },
+      {
+        "num": "34",
+        "name": "IO41",
+        "type": "unspecified"
+      },
+      {
+        "num": "35",
+        "name": "IO42",
+        "type": "unspecified"
+      },
+      {
+        "num": "36",
+        "name": "RXD0",
+        "type": "unspecified"
+      },
+      {
+        "num": "37",
+        "name": "TXD0",
+        "type": "unspecified"
+      },
+      {
+        "num": "38",
+        "name": "IO2",
+        "type": "unspecified"
+      },
+      {
+        "num": "39",
+        "name": "IO1",
+        "type": "unspecified"
+      },
+      {
+        "num": "40",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "41",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-ESP32-S3-WROOM-1U-N16R8",
+    "mpn": "ESP32-S3-WROOM-1U-N16R8",
+    "kind": "ic",
+    "footprint": "LCSC:SMD,19.2x18mm",
+    "lcsc": "C3013946",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "41",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "14",
+        "name": "IO20",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "IO19",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "IO8",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "IO18",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "IO17",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "IO16",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "IO15",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "IO7",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "IO6",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "IO5",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "IO4",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "EN",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "3V3",
+        "type": "power_in"
+      },
+      {
+        "num": "1",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "26",
+        "name": "IO45",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "IO48",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "IO47",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "IO21",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "IO14",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "IO13",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "IO12",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "IO11",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "IO10",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "IO9",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "IO46",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "IO3",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "IO0",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "IO35",
+        "type": "unspecified"
+      },
+      {
+        "num": "29",
+        "name": "IO36",
+        "type": "unspecified"
+      },
+      {
+        "num": "30",
+        "name": "IO37",
+        "type": "unspecified"
+      },
+      {
+        "num": "31",
+        "name": "IO38",
+        "type": "unspecified"
+      },
+      {
+        "num": "32",
+        "name": "IO39",
+        "type": "unspecified"
+      },
+      {
+        "num": "33",
+        "name": "IO40",
+        "type": "unspecified"
+      },
+      {
+        "num": "34",
+        "name": "IO41",
+        "type": "unspecified"
+      },
+      {
+        "num": "35",
+        "name": "IO42",
+        "type": "unspecified"
+      },
+      {
+        "num": "36",
+        "name": "RXD0",
+        "type": "unspecified"
+      },
+      {
+        "num": "37",
+        "name": "TXD0",
+        "type": "unspecified"
+      },
+      {
+        "num": "38",
+        "name": "IO2",
+        "type": "unspecified"
+      },
+      {
+        "num": "39",
+        "name": "IO1",
+        "type": "unspecified"
+      },
+      {
+        "num": "40",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-GD25Q16ESIGR",
+    "mpn": "GD25Q16ESIGR",
+    "kind": "ic",
+    "footprint": "LCSC:SOP-8-208mil",
+    "lcsc": "C2922792",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "CS#",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "SO(IO1)",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "WP#(IO2)",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "SI(IO0)",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "SCLK",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "HOLD#(IO3)",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "VCC",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-GL3224-OIY04",
+    "mpn": "GL3224-OIY04",
+    "kind": "ic",
+    "footprint": "LCSC:QFN-32-EP(5x5)",
+    "lcsc": "C157357",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "TXN",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "TXP",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "AVDD12",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "RXN",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "RXP",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "X1",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "X2",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "AVDD33",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "RTERM",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "SPI_MISO",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "SPI_MOSI",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "SPI_CK",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "SPI_CS",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "LED",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "16",
+        "name": "DVDD33",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "DVDD12",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "SD_D1",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "SD_D0",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "SD_CK",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "SD_CM",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "SD_D3",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "SD_D2",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "VUHSI",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "DVDD33",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "SD_VCC",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "28",
+        "name": "SD_WP",
+        "type": "unspecified"
+      },
+      {
+        "num": "29",
+        "name": "SD_CDZ",
+        "type": "unspecified"
+      },
+      {
+        "num": "30",
+        "name": "AVDD33",
+        "type": "unspecified"
+      },
+      {
+        "num": "31",
+        "name": "DM",
+        "type": "unspecified"
+      },
+      {
+        "num": "32",
+        "name": "DP",
+        "type": "unspecified"
+      },
+      {
+        "num": "33",
+        "name": "EP",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-GL3224-ONY04",
+    "mpn": "GL3224-ONY04",
+    "kind": "ic",
+    "footprint": "LCSC:QFN-48-EP(7x7)",
+    "lcsc": "C157358",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "SD1_CDZ",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "MS1_INS/SD1_WP",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "4",
+        "name": "DM",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "DP",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "AVDD33",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "TXN",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "TXP",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "AVDD12",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "RXN",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "RXP",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "13",
+        "name": "X1",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "X2",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "AVDD33",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "RTERM",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "SPI_MISO",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "SPI_MOSI",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "SPI_CK",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "SPI_CS",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "LED",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "23",
+        "name": "S1M1_VCC",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "S2M2_VCC",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "DVDD33",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "DVDD12",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "S2D1_M2BS",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "S2D0_M2D1",
+        "type": "unspecified"
+      },
+      {
+        "num": "29",
+        "name": "S2CK_M2D0",
+        "type": "unspecified"
+      },
+      {
+        "num": "30",
+        "name": "S2CM_M2D2",
+        "type": "unspecified"
+      },
+      {
+        "num": "31",
+        "name": "S2D3_M2D3",
+        "type": "unspecified"
+      },
+      {
+        "num": "32",
+        "name": "S2D2_M2CK",
+        "type": "unspecified"
+      },
+      {
+        "num": "33",
+        "name": "VUHS_2",
+        "type": "unspecified"
+      },
+      {
+        "num": "34",
+        "name": "DVDD33",
+        "type": "unspecified"
+      },
+      {
+        "num": "35",
+        "name": "MS2_INS/SD2_WP",
+        "type": "unspecified"
+      },
+      {
+        "num": "36",
+        "name": "SD2_CDZ",
+        "type": "unspecified"
+      },
+      {
+        "num": "37",
+        "name": "S1D1_M1BS",
+        "type": "unspecified"
+      },
+      {
+        "num": "38",
+        "name": "S1D0_M1D1",
+        "type": "unspecified"
+      },
+      {
+        "num": "39",
+        "name": "S1CK_M1D0",
+        "type": "unspecified"
+      },
+      {
+        "num": "40",
+        "name": "S1CM_M1D2",
+        "type": "unspecified"
+      },
+      {
+        "num": "41",
+        "name": "S1D3_M1D3",
+        "type": "unspecified"
+      },
+      {
+        "num": "42",
+        "name": "S1D2_M1CK",
+        "type": "unspecified"
+      },
+      {
+        "num": "43",
+        "name": "VUHS_1",
+        "type": "unspecified"
+      },
+      {
+        "num": "44",
+        "name": "DVDD33",
+        "type": "unspecified"
+      },
+      {
+        "num": "45",
+        "name": "S1D7_M1D4",
+        "type": "unspecified"
+      },
+      {
+        "num": "46",
+        "name": "S1D6_M1D5",
+        "type": "unspecified"
+      },
+      {
+        "num": "47",
+        "name": "S1D5_M1D6",
+        "type": "unspecified"
+      },
+      {
+        "num": "48",
+        "name": "S1D4_M1D7",
+        "type": "unspecified"
+      },
+      {
+        "num": "49",
+        "name": "EP",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-GRM-4033D8C4-EF2",
+    "mpn": "GRM-4033D8C4-EF2",
+    "kind": "ic",
+    "footprint": "LCSC:OPTO-SMD_GRM-4033D8C4-EF2",
+    "lcsc": "C51901764",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "VOUT",
+        "type": "power_out"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "VCC",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-HC-PM127-4.3H-1x2PZ-02A",
+    "mpn": "HC-PM127-4.3H-1x2PZ-02A",
+    "kind": "ic",
+    "footprint": "LCSC:插件,P=1.27mm",
+    "lcsc": "C42163094",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-HC-USB3.0-L137-ZP",
+    "mpn": "HC-USB3.0-L137-ZP",
+    "kind": "ic",
+    "footprint": "LCSC:插件",
+    "lcsc": "C19273972",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "D-",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "D+",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "STDA_SSRX-",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "STDA_SSRX+",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "GND_DRAIN",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "STDA_SSTX-",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "STDA_SSTX+",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "11",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-HS12832",
+    "mpn": "HS12832",
+    "kind": "ic",
+    "footprint": "",
+    "lcsc": null,
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "V0",
+        "type": "power_in"
+      },
+      {
+        "num": "4",
+        "name": "RS(CS)",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "R/W(SDI)",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "E(SCK)",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "DB0",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "DB1",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "DB2",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "DB3",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "DB4",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "DB5",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "DB6",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "DB7",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "PSB",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "RST#",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "LEDA",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "LEDK",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-HS12864-15C",
+    "mpn": "HS12864-15C",
+    "kind": "ic",
+    "footprint": "LCSC:-",
+    "lcsc": "C2939934",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "RS(CS)",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "R/W(SDI)",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "E(SCK)",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "DB0",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "DB1",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "DB2",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "DB3",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "DB4",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "DB5",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "DB6",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "DB7",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "PSB",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "RST#",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "LEDA",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "LEDK",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-HX-12x12x7.3TPFT-B",
+    "mpn": "HX 12x12x7.3TPFT-B",
+    "kind": "ic",
+    "footprint": "LCSC:SMD-4P,11.8x11.8mm",
+    "lcsc": "C36498966",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-INA3221AIRGVR",
+    "mpn": "INA3221AIRGVR",
+    "kind": "ic",
+    "footprint": "LCSC:QFN-16-EP(4x4)",
+    "lcsc": "C181255",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "IN-3",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "IN+3",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "4",
+        "name": "VS",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "A0",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "SCL",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "SDA",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "WARNING",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "CRITICAL",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "PV",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "IN-1",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "IN+1",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "TC",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "IN-2",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "IN+2",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "VPU",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "PAD",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-IP5306",
+    "mpn": "IP5306",
+    "kind": "ic",
+    "footprint": "LCSC:ESOP-8",
+    "lcsc": "C181692",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "VIN",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "LED1",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "LED2",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "LED3",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "KEY",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "BAT",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "SW",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "VOUT",
+        "type": "power_out"
+      },
+      {
+        "num": "9",
+        "name": "EP",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-JUMP",
+    "mpn": "JUMP",
+    "kind": "ic",
+    "footprint": "",
+    "lcsc": null,
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-KH-6X6X9H-TJ",
+    "mpn": "KH-6X6X9H-TJ",
+    "kind": "ic",
+    "footprint": "LCSC:插件",
+    "lcsc": "C2837519",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-L2N7002M3T5G",
+    "mpn": "L2N7002M3T5G",
+    "kind": "ic",
+    "footprint": "LCSC:SOT-723",
+    "lcsc": "C172394",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "G",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "S",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "D",
+        "type": "input"
+      }
+    ],
+    "desc": "N沟道｜导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-LCKFB-ESP32S3R8N8",
+    "mpn": "LCKFB-ESP32S3R8N8",
+    "kind": "ic",
+    "footprint": "LCSC:-",
+    "lcsc": "C20626143",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "G01",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "G02",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "G03",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "G04",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "G05",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "G06",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "8",
+        "name": "G07",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "G08",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "G09",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "G10",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "G11",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "G12",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "G13",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "G14",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "RST",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "3.3V",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "3.3V",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "3.3V",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "40",
+        "name": "G46",
+        "type": "unspecified"
+      },
+      {
+        "num": "39",
+        "name": "G45",
+        "type": "unspecified"
+      },
+      {
+        "num": "38",
+        "name": "G42",
+        "type": "unspecified"
+      },
+      {
+        "num": "37",
+        "name": "G41",
+        "type": "unspecified"
+      },
+      {
+        "num": "36",
+        "name": "G15",
+        "type": "unspecified"
+      },
+      {
+        "num": "35",
+        "name": "G16",
+        "type": "unspecified"
+      },
+      {
+        "num": "34",
+        "name": "G17",
+        "type": "unspecified"
+      },
+      {
+        "num": "33",
+        "name": "G18",
+        "type": "unspecified"
+      },
+      {
+        "num": "32",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "31",
+        "name": "G21",
+        "type": "unspecified"
+      },
+      {
+        "num": "30",
+        "name": "G40",
+        "type": "unspecified"
+      },
+      {
+        "num": "29",
+        "name": "G39",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "G38",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "G47",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "G48",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "BOOT",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "5V",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "5V",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "5V",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-LDR6023B",
+    "mpn": "LDR6023B",
+    "kind": "ic",
+    "footprint": "LCSC:SSOP-16-4.4mm",
+    "lcsc": "C2919627",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "VBUS_EN",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "HPD",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "LENS",
+        "type": "input"
+      },
+      {
+        "num": "5",
+        "name": "VADP_EN",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "VS",
+        "type": "input"
+      },
+      {
+        "num": "7",
+        "name": "C0CC2",
+        "type": "input"
+      },
+      {
+        "num": "8",
+        "name": "C0CC1",
+        "type": "input"
+      },
+      {
+        "num": "9",
+        "name": "RES0",
+        "type": "input"
+      },
+      {
+        "num": "10",
+        "name": "LED/RES1",
+        "type": "input"
+      },
+      {
+        "num": "11",
+        "name": "C1_DET",
+        "type": "input"
+      },
+      {
+        "num": "12",
+        "name": "C1CC2",
+        "type": "input"
+      },
+      {
+        "num": "13",
+        "name": "C1CC1",
+        "type": "input"
+      },
+      {
+        "num": "14",
+        "name": "POL",
+        "type": "input"
+      },
+      {
+        "num": "15",
+        "name": "PD_LDO",
+        "type": "input"
+      },
+      {
+        "num": "16",
+        "name": "VDD",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-LT7911D",
+    "mpn": "LT7911D",
+    "kind": "ic",
+    "footprint": "",
+    "lcsc": null,
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "D0P",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "D0N",
+        "type": "input"
+      },
+      {
+        "num": "5",
+        "name": "D1P",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "D1N",
+        "type": "input"
+      },
+      {
+        "num": "8",
+        "name": "D2P",
+        "type": "input"
+      },
+      {
+        "num": "9",
+        "name": "D2N",
+        "type": "input"
+      },
+      {
+        "num": "11",
+        "name": "D3P",
+        "type": "input"
+      },
+      {
+        "num": "12",
+        "name": "D3N",
+        "type": "input"
+      },
+      {
+        "num": "14",
+        "name": "UCC1",
+        "type": "input"
+      },
+      {
+        "num": "15",
+        "name": "UCC2",
+        "type": "input"
+      },
+      {
+        "num": "17",
+        "name": "AUXP",
+        "type": "input"
+      },
+      {
+        "num": "18",
+        "name": "AUXN",
+        "type": "input"
+      },
+      {
+        "num": "19",
+        "name": "SLEEP_33",
+        "type": "input"
+      },
+      {
+        "num": "20",
+        "name": "RST_N",
+        "type": "input"
+      },
+      {
+        "num": "21",
+        "name": "CSCL",
+        "type": "input"
+      },
+      {
+        "num": "22",
+        "name": "CSDA",
+        "type": "input"
+      },
+      {
+        "num": "23",
+        "name": "RX_HPD",
+        "type": "input"
+      },
+      {
+        "num": "26",
+        "name": "GPIO5",
+        "type": "input"
+      },
+      {
+        "num": "27",
+        "name": "IIS_WS",
+        "type": "input"
+      },
+      {
+        "num": "28",
+        "name": "IIS_SCLK",
+        "type": "input"
+      },
+      {
+        "num": "29",
+        "name": "IIS_MCLK",
+        "type": "input"
+      },
+      {
+        "num": "32",
+        "name": "IIS_D0",
+        "type": "input"
+      },
+      {
+        "num": "35",
+        "name": "MIPI1_0P",
+        "type": "input"
+      },
+      {
+        "num": "36",
+        "name": "MIPI1_0N",
+        "type": "input"
+      },
+      {
+        "num": "37",
+        "name": "MIPI1_1P",
+        "type": "input"
+      },
+      {
+        "num": "38",
+        "name": "MIPI1_1N",
+        "type": "input"
+      },
+      {
+        "num": "39",
+        "name": "MIPI1_CP",
+        "type": "input"
+      },
+      {
+        "num": "40",
+        "name": "MIPI1_CN",
+        "type": "input"
+      },
+      {
+        "num": "41",
+        "name": "MIPI1_2P",
+        "type": "input"
+      },
+      {
+        "num": "42",
+        "name": "MIPI1_2N",
+        "type": "input"
+      },
+      {
+        "num": "43",
+        "name": "MIPI1_3P",
+        "type": "input"
+      },
+      {
+        "num": "44",
+        "name": "MIPI1_3N",
+        "type": "input"
+      },
+      {
+        "num": "52",
+        "name": "MIPI0_1N",
+        "type": "input"
+      },
+      {
+        "num": "53",
+        "name": "MIPI0_CP",
+        "type": "input"
+      },
+      {
+        "num": "54",
+        "name": "MIPI0_CN",
+        "type": "input"
+      },
+      {
+        "num": "55",
+        "name": "MIPI0_2P",
+        "type": "input"
+      },
+      {
+        "num": "56",
+        "name": "MIPI0_2N",
+        "type": "input"
+      },
+      {
+        "num": "57",
+        "name": "MIPI0_CP",
+        "type": "input"
+      },
+      {
+        "num": "58",
+        "name": "MIPI0_3N",
+        "type": "input"
+      },
+      {
+        "num": "61",
+        "name": "REXT",
+        "type": "input"
+      },
+      {
+        "num": "63",
+        "name": "XTALO",
+        "type": "input"
+      },
+      {
+        "num": "64",
+        "name": "XTALI",
+        "type": "input"
+      },
+      {
+        "num": "31",
+        "name": "IIS_D0",
+        "type": "input"
+      },
+      {
+        "num": "51",
+        "name": "MIPI0_1P",
+        "type": "input"
+      },
+      {
+        "num": "50",
+        "name": "MIPI0_0N",
+        "type": "input"
+      },
+      {
+        "num": "49",
+        "name": "MIPI0_0P",
+        "type": "input"
+      },
+      {
+        "num": "1",
+        "name": "VCC12D_RX",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "VCC12A_RX",
+        "type": "input"
+      },
+      {
+        "num": "7",
+        "name": "VCC33_RX",
+        "type": "input"
+      },
+      {
+        "num": "10",
+        "name": "VCC12_PI",
+        "type": "input"
+      },
+      {
+        "num": "13",
+        "name": "VCC12_RXPLL",
+        "type": "input"
+      },
+      {
+        "num": "16",
+        "name": "VCC33_IO",
+        "type": "input"
+      },
+      {
+        "num": "24",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "25",
+        "name": "VCC33_IO",
+        "type": "input"
+      },
+      {
+        "num": "30",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "33",
+        "name": "VCC33_TX3",
+        "type": "input"
+      },
+      {
+        "num": "34",
+        "name": "VCC12_TX3",
+        "type": "input"
+      },
+      {
+        "num": "45",
+        "name": "VCC33_TX2",
+        "type": "input"
+      },
+      {
+        "num": "46",
+        "name": "VCC12_TX2",
+        "type": "input"
+      },
+      {
+        "num": "47",
+        "name": "VCC33_TXPLL",
+        "type": "input"
+      },
+      {
+        "num": "48",
+        "name": "VCC12_TX1",
+        "type": "input"
+      },
+      {
+        "num": "59",
+        "name": "VCC12_TX0",
+        "type": "input"
+      },
+      {
+        "num": "60",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "62",
+        "name": "VCC33_BG",
+        "type": "input"
+      },
+      {
+        "num": "65",
+        "name": "EPAD",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-LTK5208",
+    "mpn": "LTK5208",
+    "kind": "ic",
+    "footprint": "LCSC:ESOP-10-EP-150mil",
+    "lcsc": "C2920780",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "PVDD",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "INL",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "MODE",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "INR",
+        "type": "input"
+      },
+      {
+        "num": "5",
+        "name": "BYPASS",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "EN",
+        "type": "input"
+      },
+      {
+        "num": "7",
+        "name": "OUTR_N",
+        "type": "input"
+      },
+      {
+        "num": "8",
+        "name": "OUTR_P",
+        "type": "input"
+      },
+      {
+        "num": "9",
+        "name": "OUTL_P",
+        "type": "input"
+      },
+      {
+        "num": "10",
+        "name": "OUTL_N",
+        "type": "input"
+      },
+      {
+        "num": "11",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-M24C32-RMN6TP",
+    "mpn": "M24C32-RMN6TP",
+    "kind": "ic",
+    "footprint": "LCSC:SOIC-8",
+    "lcsc": "C79920",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "E0",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "E1",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "E2",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "SDA",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "SCL",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "WC#",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "VCC",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-ME6217C33M5G",
+    "mpn": "ME6217C33M5G",
+    "kind": "ic",
+    "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+    "lcsc": "C427602",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "VIN",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "CE",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "VOUT",
+        "type": "power_out"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-MK-12D18-G040",
+    "mpn": "MK-12D18-G040",
+    "kind": "ic",
+    "footprint": "LCSC:插件",
+    "lcsc": "C963202",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-ML307C-DC-CN",
+    "mpn": "ML307C-DC-CN",
+    "kind": "ic",
+    "footprint": "LCSC:SMD,17.7x15.8mm",
+    "lcsc": "C48982539",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "9",
+        "name": "ADC0",
+        "type": "unspecified"
+      },
+      {
+        "num": "96",
+        "name": "ADC1",
+        "type": "unspecified"
+      },
+      {
+        "num": "38",
+        "name": "DBG_RXD",
+        "type": "unspecified"
+      },
+      {
+        "num": "39",
+        "name": "DBG_TXD",
+        "type": "unspecified"
+      },
+      {
+        "num": "42",
+        "name": "VBAT",
+        "type": "power_in"
+      },
+      {
+        "num": "43",
+        "name": "VBAT",
+        "type": "power_in"
+      },
+      {
+        "num": "76",
+        "name": "GPIO0",
+        "type": "unspecified"
+      },
+      {
+        "num": "86",
+        "name": "GPIO1",
+        "type": "unspecified"
+      },
+      {
+        "num": "87",
+        "name": "GPIO2",
+        "type": "unspecified"
+      },
+      {
+        "num": "74",
+        "name": "PWM0",
+        "type": "unspecified"
+      },
+      {
+        "num": "75",
+        "name": "PWM1",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "PWR_ON/OFF",
+        "type": "unspecified"
+      },
+      {
+        "num": "35",
+        "name": "ANT_MAIN",
+        "type": "unspecified"
+      },
+      {
+        "num": "82",
+        "name": "BOOT_MODE",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "NETLIGHT",
+        "type": "unspecified"
+      },
+      {
+        "num": "33",
+        "name": "PCM_OUT",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "RESET",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "STATE",
+        "type": "unspecified"
+      },
+      {
+        "num": "49",
+        "name": "WAKEUPOUT",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "UART0_CTS",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "UART0_DCD",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "UART0_DTR",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "UART0_RI",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "UART0_RTS",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "UART0_RXD",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "UART0_TXD",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "UART1_RXD",
+        "type": "unspecified"
+      },
+      {
+        "num": "29",
+        "name": "UART1_TXD",
+        "type": "unspecified"
+      },
+      {
+        "num": "60",
+        "name": "USB_DM",
+        "type": "unspecified"
+      },
+      {
+        "num": "59",
+        "name": "USB_DP",
+        "type": "unspecified"
+      },
+      {
+        "num": "61",
+        "name": "USB_VBUS",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "USIM0_CLK",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "USIM0_DATA",
+        "type": "unspecified"
+      },
+      {
+        "num": "79",
+        "name": "USIM0_DET",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "USIM0_PWR",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "USIM0_RESET",
+        "type": "unspecified"
+      },
+      {
+        "num": "62",
+        "name": "USIM1_CLK",
+        "type": "unspecified"
+      },
+      {
+        "num": "64",
+        "name": "USIM1_DATA",
+        "type": "unspecified"
+      },
+      {
+        "num": "77",
+        "name": "USIM1_DET",
+        "type": "unspecified"
+      },
+      {
+        "num": "65",
+        "name": "USIM1_PWR",
+        "type": "unspecified"
+      },
+      {
+        "num": "63",
+        "name": "USIM1_RESET",
+        "type": "unspecified"
+      },
+      {
+        "num": "109",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "108",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "107",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "106",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "105",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "104",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "103",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "102",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "101",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "100",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "99",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "98",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "97",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "85",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "84",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "83",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "81",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "80",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "78",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "69",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "68",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "67",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "66",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "58",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "57",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "56",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "55",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "54",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "53",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "52",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "51",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "50",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "44",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "32",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "31",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "30",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "RSV",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "10",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "27",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "34",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "36",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "37",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "40",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "41",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "45",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "46",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "47",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "48",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "70",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "71",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "72",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "73",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "88",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "89",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "90",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "91",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "92",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "93",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "94",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "95",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "24",
+        "name": "VDD_EXT",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-PM254-1-02-Z-8.5",
+    "mpn": "PM254-1-02-Z-8.5",
+    "kind": "ic",
+    "footprint": "LCSC:插件,P=2.54mm",
+    "lcsc": "C2897365",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-QMB-09B-03",
+    "mpn": "QMB-09B-03",
+    "kind": "ic",
+    "footprint": "LCSC:插件,D=9mm",
+    "value": "2.7kHz",
+    "lcsc": "C96256",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-RTL8156BG-CG",
+    "mpn": "RTL8156BG-CG",
+    "kind": "ic",
+    "footprint": "LCSC:QFN-56-EP(6x6)",
+    "lcsc": "C41376388",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "30",
+        "name": "EECS/TWSI_SCL",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "EEDO/SPISO",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "CKOUT",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "CKXTAL1",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "CKXTAL2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "38",
+        "name": "LED0/EEDI/SPISI",
+        "type": "unspecified"
+      },
+      {
+        "num": "39",
+        "name": "LED1/EESK/SPISCK",
+        "type": "unspecified"
+      },
+      {
+        "num": "40",
+        "name": "LED2",
+        "type": "unspecified"
+      },
+      {
+        "num": "41",
+        "name": "LED3",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "GPI",
+        "type": "unspecified"
+      },
+      {
+        "num": "34",
+        "name": "GPIO1/SDA",
+        "type": "unspecified"
+      },
+      {
+        "num": "33",
+        "name": "GPIO2/SCL",
+        "type": "unspecified"
+      },
+      {
+        "num": "32",
+        "name": "GPIO3",
+        "type": "unspecified"
+      },
+      {
+        "num": "53",
+        "name": "GPIO4",
+        "type": "unspecified"
+      },
+      {
+        "num": "49",
+        "name": "U2DM",
+        "type": "unspecified"
+      },
+      {
+        "num": "50",
+        "name": "U2DP",
+        "type": "unspecified"
+      },
+      {
+        "num": "47",
+        "name": "U3SSRXN",
+        "type": "unspecified"
+      },
+      {
+        "num": "46",
+        "name": "U3SSRXP",
+        "type": "unspecified"
+      },
+      {
+        "num": "44",
+        "name": "U3SSTXN",
+        "type": "unspecified"
+      },
+      {
+        "num": "43",
+        "name": "U3SSTXP",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "MDIP3",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "MDIP2",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "MDIP1",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "MDIP0",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "MDIN3",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "MDIN2",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "MDIN1",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "MDIN0",
+        "type": "unspecified"
+      },
+      {
+        "num": "29",
+        "name": "TWSI_SDA/SPICSB",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "RSET",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "POW_EXT_SWR",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "LANWAKEB",
+        "type": "unspecified"
+      },
+      {
+        "num": "37",
+        "name": "DOCK_DET",
+        "type": "unspecified"
+      },
+      {
+        "num": "35",
+        "name": "CONFIG_SEQ",
+        "type": "unspecified"
+      },
+      {
+        "num": "45",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "48",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "57",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "42",
+        "name": "U3VDD09",
+        "type": "unspecified"
+      },
+      {
+        "num": "51",
+        "name": "U2VDD33",
+        "type": "unspecified"
+      },
+      {
+        "num": "52",
+        "name": "U2VDD09",
+        "type": "unspecified"
+      },
+      {
+        "num": "55",
+        "name": "DVDD33_UPS",
+        "type": "unspecified"
+      },
+      {
+        "num": "36",
+        "name": "DVDD33",
+        "type": "unspecified"
+      },
+      {
+        "num": "54",
+        "name": "DVDD09_UPS",
+        "type": "unspecified"
+      },
+      {
+        "num": "56",
+        "name": "DVDD09",
+        "type": "unspecified"
+      },
+      {
+        "num": "31",
+        "name": "DVDD09",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "DVDD09",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "AVDD33_XTAL",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "AVDD33",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "AVDD33",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "AVDD33",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "AVDD33",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "AVDD09",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "AVDD09",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "AVDD09",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-SC8723QFKR",
+    "mpn": "SC8723QFKR",
+    "kind": "ic",
+    "footprint": "LCSC:QFN-22_3.0X3.0X0.40P",
+    "lcsc": "C9900000379",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "VIN",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "VIN",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "PGND",
+        "type": "power_in"
+      },
+      {
+        "num": "4",
+        "name": "PGND",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "EN",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "ILIM",
+        "type": "input"
+      },
+      {
+        "num": "7",
+        "name": "COMP",
+        "type": "input"
+      },
+      {
+        "num": "8",
+        "name": "AGND",
+        "type": "power_in"
+      },
+      {
+        "num": "9",
+        "name": "FB",
+        "type": "input"
+      },
+      {
+        "num": "10",
+        "name": "FREQ",
+        "type": "input"
+      },
+      {
+        "num": "11",
+        "name": "VCC",
+        "type": "power_in"
+      },
+      {
+        "num": "12",
+        "name": "MODE",
+        "type": "input"
+      },
+      {
+        "num": "13",
+        "name": "PGND",
+        "type": "power_in"
+      },
+      {
+        "num": "14",
+        "name": "PGND",
+        "type": "power_in"
+      },
+      {
+        "num": "15",
+        "name": "VOUT",
+        "type": "power_out"
+      },
+      {
+        "num": "16",
+        "name": "VOUT",
+        "type": "power_out"
+      },
+      {
+        "num": "17",
+        "name": "BT2",
+        "type": "input"
+      },
+      {
+        "num": "18",
+        "name": "SW2",
+        "type": "input"
+      },
+      {
+        "num": "19",
+        "name": "SW2",
+        "type": "input"
+      },
+      {
+        "num": "20",
+        "name": "SW1",
+        "type": "input"
+      },
+      {
+        "num": "21",
+        "name": "SW1",
+        "type": "input"
+      },
+      {
+        "num": "22",
+        "name": "BT1",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-SD-CARD-11P",
+    "mpn": "SD-CARD 11P",
+    "kind": "ic",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C7529393",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "CD/DAT3",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "CMD",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "VSS1",
+        "type": "power_in"
+      },
+      {
+        "num": "4",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "CLK",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "VSS2",
+        "type": "power_in"
+      },
+      {
+        "num": "7",
+        "name": "DAT0",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "DAT1",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "DAT2",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "CD",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "WP",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "13",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "14",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "15",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-Short-Symbol",
+    "mpn": "Short-Symbol",
+    "kind": "ic",
+    "footprint": "",
+    "lcsc": null,
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "Pin1",
+        "type": "input"
+      },
+      {
+        "num": "1",
+        "name": "Pin1",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-SMD0805-100-12",
+    "mpn": "SMD0805-100-12",
+    "kind": "ic",
+    "footprint": "Resistor_SMD:R_0805_2012Metric",
+    "lcsc": "C46640991",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-SS12D10G6-WJ",
+    "mpn": "SS12D10G6-WJ",
+    "kind": "ic",
+    "footprint": "LCSC:弯插,12.7x6.7mm",
+    "lcsc": "C7431059",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-STM32F103C8T6",
+    "mpn": "STM32F103C8T6",
+    "kind": "ic",
+    "footprint": "LCSC:LQFP-48(7x7)",
+    "lcsc": "C8734",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "VBAT",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "PC13-TAMPER-RTC",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "PC14-OSC32_IN",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "PC15-OSC32_OUT",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "PD0-OSC_IN",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "PD1-OSC_OUT",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "NRST",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "VSSA",
+        "type": "power_in"
+      },
+      {
+        "num": "9",
+        "name": "VDDA",
+        "type": "power_in"
+      },
+      {
+        "num": "10",
+        "name": "PA0-WKUP",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "PA1",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "PA2",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "PA3",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "PA4",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "PA5",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "PA6",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "PA7",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "PB0",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "PB1",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "PB2",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "PB10",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "PB11",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "VSS_1",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "VDD_1",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "PB12",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "PB13",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "PB14",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "PB15",
+        "type": "unspecified"
+      },
+      {
+        "num": "29",
+        "name": "PA8",
+        "type": "unspecified"
+      },
+      {
+        "num": "30",
+        "name": "PA9",
+        "type": "unspecified"
+      },
+      {
+        "num": "31",
+        "name": "PA10",
+        "type": "unspecified"
+      },
+      {
+        "num": "32",
+        "name": "PA11",
+        "type": "unspecified"
+      },
+      {
+        "num": "33",
+        "name": "PA12",
+        "type": "unspecified"
+      },
+      {
+        "num": "34",
+        "name": "PA13",
+        "type": "unspecified"
+      },
+      {
+        "num": "35",
+        "name": "VSS_2",
+        "type": "unspecified"
+      },
+      {
+        "num": "36",
+        "name": "VDD_2",
+        "type": "unspecified"
+      },
+      {
+        "num": "37",
+        "name": "PA14",
+        "type": "unspecified"
+      },
+      {
+        "num": "38",
+        "name": "PA15",
+        "type": "unspecified"
+      },
+      {
+        "num": "39",
+        "name": "PB3",
+        "type": "unspecified"
+      },
+      {
+        "num": "40",
+        "name": "PB4",
+        "type": "unspecified"
+      },
+      {
+        "num": "41",
+        "name": "PB5",
+        "type": "unspecified"
+      },
+      {
+        "num": "42",
+        "name": "PB6",
+        "type": "unspecified"
+      },
+      {
+        "num": "43",
+        "name": "PB7",
+        "type": "unspecified"
+      },
+      {
+        "num": "44",
+        "name": "BOOT0",
+        "type": "unspecified"
+      },
+      {
+        "num": "45",
+        "name": "PB8",
+        "type": "unspecified"
+      },
+      {
+        "num": "46",
+        "name": "PB9",
+        "type": "unspecified"
+      },
+      {
+        "num": "47",
+        "name": "VSS_3",
+        "type": "unspecified"
+      },
+      {
+        "num": "48",
+        "name": "VDD_3",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-SVM1450-3.7V-500mAh",
+    "mpn": "SVM1450 3.7V 500mAh",
+    "kind": "ic",
+    "footprint": "LCSC:-",
+    "lcsc": "C42404727",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "input"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "input"
+      }
+    ],
+    "desc": "电池｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-TF-PUSH",
+    "mpn": "TF PUSH",
+    "kind": "ic",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C393941",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "DAT2",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "CD/DAT3",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "CMD",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "CLX",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "7",
+        "name": "DAT0",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "DAT1",
+        "type": "unspecified"
+      },
+      {
+        "num": "CD",
+        "name": "CD",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "10",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "11",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "12",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "13",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-TK013F2261-24P",
+    "mpn": "TK013F2261-24P",
+    "kind": "ic",
+    "footprint": "",
+    "lcsc": null,
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "4",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "6",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "7",
+        "name": "LEDK",
+        "type": "input"
+      },
+      {
+        "num": "8",
+        "name": "LEDA",
+        "type": "input"
+      },
+      {
+        "num": "9",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "10",
+        "name": "DC",
+        "type": "input"
+      },
+      {
+        "num": "11",
+        "name": "SCK",
+        "type": "input"
+      },
+      {
+        "num": "12",
+        "name": "RESET",
+        "type": "input"
+      },
+      {
+        "num": "13",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "14",
+        "name": "MOSI",
+        "type": "input"
+      },
+      {
+        "num": "15",
+        "name": "CS",
+        "type": "input"
+      },
+      {
+        "num": "16",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "17",
+        "name": "TP_VDD",
+        "type": "input"
+      },
+      {
+        "num": "18",
+        "name": "TP_RST",
+        "type": "input"
+      },
+      {
+        "num": "19",
+        "name": "TP_VCC",
+        "type": "input"
+      },
+      {
+        "num": "20",
+        "name": "TP_INT",
+        "type": "input"
+      },
+      {
+        "num": "21",
+        "name": "TP_SDA",
+        "type": "input"
+      },
+      {
+        "num": "22",
+        "name": "TP_SCL",
+        "type": "input"
+      },
+      {
+        "num": "23",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "24",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "1",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-TP4057",
+    "mpn": "TP4057",
+    "kind": "ic",
+    "footprint": "Package_TO_SOT_SMD:SOT-23-6",
+    "lcsc": "C725791",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "CHRG#",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "BAT",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "VCC",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "STDBY#",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "PROG",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-TPS2116DRLR",
+    "mpn": "TPS2116DRLR",
+    "kind": "ic",
+    "footprint": "LCSC:SOT-583",
+    "lcsc": "C3235557",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "VOUT",
+        "type": "power_out"
+      },
+      {
+        "num": "3",
+        "name": "VIN1",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "PR1",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "MODE",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "VIN2",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "VOUT",
+        "type": "power_out"
+      },
+      {
+        "num": "8",
+        "name": "ST",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-TPS65632RTER",
+    "mpn": "TPS65632RTER",
+    "kind": "ic",
+    "footprint": "LCSC:WQFN-16",
+    "lcsc": "C2659312",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "SWP1",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "PGND1",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "OUTP1",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "FBS",
+        "type": "input"
+      },
+      {
+        "num": "5",
+        "name": "SELP2",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "CT",
+        "type": "input"
+      },
+      {
+        "num": "7",
+        "name": "AGND",
+        "type": "power_in"
+      },
+      {
+        "num": "8",
+        "name": "EN",
+        "type": "input"
+      },
+      {
+        "num": "9",
+        "name": "CTRL",
+        "type": "input"
+      },
+      {
+        "num": "10",
+        "name": "OUTN",
+        "type": "input"
+      },
+      {
+        "num": "11",
+        "name": "SWN",
+        "type": "input"
+      },
+      {
+        "num": "12",
+        "name": "PVIN",
+        "type": "power_in"
+      },
+      {
+        "num": "13",
+        "name": "OUTP2",
+        "type": "input"
+      },
+      {
+        "num": "14",
+        "name": "PGND2",
+        "type": "input"
+      },
+      {
+        "num": "15",
+        "name": "SWP2",
+        "type": "input"
+      },
+      {
+        "num": "16",
+        "name": "AVIN",
+        "type": "input"
+      },
+      {
+        "num": "17",
+        "name": "EP",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-TS-1077S-01526",
+    "mpn": "TS-1077S-01526",
+    "kind": "ic",
+    "footprint": "LCSC:SMD,3.1x3.3mm",
+    "lcsc": "C455259",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-TS-A003",
+    "mpn": "TS-A003",
+    "kind": "ic",
+    "footprint": "",
+    "lcsc": "C9900149177",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "14",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-TS1273FTCJ",
+    "mpn": "TS1273FTCJ",
+    "kind": "ic",
+    "footprint": "LCSC:插件",
+    "lcsc": "C412378",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-TS3315A",
+    "mpn": "TS3315A",
+    "kind": "ic",
+    "footprint": "LCSC:SMD,3.3x3.3mm",
+    "lcsc": "C412367",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "3",
+        "name": "C",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "D",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "A",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "B",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-TS3425BA",
+    "mpn": "TS3425BA",
+    "kind": "ic",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C2681476",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-TS665CJ",
+    "mpn": "TS665CJ",
+    "kind": "ic",
+    "footprint": "LCSC:插件",
+    "lcsc": "C393938",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "A",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "B",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "C",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "D",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-TSB001A3818A",
+    "mpn": "TSB001A3818A",
+    "kind": "ic",
+    "footprint": "LCSC:SW-SMD_BZCN_TSB001XXXXXX",
+    "lcsc": "C2888446",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-TUSB1064RNQT",
+    "mpn": "TUSB1064RNQT",
+    "kind": "ic",
+    "footprint": "LCSC:QFN-40-EP(4x6)",
+    "lcsc": "C2652412",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "41",
+        "name": "EP",
+        "type": "power_in"
+      },
+      {
+        "num": "40",
+        "name": "DP0p",
+        "type": "input"
+      },
+      {
+        "num": "39",
+        "name": "DP0n",
+        "type": "input"
+      },
+      {
+        "num": "38",
+        "name": "SSEQ0/A0",
+        "type": "input"
+      },
+      {
+        "num": "37",
+        "name": "DP1p",
+        "type": "input"
+      },
+      {
+        "num": "36",
+        "name": "DP1n",
+        "type": "input"
+      },
+      {
+        "num": "35",
+        "name": "DPEQ0/A1",
+        "type": "input"
+      },
+      {
+        "num": "34",
+        "name": "DP2p",
+        "type": "input"
+      },
+      {
+        "num": "33",
+        "name": "DP2n",
+        "type": "input"
+      },
+      {
+        "num": "32",
+        "name": "HPDIN",
+        "type": "input"
+      },
+      {
+        "num": "31",
+        "name": "DP3p",
+        "type": "input"
+      },
+      {
+        "num": "30",
+        "name": "DP3n",
+        "type": "input"
+      },
+      {
+        "num": "29",
+        "name": "EN",
+        "type": "input"
+      },
+      {
+        "num": "28",
+        "name": "VCC",
+        "type": "power_in"
+      },
+      {
+        "num": "27",
+        "name": "AUXn",
+        "type": "input"
+      },
+      {
+        "num": "26",
+        "name": "AUXp",
+        "type": "input"
+      },
+      {
+        "num": "25",
+        "name": "SBU2",
+        "type": "input"
+      },
+      {
+        "num": "24",
+        "name": "SBU1",
+        "type": "input"
+      },
+      {
+        "num": "23",
+        "name": "CTL1",
+        "type": "input"
+      },
+      {
+        "num": "22",
+        "name": "CTL0/SDA",
+        "type": "input"
+      },
+      {
+        "num": "21",
+        "name": "FLIP/SCL",
+        "type": "input"
+      },
+      {
+        "num": "20",
+        "name": "VCC",
+        "type": "power_in"
+      },
+      {
+        "num": "19",
+        "name": "TX2p",
+        "type": "input"
+      },
+      {
+        "num": "18",
+        "name": "TX2n",
+        "type": "input"
+      },
+      {
+        "num": "17",
+        "name": "I2C_EN",
+        "type": "input"
+      },
+      {
+        "num": "16",
+        "name": "RX2p",
+        "type": "input"
+      },
+      {
+        "num": "15",
+        "name": "RX2n",
+        "type": "input"
+      },
+      {
+        "num": "14",
+        "name": "EQ1",
+        "type": "input"
+      },
+      {
+        "num": "13",
+        "name": "RX1n",
+        "type": "input"
+      },
+      {
+        "num": "12",
+        "name": "RX1p",
+        "type": "input"
+      },
+      {
+        "num": "11",
+        "name": "EQ0",
+        "type": "input"
+      },
+      {
+        "num": "10",
+        "name": "TX1n",
+        "type": "input"
+      },
+      {
+        "num": "9",
+        "name": "TX1p",
+        "type": "input"
+      },
+      {
+        "num": "8",
+        "name": "SSTXp",
+        "type": "input"
+      },
+      {
+        "num": "7",
+        "name": "SSTXn",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "VCC",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "SSRXp",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "SSRXn",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "SSEQ1",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "DPEQ1",
+        "type": "input"
+      },
+      {
+        "num": "1",
+        "name": "NC",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-VL160",
+    "mpn": "VL160",
+    "kind": "ic",
+    "footprint": "LCSC:MQFN-28",
+    "lcsc": "C2841472",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "CC1",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "TX1_P",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "TX1_N",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "TX2_N",
+        "type": "input"
+      },
+      {
+        "num": "5",
+        "name": "TX2_P",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "RX1_P",
+        "type": "input"
+      },
+      {
+        "num": "7",
+        "name": "RX1_N",
+        "type": "input"
+      },
+      {
+        "num": "8",
+        "name": "RX2_N",
+        "type": "input"
+      },
+      {
+        "num": "9",
+        "name": "RX2_P",
+        "type": "input"
+      },
+      {
+        "num": "10",
+        "name": "REXT",
+        "type": "input"
+      },
+      {
+        "num": "11",
+        "name": "Vconn_OC",
+        "type": "input"
+      },
+      {
+        "num": "12",
+        "name": "Vconn_UVLO",
+        "type": "input"
+      },
+      {
+        "num": "13",
+        "name": "High_Z",
+        "type": "input"
+      },
+      {
+        "num": "14",
+        "name": "CS_1",
+        "type": "input"
+      },
+      {
+        "num": "15",
+        "name": "CS_2",
+        "type": "input"
+      },
+      {
+        "num": "16",
+        "name": "ATT_Status",
+        "type": "input"
+      },
+      {
+        "num": "17",
+        "name": "RXN",
+        "type": "input"
+      },
+      {
+        "num": "18",
+        "name": "RXP",
+        "type": "input"
+      },
+      {
+        "num": "19",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "20",
+        "name": "TXN",
+        "type": "input"
+      },
+      {
+        "num": "21",
+        "name": "TXP",
+        "type": "input"
+      },
+      {
+        "num": "22",
+        "name": "ORI_STATUS",
+        "type": "input"
+      },
+      {
+        "num": "23",
+        "name": "CSI_1",
+        "type": "input"
+      },
+      {
+        "num": "24",
+        "name": "CSI_2",
+        "type": "input"
+      },
+      {
+        "num": "25",
+        "name": "CE",
+        "type": "input"
+      },
+      {
+        "num": "26",
+        "name": "VCC5V",
+        "type": "input"
+      },
+      {
+        "num": "27",
+        "name": "Vconn_5Vin",
+        "type": "input"
+      },
+      {
+        "num": "28",
+        "name": "CC2",
+        "type": "input"
+      },
+      {
+        "num": "29",
+        "name": "EP",
+        "type": "power_in"
+      }
+    ],
+    "desc": "-｜导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-VL162",
+    "mpn": "VL162",
+    "kind": "ic",
+    "footprint": "LCSC:QFN-28-EP(3.5x4.5)",
+    "lcsc": "C19270896",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "CC1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "TX1_P",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "TX1_N",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "TX2_N",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "TX2_P",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "RX1_P",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "RX1_N",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "RX2_N",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "RX2_P",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "REXT",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "Vconn_OC",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "Vconn_UVLO",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "Vconn_MODE",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "CurrentSettingout",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "CurrentSettingout",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "Attached_Status",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "RX_N",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "RX_P",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "20",
+        "name": "TXN",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "TXP",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "ORI_STATUS",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "CurrentSettingin",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "CurrentSettingin",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "CE",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "VCC5V",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "Vconn_5Vin",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "CC2",
+        "type": "unspecified"
+      },
+      {
+        "num": "29",
+        "name": "EP",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-VL170",
+    "mpn": "VL170",
+    "kind": "ic",
+    "footprint": "LCSC:QFN-28_L4.5-W3.5-0.40-EP",
+    "lcsc": "C2940040",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "RX1_P",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "RX1_N",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "POL",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "TX1_P",
+        "type": "input"
+      },
+      {
+        "num": "5",
+        "name": "TX1_N",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "TX2_P",
+        "type": "input"
+      },
+      {
+        "num": "7",
+        "name": "TX2_N",
+        "type": "input"
+      },
+      {
+        "num": "8",
+        "name": "AMSEL",
+        "type": "input"
+      },
+      {
+        "num": "9",
+        "name": "RX2_P",
+        "type": "input"
+      },
+      {
+        "num": "10",
+        "name": "RX2_N",
+        "type": "input"
+      },
+      {
+        "num": "11",
+        "name": "CSBU1",
+        "type": "input"
+      },
+      {
+        "num": "12",
+        "name": "CSBU2",
+        "type": "input"
+      },
+      {
+        "num": "13",
+        "name": "SBU1",
+        "type": "input"
+      },
+      {
+        "num": "14",
+        "name": "SBU2",
+        "type": "input"
+      },
+      {
+        "num": "15",
+        "name": "LNA_N",
+        "type": "input"
+      },
+      {
+        "num": "16",
+        "name": "LNA_P",
+        "type": "input"
+      },
+      {
+        "num": "17",
+        "name": "EN",
+        "type": "input"
+      },
+      {
+        "num": "18",
+        "name": "LNB_N",
+        "type": "input"
+      },
+      {
+        "num": "19",
+        "name": "LNB_P",
+        "type": "input"
+      },
+      {
+        "num": "20",
+        "name": "LNC_N",
+        "type": "input"
+      },
+      {
+        "num": "21",
+        "name": "LNC_P",
+        "type": "input"
+      },
+      {
+        "num": "22",
+        "name": "VCC",
+        "type": "power_in"
+      },
+      {
+        "num": "23",
+        "name": "LND_N",
+        "type": "input"
+      },
+      {
+        "num": "24",
+        "name": "LND_P",
+        "type": "input"
+      },
+      {
+        "num": "25",
+        "name": "SSTX_N",
+        "type": "input"
+      },
+      {
+        "num": "26",
+        "name": "SSTX_P",
+        "type": "input"
+      },
+      {
+        "num": "27",
+        "name": "SSRX_N",
+        "type": "input"
+      },
+      {
+        "num": "28",
+        "name": "SSRX_P",
+        "type": "input"
+      },
+      {
+        "num": "29",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-VL171",
+    "mpn": "VL171",
+    "kind": "ic",
+    "footprint": "",
+    "lcsc": null,
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "RX1_P",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "RX1_N",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "POL",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "TX1_P",
+        "type": "input"
+      },
+      {
+        "num": "5",
+        "name": "TX1_N",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "TX2_P",
+        "type": "input"
+      },
+      {
+        "num": "7",
+        "name": "TX2_N",
+        "type": "input"
+      },
+      {
+        "num": "8",
+        "name": "AMSEL",
+        "type": "input"
+      },
+      {
+        "num": "9",
+        "name": "RX2_P",
+        "type": "input"
+      },
+      {
+        "num": "10",
+        "name": "RX2_N",
+        "type": "input"
+      },
+      {
+        "num": "11",
+        "name": "CSBU1",
+        "type": "input"
+      },
+      {
+        "num": "12",
+        "name": "CSBU2",
+        "type": "input"
+      },
+      {
+        "num": "13",
+        "name": "SBU1",
+        "type": "input"
+      },
+      {
+        "num": "14",
+        "name": "SBU2",
+        "type": "input"
+      },
+      {
+        "num": "15",
+        "name": "LNA_N",
+        "type": "input"
+      },
+      {
+        "num": "16",
+        "name": "LNA_P",
+        "type": "input"
+      },
+      {
+        "num": "17",
+        "name": "EN",
+        "type": "input"
+      },
+      {
+        "num": "18",
+        "name": "LNB_N",
+        "type": "input"
+      },
+      {
+        "num": "19",
+        "name": "LNB_P",
+        "type": "input"
+      },
+      {
+        "num": "20",
+        "name": "LNC_N",
+        "type": "input"
+      },
+      {
+        "num": "21",
+        "name": "LNC_P",
+        "type": "input"
+      },
+      {
+        "num": "22",
+        "name": "VCC",
+        "type": "power_in"
+      },
+      {
+        "num": "23",
+        "name": "LND_N",
+        "type": "input"
+      },
+      {
+        "num": "24",
+        "name": "LND_P",
+        "type": "input"
+      },
+      {
+        "num": "25",
+        "name": "SSTX_N",
+        "type": "input"
+      },
+      {
+        "num": "26",
+        "name": "SSTX_P",
+        "type": "input"
+      },
+      {
+        "num": "27",
+        "name": "SSRX_N",
+        "type": "input"
+      },
+      {
+        "num": "28",
+        "name": "SSRX_P",
+        "type": "input"
+      },
+      {
+        "num": "29",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-VL817-Q7-B0",
+    "mpn": "VL817-Q7(B0)",
+    "kind": "ic",
+    "footprint": "LCSC:QFN-76(9x9)",
+    "lcsc": "C209756",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "SSTX1+",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "SSTX1-",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "SSRX1+",
+        "type": "input"
+      },
+      {
+        "num": "5",
+        "name": "SSRX1-",
+        "type": "input"
+      },
+      {
+        "num": "7",
+        "name": "HSD1+",
+        "type": "input"
+      },
+      {
+        "num": "8",
+        "name": "HSD1-",
+        "type": "input"
+      },
+      {
+        "num": "10",
+        "name": "SSTX4+",
+        "type": "input"
+      },
+      {
+        "num": "11",
+        "name": "SSTX4-",
+        "type": "input"
+      },
+      {
+        "num": "13",
+        "name": "SSRX4+",
+        "type": "input"
+      },
+      {
+        "num": "14",
+        "name": "SSRX4-",
+        "type": "input"
+      },
+      {
+        "num": "16",
+        "name": "HSD4+",
+        "type": "input"
+      },
+      {
+        "num": "17",
+        "name": "HSD4-",
+        "type": "input"
+      },
+      {
+        "num": "18",
+        "name": "USBOC2",
+        "type": "input"
+      },
+      {
+        "num": "19",
+        "name": "USBPE2",
+        "type": "input"
+      },
+      {
+        "num": "23",
+        "name": "TESTEN",
+        "type": "input"
+      },
+      {
+        "num": "24",
+        "name": "RESET#",
+        "type": "input"
+      },
+      {
+        "num": "25",
+        "name": "USBOC1",
+        "type": "input"
+      },
+      {
+        "num": "26",
+        "name": "USBPE1",
+        "type": "input"
+      },
+      {
+        "num": "27",
+        "name": "USBOC4",
+        "type": "input"
+      },
+      {
+        "num": "28",
+        "name": "USBPE4",
+        "type": "input"
+      },
+      {
+        "num": "30",
+        "name": "GPIOB",
+        "type": "input"
+      },
+      {
+        "num": "31",
+        "name": "GPIOA",
+        "type": "input"
+      },
+      {
+        "num": "36",
+        "name": "GPIO2/SMCLK/USBHID",
+        "type": "input"
+      },
+      {
+        "num": "37",
+        "name": "GPIO1/SMDAT/USBSUS",
+        "type": "input"
+      },
+      {
+        "num": "39",
+        "name": "LX",
+        "type": "input"
+      },
+      {
+        "num": "41",
+        "name": "USBOC3",
+        "type": "input"
+      },
+      {
+        "num": "42",
+        "name": "USBPE3",
+        "type": "input"
+      },
+      {
+        "num": "44",
+        "name": "EXTPWRON",
+        "type": "input"
+      },
+      {
+        "num": "45",
+        "name": "VBUSDET",
+        "type": "input"
+      },
+      {
+        "num": "47",
+        "name": "SSTX0-",
+        "type": "input"
+      },
+      {
+        "num": "48",
+        "name": "SSTX0+",
+        "type": "input"
+      },
+      {
+        "num": "50",
+        "name": "SSRX0-",
+        "type": "input"
+      },
+      {
+        "num": "51",
+        "name": "SSRX0+",
+        "type": "input"
+      },
+      {
+        "num": "53",
+        "name": "HSD0+",
+        "type": "input"
+      },
+      {
+        "num": "54",
+        "name": "HSD0-",
+        "type": "input"
+      },
+      {
+        "num": "57",
+        "name": "SSREXT",
+        "type": "input"
+      },
+      {
+        "num": "68",
+        "name": "SSTX2+",
+        "type": "input"
+      },
+      {
+        "num": "69",
+        "name": "SSTX2-",
+        "type": "input"
+      },
+      {
+        "num": "71",
+        "name": "SSRX2+",
+        "type": "input"
+      },
+      {
+        "num": "72",
+        "name": "SSRX2-",
+        "type": "input"
+      },
+      {
+        "num": "74",
+        "name": "HSD2+",
+        "type": "input"
+      },
+      {
+        "num": "75",
+        "name": "HSD2-",
+        "type": "input"
+      },
+      {
+        "num": "59",
+        "name": "SSTX3+",
+        "type": "input"
+      },
+      {
+        "num": "60",
+        "name": "SSTX3-",
+        "type": "input"
+      },
+      {
+        "num": "62",
+        "name": "SSRX3+",
+        "type": "input"
+      },
+      {
+        "num": "63",
+        "name": "SSRX3-",
+        "type": "input"
+      },
+      {
+        "num": "65",
+        "name": "HSD3+",
+        "type": "input"
+      },
+      {
+        "num": "66",
+        "name": "HSD3-",
+        "type": "input"
+      },
+      {
+        "num": "77",
+        "name": "EP",
+        "type": "power_in"
+      },
+      {
+        "num": "76",
+        "name": "VCC11M",
+        "type": "input"
+      },
+      {
+        "num": "73",
+        "name": "VCC33_L2",
+        "type": "input"
+      },
+      {
+        "num": "70",
+        "name": "VCC11_L2",
+        "type": "input"
+      },
+      {
+        "num": "67",
+        "name": "VCCD1",
+        "type": "input"
+      },
+      {
+        "num": "64",
+        "name": "VCC33_L3",
+        "type": "input"
+      },
+      {
+        "num": "61",
+        "name": "VCC11_L3",
+        "type": "input"
+      },
+      {
+        "num": "58",
+        "name": "VCC33M",
+        "type": "input"
+      },
+      {
+        "num": "52",
+        "name": "VCC33_L0",
+        "type": "input"
+      },
+      {
+        "num": "49",
+        "name": "VCC11_L0",
+        "type": "input"
+      },
+      {
+        "num": "46",
+        "name": "VCCD4",
+        "type": "input"
+      },
+      {
+        "num": "43",
+        "name": "VCC33D1",
+        "type": "input"
+      },
+      {
+        "num": "40",
+        "name": "VCC11FB",
+        "type": "input"
+      },
+      {
+        "num": "38",
+        "name": "VCC5I",
+        "type": "input"
+      },
+      {
+        "num": "35",
+        "name": "USBLED1/SPISI",
+        "type": "input"
+      },
+      {
+        "num": "34",
+        "name": "USBLED2/SPICK",
+        "type": "input"
+      },
+      {
+        "num": "33",
+        "name": "USBLED3/SPISO",
+        "type": "input"
+      },
+      {
+        "num": "32",
+        "name": "USBLED4/SPICS",
+        "type": "input"
+      },
+      {
+        "num": "29",
+        "name": "VCC33D2",
+        "type": "input"
+      },
+      {
+        "num": "22",
+        "name": "VCCD3",
+        "type": "input"
+      },
+      {
+        "num": "21",
+        "name": "VCC33O",
+        "type": "input"
+      },
+      {
+        "num": "20",
+        "name": "VCCLDO5",
+        "type": "input"
+      },
+      {
+        "num": "15",
+        "name": "VCC33_L4",
+        "type": "input"
+      },
+      {
+        "num": "12",
+        "name": "VCC11_L4",
+        "type": "input"
+      },
+      {
+        "num": "9",
+        "name": "VCCD2",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "VCC33_L1",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "VCC11_L1",
+        "type": "input"
+      },
+      {
+        "num": "55",
+        "name": "SSXI",
+        "type": "input"
+      },
+      {
+        "num": "56",
+        "name": "SSXO",
+        "type": "input"
+      }
+    ],
+    "desc": "-｜导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-VL822-QFN76",
+    "mpn": "VL822-QFN76",
+    "kind": "ic",
+    "footprint": "LCSC:QFN-76(9x9)",
+    "lcsc": "C2841047",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "USBOC1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "USBPE1",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "SSTX1+",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "SSTX1–",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "VCC10I",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "SSRX1+",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "SSRX1–",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "VCC10I",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "HSD1+",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "HSD1–",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "12",
+        "name": "SSTX2+",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "SSTX2–",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "VCC10I",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "SSRX2+",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "SSRX2–",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "VCC33I",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "HSD2+",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "HSD2–",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "USBOC3",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "USBPE3",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "HSD3+",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "HSD3–",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "VCC33I",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "SSTX3+",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "SSTX3–",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "VCC10I",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "SSRX3+",
+        "type": "unspecified"
+      },
+      {
+        "num": "29",
+        "name": "SSRX3–",
+        "type": "unspecified"
+      },
+      {
+        "num": "30",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "31",
+        "name": "SSTX4+",
+        "type": "unspecified"
+      },
+      {
+        "num": "32",
+        "name": "SSTX4–",
+        "type": "unspecified"
+      },
+      {
+        "num": "33",
+        "name": "VCC10I",
+        "type": "unspecified"
+      },
+      {
+        "num": "34",
+        "name": "SSRX4+",
+        "type": "unspecified"
+      },
+      {
+        "num": "35",
+        "name": "SSRX4–",
+        "type": "unspecified"
+      },
+      {
+        "num": "36",
+        "name": "VCC10I",
+        "type": "unspecified"
+      },
+      {
+        "num": "37",
+        "name": "HSD4+",
+        "type": "unspecified"
+      },
+      {
+        "num": "38",
+        "name": "HSD4–",
+        "type": "unspecified"
+      },
+      {
+        "num": "39",
+        "name": "USBPE4",
+        "type": "unspecified"
+      },
+      {
+        "num": "40",
+        "name": "USBOC4",
+        "type": "unspecified"
+      },
+      {
+        "num": "41",
+        "name": "USBOC0",
+        "type": "unspecified"
+      },
+      {
+        "num": "42",
+        "name": "USBPE0",
+        "type": "unspecified"
+      },
+      {
+        "num": "43",
+        "name": "VBUSDET0",
+        "type": "unspecified"
+      },
+      {
+        "num": "44",
+        "name": "USB3XO",
+        "type": "unspecified"
+      },
+      {
+        "num": "45",
+        "name": "USB3XI",
+        "type": "unspecified"
+      },
+      {
+        "num": "46",
+        "name": "VCC33I",
+        "type": "unspecified"
+      },
+      {
+        "num": "47",
+        "name": "REXT",
+        "type": "unspecified"
+      },
+      {
+        "num": "48",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "49",
+        "name": "SSTX0–",
+        "type": "unspecified"
+      },
+      {
+        "num": "50",
+        "name": "SSTX0+",
+        "type": "unspecified"
+      },
+      {
+        "num": "51",
+        "name": "VCC10I",
+        "type": "unspecified"
+      },
+      {
+        "num": "52",
+        "name": "SSRX0–",
+        "type": "unspecified"
+      },
+      {
+        "num": "53",
+        "name": "SSRX0+",
+        "type": "unspecified"
+      },
+      {
+        "num": "54",
+        "name": "VCC10I",
+        "type": "unspecified"
+      },
+      {
+        "num": "55",
+        "name": "HSD0+",
+        "type": "unspecified"
+      },
+      {
+        "num": "56",
+        "name": "HSD0–",
+        "type": "unspecified"
+      },
+      {
+        "num": "57",
+        "name": "GPIO0/HID0",
+        "type": "unspecified"
+      },
+      {
+        "num": "58",
+        "name": "GPIO1/HID1",
+        "type": "unspecified"
+      },
+      {
+        "num": "59",
+        "name": "GPIO2/HID2",
+        "type": "unspecified"
+      },
+      {
+        "num": "60",
+        "name": "GPIO3/HID3",
+        "type": "unspecified"
+      },
+      {
+        "num": "61",
+        "name": "GPIO4/HID4",
+        "type": "unspecified"
+      },
+      {
+        "num": "62",
+        "name": "VCC33I",
+        "type": "unspecified"
+      },
+      {
+        "num": "63",
+        "name": "GPIO5/EXTPWRON/WAKE",
+        "type": "unspecified"
+      },
+      {
+        "num": "64",
+        "name": "GPIO6/USBSUS",
+        "type": "unspecified"
+      },
+      {
+        "num": "65",
+        "name": "GPIO7/SMDAT",
+        "type": "unspecified"
+      },
+      {
+        "num": "66",
+        "name": "GPIO8/SMCLK",
+        "type": "unspecified"
+      },
+      {
+        "num": "67",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "68",
+        "name": "RESET#",
+        "type": "unspecified"
+      },
+      {
+        "num": "69",
+        "name": "USBLED1/SPISI",
+        "type": "unspecified"
+      },
+      {
+        "num": "70",
+        "name": "USBLED2/SPICK",
+        "type": "unspecified"
+      },
+      {
+        "num": "71",
+        "name": "USBLED3/SPISO",
+        "type": "unspecified"
+      },
+      {
+        "num": "72",
+        "name": "USBLED4/SPICS",
+        "type": "unspecified"
+      },
+      {
+        "num": "73",
+        "name": "VCC33I",
+        "type": "unspecified"
+      },
+      {
+        "num": "74",
+        "name": "TESTEN",
+        "type": "unspecified"
+      },
+      {
+        "num": "75",
+        "name": "USBOC2",
+        "type": "unspecified"
+      },
+      {
+        "num": "76",
+        "name": "USBPE2",
+        "type": "unspecified"
+      },
+      {
+        "num": "77",
+        "name": "EP",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-W25Q80DVSNIG",
+    "mpn": "W25Q80DVSNIG",
+    "kind": "ic",
+    "footprint": "LCSC:SOIC-8_150mil",
+    "lcsc": "C115408",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "/CS",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "DO(IO1)",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "/WP(IO2)",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "DI(IO0)",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "CLK",
+        "type": "input"
+      },
+      {
+        "num": "7",
+        "name": "/HOLD(IO3)",
+        "type": "input"
+      },
+      {
+        "num": "8",
+        "name": "VCC",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-W25Q80DVUXIE",
+    "mpn": "W25Q80DVUXIE",
+    "kind": "ic",
+    "footprint": "LCSC:USON-8-EP(2x3)",
+    "lcsc": "C401667",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "CS#",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "DO(IO1)",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "WP#(IO2)",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "DI(IO0)",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "CLK",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "HOLD#(IO3)",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "VCC",
+        "type": "power_in"
+      },
+      {
+        "num": "9",
+        "name": "EP",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-WAFER-XH254WZ-2A",
+    "mpn": "WAFER-XH254WZ-2A",
+    "kind": "ic",
+    "footprint": "LCSC:插件,P=2.5mm",
+    "lcsc": "C7432691",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-X6511WV-18H-C60D30",
+    "mpn": "X6511WV-18H-C60D30",
+    "kind": "ic",
+    "footprint": "LCSC:插件,P=2.54mm",
+    "lcsc": "C725950",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "5",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "6",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "7",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "8",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "9",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "10",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "11",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "12",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "13",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "14",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "15",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "16",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "17",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "18",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-ZX-MX1.25-2PZZ",
+    "mpn": "ZX-MX1.25-2PZZ",
+    "kind": "ic",
+    "footprint": "LCSC:插件,P=1.25mm",
+    "lcsc": "C7430458",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-BLM18KG221SN1D",
+    "mpn": "BLM18KG221SN1D",
+    "kind": "inductor",
+    "footprint": "Inductor_SMD:L_0603_1608Metric",
+    "lcsc": "C88980",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-BLM18SG700TN1D",
+    "mpn": "BLM18SG700TN1D",
+    "kind": "inductor",
+    "footprint": "Inductor_SMD:L_0603_1608Metric",
+    "lcsc": "C113031",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CD43-100M",
+    "mpn": "CD43-100M",
+    "kind": "inductor",
+    "footprint": "LCSC:IND-SMD_L4.5-W4.0_CD43",
+    "value": "10uH",
+    "lcsc": "C18734467",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "desc": "非屏蔽电感｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-FNR4030S4R7MT",
+    "mpn": "FNR4030S4R7MT",
+    "kind": "inductor",
+    "footprint": "LCSC:SMD,4x4mm",
+    "value": "4.7uH",
+    "lcsc": "C167874",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "desc": "磁胶屏蔽绕线合金电感｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-FTC252012S2R2MBCA",
+    "mpn": "FTC252012S2R2MBCA",
+    "kind": "inductor",
+    "footprint": "LCSC:1008",
+    "value": "2.2uH",
+    "lcsc": "C5832372",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "desc": "一体成型电感｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-FXL0420-1R0-M",
+    "mpn": "FXL0420-1R0-M",
+    "kind": "inductor",
+    "footprint": "LCSC:SMD,4.2x4.4mm",
+    "value": "1uH",
+    "lcsc": "C167203",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "desc": "一体成型电感｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-FXL0420-4R7-M",
+    "mpn": "FXL0420-4R7-M",
+    "kind": "inductor",
+    "footprint": "LCSC:SMD,4.4x4.2mm",
+    "value": "4.7uH",
+    "lcsc": "C167208",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "desc": "一体成型电感｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-FXL0650-6R8-M",
+    "mpn": "FXL0650-6R8-M",
+    "kind": "inductor",
+    "footprint": "LCSC:SMD,6.6x7mm",
+    "value": "6.8uH",
+    "lcsc": "C475530",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "desc": "一体成型电感｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-MCS0420-2R2MN2",
+    "mpn": "MCS0420-2R2MN2",
+    "kind": "inductor",
+    "footprint": "LCSC:SMD,4x4.6x2mm",
+    "value": "2.2uH",
+    "lcsc": "C442397",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-MCS25GD-4R7MMP",
+    "mpn": "MCS25GD-4R7MMP",
+    "kind": "inductor",
+    "footprint": "LCSC:SMD",
+    "value": "4.7uH",
+    "lcsc": "C443497",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-SLO0630H1R0MTT",
+    "mpn": "SLO0630H1R0MTT",
+    "kind": "inductor",
+    "footprint": "LCSC:SMD",
+    "value": "1uH",
+    "lcsc": "C207836",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-GL0805UR01",
+    "mpn": "GL0805UR01",
+    "kind": "led",
+    "footprint": "Resistor_SMD:R_0805_2012Metric",
+    "lcsc": "C51933307",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "C",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "A",
+        "type": "passive"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-LTST-C190YKT",
+    "mpn": "LTST-C190YKT",
+    "kind": "led",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "lcsc": "C125097",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "+",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "-",
+        "type": "passive"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-NCD0603G1",
+    "mpn": "NCD0603G1",
+    "kind": "led",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "lcsc": "C84267",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "A",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "K",
+        "type": "passive"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-XL-1608SURC-06",
+    "mpn": "XL-1608SURC-06",
+    "kind": "led",
+    "footprint": "LCSC:LED0603-RD_RED",
+    "lcsc": "C965799",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "K",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "A",
+        "type": "passive"
+      }
+    ],
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-XL-1608UGC-04",
+    "mpn": "XL-1608UGC-04",
+    "kind": "led",
+    "footprint": "LCSC:LED0603-RD_GREEN",
+    "lcsc": "C965804",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "K",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "A",
+        "type": "passive"
+      }
+    ],
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-XL-2835WWC-02",
+    "mpn": "XL-2835WWC-02",
+    "kind": "led",
+    "footprint": "LCSC:LED-SMD_L3.5-W2.8-R-RD",
+    "lcsc": "C2843875",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "K",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "A",
+        "type": "passive"
+      }
+    ],
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-XL-3528RGBW-2812B",
+    "mpn": "XL-3528RGBW-2812B",
+    "kind": "led",
+    "footprint": "LCSC:LED-SMD_4P-L3.5-W2.8-BR-1",
+    "lcsc": "C2890364",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "GND",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "DI",
+        "type": "passive"
+      },
+      {
+        "num": "3",
+        "name": "VDD",
+        "type": "passive"
+      },
+      {
+        "num": "4",
+        "name": "DO",
+        "type": "passive"
+      }
+    ],
+    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-JW5359MSOTB-TR",
+    "mpn": "JW5359MSOTB#TR",
+    "kind": "regulator",
+    "footprint": "Package_TO_SOT_SMD:SOT-23-6",
+    "lcsc": "C42685544",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "SW",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "VIN",
+        "type": "power_in"
+      },
+      {
+        "num": "4",
+        "name": "FB",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "EN",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "BST",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-MT9284-28J",
+    "mpn": "MT9284-28J",
+    "kind": "regulator",
+    "footprint": "Package_TO_SOT_SMD:SOT-23-6",
+    "lcsc": "C181780",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "SW",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "FB",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "EN",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "OV",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "VIN",
+        "type": "power_in"
+      }
+    ],
+    "desc": "-｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-SY6280AAAC",
+    "mpn": "SY6280AAAC",
+    "kind": "regulator",
+    "footprint": "LCSC:TSOT-23-5_L2.9-W1.6-P0.95-LS2.8-BL",
+    "lcsc": "C207620",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "OUT",
+        "type": "power_out"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "ISET",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "EN",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "IN",
+        "type": "power_in"
+      }
+    ],
+    "desc": "高侧开关｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-SY6288CAAC",
+    "mpn": "SY6288CAAC",
+    "kind": "regulator",
+    "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+    "lcsc": "C111830",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "OUT",
+        "type": "power_out"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "OCB",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "EN/ENB",
+        "type": "input"
+      },
+      {
+        "num": "5",
+        "name": "IN",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-SY8088IAAC",
+    "mpn": "SY8088IAAC",
+    "kind": "regulator",
+    "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+    "lcsc": "C479072",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "EN",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "LX",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "IN",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "FB",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-TD1583",
+    "mpn": "TD1583",
+    "kind": "regulator",
+    "footprint": "LCSC:SOP-8(4.9x3.9x1.27)",
+    "lcsc": "C9900001157",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "NC",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "VIN",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "SW",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "FB",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "NC",
+        "type": "input"
+      },
+      {
+        "num": "7",
+        "name": "EN",
+        "type": "input"
+      },
+      {
+        "num": "8",
+        "name": "NC",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-TLV62569DBVR",
+    "mpn": "TLV62569DBVR",
+    "kind": "regulator",
+    "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+    "lcsc": "C141836",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "EN",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "SW",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "VIN",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "FB",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-TPS82130SILR",
+    "mpn": "TPS82130SILR",
+    "kind": "regulator",
+    "footprint": "LCSC:USIP-8",
+    "lcsc": "C473914",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "EN",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "VIN",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "4",
+        "name": "VOUT",
+        "type": "power_out"
+      },
+      {
+        "num": "5",
+        "name": "VOUT",
+        "type": "power_out"
+      },
+      {
+        "num": "6",
+        "name": "FB",
+        "type": "input"
+      },
+      {
+        "num": "7",
+        "name": "PG",
+        "type": "input"
+      },
+      {
+        "num": "8",
+        "name": "SS/TR",
+        "type": "input"
+      },
+      {
+        "num": "9",
+        "name": "EP",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-WL2803E18-5-TR",
+    "mpn": "WL2803E18-5/TR",
+    "kind": "regulator",
+    "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+    "lcsc": "C467850",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "VIN",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "EN",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "NC",
+        "type": "input"
+      },
+      {
+        "num": "5",
+        "name": "VOUT",
+        "type": "power_out"
+      }
+    ],
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0402WGF0000TCE",
+    "mpn": "0402WGF0000TCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "0Ω",
+    "lcsc": "C17168",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 0
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0402WGF1000TCE",
+    "mpn": "0402WGF1000TCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "100Ω",
+    "lcsc": "C25076",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 100
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0402WGF1002TCE",
+    "mpn": "0402WGF1002TCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "10kΩ",
+    "lcsc": "C25744",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 10000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0402WGF1003TCE",
+    "mpn": "0402WGF1003TCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "100kΩ",
+    "lcsc": "C25741",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 100000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0402WGF1004TCE",
+    "mpn": "0402WGF1004TCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "1MΩ",
+    "lcsc": "C26083",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 1000000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0402WGF1242TCE",
+    "mpn": "0402WGF1242TCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "12.4kΩ",
+    "lcsc": "C11692",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 12400
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0402WGF1803TCE",
+    "mpn": "0402WGF1803TCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "180kΩ",
+    "lcsc": "C25760",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 180000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0402WGF2004TCE",
+    "mpn": "0402WGF2004TCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "2MΩ",
+    "lcsc": "C11512",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 2000000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0402WGF2201TCE",
+    "mpn": "0402WGF2201TCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "2.2kΩ",
+    "lcsc": "C25879",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 2200
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0402WGF3162TCE",
+    "mpn": "0402WGF3162TCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "31.6kΩ",
+    "lcsc": "C11463",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 31600
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0402WGF4701TCE",
+    "mpn": "0402WGF4701TCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "4.7kΩ",
+    "lcsc": "C25900",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 4700
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0402WGF4990TCE",
+    "mpn": "0402WGF4990TCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "499Ω",
+    "lcsc": "C4125",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 499
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0402WGF4992TCE",
+    "mpn": "0402WGF4992TCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "49.9kΩ",
+    "lcsc": "C25897",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 49900
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0402WGF5101TCE",
+    "mpn": "0402WGF5101TCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "5.1kΩ",
+    "lcsc": "C25905",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 5100
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0402WGF6341TCE",
+    "mpn": "0402WGF6341TCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "6.34kΩ",
+    "lcsc": "C45013",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 6340
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0402WGF6800TCE",
+    "mpn": "0402WGF6800TCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "680Ω",
+    "lcsc": "C25130",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 680
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0402WGF8062TCE",
+    "mpn": "0402WGF8062TCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "80.6kΩ",
+    "lcsc": "C25921",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 80600
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0603WAF0000T5E",
+    "mpn": "0603WAF0000T5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "0Ω",
+    "lcsc": "C21189",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 0
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-0603WAF1000T5E",
+    "mpn": "0603WAF1000T5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "100Ω",
+    "lcsc": "C22775",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 100
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-0603WAF1001T5E",
+    "mpn": "0603WAF1001T5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "1kΩ",
+    "lcsc": "C21190",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 1000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0603WAF1002T5E",
+    "mpn": "0603WAF1002T5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "10kΩ",
+    "lcsc": "C25804",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 10000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-0603WAF1003T5E",
+    "mpn": "0603WAF1003T5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "100kΩ",
+    "lcsc": "C25803",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 100000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-0603WAF100KT5E",
+    "mpn": "0603WAF100KT5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "1Ω",
+    "lcsc": "C22936",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 1
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-0603WAF2002T5E",
+    "mpn": "0603WAF2002T5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "20kΩ",
+    "lcsc": "C4184",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 20000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-0603WAF200KT5E",
+    "mpn": "0603WAF200KT5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "2Ω",
+    "lcsc": "C22977",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 2
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-0603WAF2202T5E",
+    "mpn": "0603WAF2202T5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "22kΩ",
+    "lcsc": "C31850",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 22000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-0603WAF220JT5E",
+    "mpn": "0603WAF220JT5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "22Ω",
+    "lcsc": "C23345",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 22
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-0603WAF3000T5E",
+    "mpn": "0603WAF3000T5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "300Ω",
+    "lcsc": "C23025",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 300
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-0603WAF4701T5E",
+    "mpn": "0603WAF4701T5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "4.7kΩ",
+    "lcsc": "C23162",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 4700
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-0603WAF4702T5E",
+    "mpn": "0603WAF4702T5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "47kΩ",
+    "lcsc": "C25819",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 47000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-0603WAF5101T5E",
+    "mpn": "0603WAF5101T5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "5.1kΩ",
+    "lcsc": "C23186",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 5100
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-0603WAF6801T5E",
+    "mpn": "0603WAF6801T5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "6.8kΩ",
+    "lcsc": "C23212",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 6800
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-0603WAF7502T5E",
+    "mpn": "0603WAF7502T5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "75kΩ",
+    "lcsc": "C23242",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 75000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-0805W8F1002T5E",
+    "mpn": "0805W8F1002T5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0805_2012Metric",
+    "value": "10kΩ",
+    "lcsc": "C17414",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 10000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-0805W8F1003T5E",
+    "mpn": "0805W8F1003T5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0805_2012Metric",
+    "value": "100kΩ",
+    "lcsc": "C149504",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 100000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-0805W8F2002T5E",
+    "mpn": "0805W8F2002T5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0805_2012Metric",
+    "value": "20kΩ",
+    "lcsc": "C4328",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 20000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-0805W8F200KT5E",
+    "mpn": "0805W8F200KT5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0805_2012Metric",
+    "value": "2Ω",
+    "lcsc": "C17606",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 2
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-0805W8F500LT5E",
+    "mpn": "0805W8F500LT5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0805_2012Metric",
+    "value": "500mΩ",
+    "lcsc": "C28319",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 0.5
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-0805W8F5101T5E",
+    "mpn": "0805W8F5101T5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0805_2012Metric",
+    "value": "5.1kΩ",
+    "lcsc": "C27834",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 5100
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-0805W8F8202T5E",
+    "mpn": "0805W8F8202T5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0805_2012Metric",
+    "value": "82kΩ",
+    "lcsc": "C17840",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 82000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-FRC0402F10R0TS",
+    "mpn": "FRC0402F10R0TS",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "10Ω",
+    "lcsc": "C2906862",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 10
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-FRC0402F1243TS",
+    "mpn": "FRC0402F1243TS",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "124kΩ",
+    "lcsc": "C2933070",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 124000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-FRC0402F3002TS",
+    "mpn": "FRC0402F3002TS",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "30kΩ",
+    "lcsc": "C2909347",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 30000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-FRC0402F4503TS",
+    "mpn": "FRC0402F4503TS",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "450kΩ",
+    "lcsc": "C5159688",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 450000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-FRC0402F5103TS",
+    "mpn": "FRC0402F5103TS",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "510kΩ",
+    "lcsc": "C2909365",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 510000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-FRC0402F7502TS",
+    "mpn": "FRC0402F7502TS",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "75kΩ",
+    "lcsc": "C2909383",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 75000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-FRC0603F8202TS",
+    "mpn": "FRC0603F8202TS",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "82kΩ",
+    "lcsc": "C2907072",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 82000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-FRC0805J472-TS",
+    "mpn": "FRC0805J472 TS",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0805_2012Metric",
+    "value": "4.7kΩ",
+    "lcsc": "C2907326",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 4700
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-JER1206F1R030",
+    "mpn": "JER1206F1R030",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_1206_3216Metric",
+    "value": "30mΩ",
+    "lcsc": "C46634438",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 0.03
+    },
+    "desc": "采样电阻；合金电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-RC0402FR-07220KL",
+    "mpn": "RC0402FR-07220KL",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "220kΩ",
+    "lcsc": "C138030",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 220000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-RC0402FR-072ML",
+    "mpn": "RC0402FR-072ML",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "2MΩ",
+    "lcsc": "C138014",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 2000000
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-RC0402JR-072R2L",
+    "mpn": "RC0402JR-072R2L",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "2.2Ω",
+    "lcsc": "C163444",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 2.2
+    },
+    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-RE1206F1R080",
+    "mpn": "RE1206F1R080",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_1206_3216Metric",
+    "value": "80mΩ",
+    "lcsc": "C46961741",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 0.08
+    },
+    "desc": "采样电阻；合金电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-Res_0402",
+    "mpn": "Res_0402",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "10K",
+    "lcsc": null,
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 10000
+    },
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-Res_0603",
+    "mpn": "Res_0603",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "10K",
+    "lcsc": null,
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 10000
+    },
+    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-RT0402BRE0720K5L",
+    "mpn": "RT0402BRE0720K5L",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "20.5kΩ",
+    "lcsc": "C853123",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 20500
+    },
+    "desc": "薄膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-SDNT1005X103F3950FTF",
+    "mpn": "SDNT1005X103F3950FTF",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "lcsc": "C95939",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  }
+];

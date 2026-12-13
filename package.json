@@ -13,6 +13,7 @@
     "build": "tsc -p tsconfig.json",
     "test:guard": "tsx scripts/guard-check.ts",
     "mock:model": "node scripts/mock-model.cjs",
+    "import:parts": "tsx src/library/import-epru.ts",
     "start": "tsx src/server.ts",
     "serve": "tsx src/server.ts"
   },

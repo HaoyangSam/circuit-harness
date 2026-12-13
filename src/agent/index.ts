@@ -1,4 +1,4 @@
-import { allParts } from "../library/parts.js";
+import { allParts, coreParts } from "../library/parts.js";
 import { DesignSchema, describeParseError } from "../ir/schema.js";
 import { buildDesign } from "../pipeline.js";
 import type { Issue } from "../ir/issues.js";
@@ -179,12 +179,20 @@ export function createProvider(profile: ModelProfile | null = activeProfile()): 
 const NO_MODEL = "未配置模型。请打开网页右上角「模型」填好供应商、模型与密钥，或设置 CIRCUIT_API_KEY 等环境变量。";
 
 function partsCatalog(): string {
-  return allParts()
+  const core = coreParts();
+  const coreIds = new Set(core.map((p) => p.id));
+  const coreText = core
     .map((p) => {
       const pins = p.pins.map((x) => `${x.num}:${x.name}(${x.type})`).join(" ");
       return `- ${p.id} | ${p.mpn} | ${p.kind} | ${p.footprint} | 引脚: ${pins}`;
     })
     .join("\n");
+  // 导入库有两百多个真实器件，逐条列引脚会把提示词撑爆，这里只给摘要
+  const importedText = allParts()
+    .filter((p) => !coreIds.has(p.id))
+    .map((p) => `- ${p.id} | ${p.mpn} | ${p.kind} | ${p.value ?? ""} | ${p.footprint} | ${p.pins.length}脚`)
+    .join("\n");
+  return `${coreText}\n\n真实工程导入库（摘要；引脚以库中定义为准，不要臆造脚号）：\n${importedText}`;
 }
 
 const SYSTEM = `你是一名资深硬件工程师，负责把需求转换成机器可校验的电路设计数据（Design IR）。

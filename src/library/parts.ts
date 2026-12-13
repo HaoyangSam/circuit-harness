@@ -1,4 +1,5 @@
 import type { PinType } from "../ir/schema.js";
+import { IMPORTED_PARTS } from "./imported.js";
 
 export type PartKind =
   | "resistor"
@@ -522,20 +523,47 @@ const PARTS: PartDef[] = [
   },
 ];
 
-const INDEX = new Map(PARTS.map((p) => [p.id, p]));
+/**
+ * 手写库 + 从真实立创工程导入的器件。
+ * 导入件与手写件冲突时以手写件为准（同 id / 同 LCSC / 同型号都算重复），
+ * 这样导入器可以放心重跑，不会把已有的 SOT-23-5 LDO、USB-C 覆盖掉。
+ */
+function mergeImported(): PartDef[] {
+  const norm = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const ids = new Set(PARTS.map((p) => p.id));
+  const lcsc = new Set(PARTS.map((p) => p.lcsc).filter(Boolean));
+  const mpn = new Set(PARTS.map((p) => norm(p.mpn)));
+  const extra: PartDef[] = [];
+  for (const p of IMPORTED_PARTS) {
+    if (ids.has(p.id) || (p.lcsc && lcsc.has(p.lcsc)) || mpn.has(norm(p.mpn))) continue;
+    ids.add(p.id);
+    if (p.lcsc) lcsc.add(p.lcsc);
+    mpn.add(norm(p.mpn));
+    extra.push(p);
+  }
+  return [...PARTS, ...extra];
+}
+
+const ALL_PARTS = mergeImported();
+const INDEX = new Map(ALL_PARTS.map((p) => [p.id, p]));
 
 export function getPart(id: string): PartDef | undefined {
   return INDEX.get(id);
 }
 
 export function allParts(): PartDef[] {
+  return ALL_PARTS;
+}
+
+/** 手写并经过验证的常用件；提示词里给全引脚，导入件只给摘要 */
+export function coreParts(): PartDef[] {
   return PARTS;
 }
 
 /** 用于错误提示：给出最接近的几个候选，帮助模型自我纠正 */
 export function suggestParts(id: string, limit = 3): string[] {
   const needle = id.toLowerCase();
-  return PARTS.map((p) => p.id)
+  return ALL_PARTS.map((p) => p.id)
     .filter((pid) => {
       const a = pid.toLowerCase();
       return a.includes(needle.slice(0, 3)) || needle.includes(a.slice(0, 3));
