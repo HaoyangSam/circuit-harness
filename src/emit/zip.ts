@@ -23,6 +23,14 @@ interface Entry {
 }
 
 export function writeZip(zipPath: string, files: Array<{ name: string; path: string }>): string[] {
+  return writeZipEntries(
+    zipPath,
+    files.map((f) => ({ name: f.name, data: readFileSync(f.path) })),
+  );
+}
+
+/** 直接写内存里的条目（.epru 发射器用：工程文件内容在内存里拼出来） */
+export function writeZipEntries(zipPath: string, files: Array<{ name: string; data: Buffer }>): string[] {
   const entries: Entry[] = [];
   const chunks: Buffer[] = [];
   let offset = 0;
@@ -30,7 +38,7 @@ export function writeZip(zipPath: string, files: Array<{ name: string; path: str
   const DOS_DATE = 0x0021; // 1980-01-01
 
   for (const f of files) {
-    const data = readFileSync(f.path);
+    const data = f.data;
     const nameBuf = Buffer.from(f.name, "utf8");
     const crc = crc32(data);
 

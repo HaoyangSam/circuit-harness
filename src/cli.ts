@@ -8,6 +8,7 @@ import { allParts, getPart } from "./library/parts.js";
 import { currentBindings, isValidCnum, setBinding } from "./library/lcsc.js";
 import { findKicadCli } from "./backends/kicad.js";
 import { writeLcedaBundle } from "./emit/lceda.js";
+import { checkEpru, sliceParts, writeEpro2 } from "./emit/epru.js";
 import { buildPcb, exportFabrication } from "./backends/pcb.js";
 
 const C = {
@@ -63,6 +64,7 @@ ${C.bold}用法${C.reset}
   circuit parts [关键字]
   circuit pcb <设计文件> [--out 目录] [--route]   生成 PCB（--route 调 Freerouting 布线）
   circuit lcsc                      查看料号绑定状态
+  circuit epru [--out DIR]          生成立创EDA 原生工程最小切片并自检
   circuit lcsc set <器件id> <C编号>  记录立创编号（--price / --stock 可选）
   circuit doctor
   circuit serve [--port 5178]
@@ -366,6 +368,26 @@ async function main() {
       console.log(`  原理图 ${C.cyan}${join(outDir, "report.html")}${C.reset}`);
       console.log(`  板文件 ${C.cyan}${pcb.pcbPath}${C.reset}`);
       console.log(`  Gerber ${C.cyan}${fab.gerberDir}${C.reset}\n`);
+      break;
+    }
+    case "epru": {
+      const outDir = resolve(String(flags.get("out") ?? join("out", "epru")));
+      banner("立创EDA 原生工程最小切片（.epro2）");
+      const result = writeEpro2(outDir, { title: "circuit-slice", parts: sliceParts() });
+      console.log(`   ${C.dim}→${C.reset} ${result.zipPath}`);
+      console.log(`   ${C.dim}→${C.reset} ${result.epruPath}`);
+      const check = checkEpru(readFileSync(result.epruPath, "utf8"));
+      const s = check.stats;
+      console.log(
+        `   文档 ${s.docs}（符号 ${s.symbols} / 封装 ${s.footprints} / 器件 ${s.devices}）· 组件 ${s.components} · 导线 ${s.nets}`,
+      );
+      if (check.ok) {
+        console.log(`   ${C.green}✓ 结构自检通过${C.reset}：每个组件的封装都指向工程内的 FOOTPRINT 文档`);
+      } else {
+        for (const p of check.problems) console.log(`   ${C.red}✗${C.reset} ${p}`);
+        process.exitCode = 1;
+      }
+      console.log(`\n   ${C.dim}把这个 .epro2 拖进立创EDA 专业版，再点「原理图 → 转 PCB」验证封装是否报错${C.reset}\n`);
       break;
     }
     case "doctor":
