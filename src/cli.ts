@@ -6,7 +6,7 @@ import { buildDesign, verifyWithKicad, writeFiles } from "./pipeline.js";
 import { allParts, getPart } from "./library/parts.js";
 import { currentBindings, isValidCnum, setBinding } from "./library/lcsc.js";
 import { findKicadCli } from "./backends/kicad.js";
-import { buildPcb } from "./backends/pcb.js";
+import { buildPcb, exportFabrication } from "./backends/pcb.js";
 
 const C = {
   reset: "\x1b[0m",
@@ -191,6 +191,8 @@ async function main() {
       console.log(`\n   板文件: ${r.pcbPath}`);
       console.log(`   DSN   : ${r.dsnPath}`);
       if (r.sesPath) console.log(`   SES   : ${r.sesPath}`);
+      const fab = exportFabrication(r.pcbPath, outDir);
+      for (const l of fab.log) console.log(`   ${l.includes("失败") || l.includes("违规") || l.includes("未") ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
       console.log(`   ${C.dim}用 KiCad 打开 design.kicad_pcb 查看${C.reset}\n`);
       break;
     }

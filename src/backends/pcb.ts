@@ -1,8 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { DesignModel } from "../model.js";
 import { buildPcbSpec } from "../emit/pcb.js";
+import { findKicadCli } from "./kicad.js";
 
 /**
  * PCB 后端：复用 KiCad 自带的 pcbnew（Python 绑定）与 Freerouting。
@@ -38,6 +39,37 @@ function run(cmd: string, args: string[], timeoutMs = 120000) {
     out: `${r.stdout ?? ""}${r.stderr ?? ""}`.trim(),
     status: r.status,
   };
+}
+
+export interface FabResult {
+  drcPath?: string;
+  drcOk?: boolean;
+  gerberDir?: string;
+  log: string[];
+}
+
+/** 出板文件：DRC + Gerber + 钻孔，全部调用 kicad-cli */
+export function exportFabrication(pcbPath: string, outDir: string): FabResult {
+  const log: string[] = [];
+  const cli = findKicadCli();
+  if (!cli) {
+    log.push("未检测到 kicad-cli，跳过着 Gerber 导出");
+    return { log };
+  }
+
+  const drcPath = join(outDir, "drc.rpt");
+  const drc = run(cli, ["pcb", "drc", "--severity-all", "--output", drcPath, pcbPath], 180000);
+  log.push(drc.ok ? "PCB DRC 通过" : "PCB DRC 有违规（见 drc.rpt）");
+
+  const gerberDir = join(outDir, "gerbers");
+  mkdirSync(gerberDir, { recursive: true });
+  const g = run(cli, ["pcb", "export", "gerbers", "--output", gerberDir + "\\\\", pcbPath], 180000);
+  log.push(g.ok ? `Gerber 已导出 → ${gerberDir}` : `Gerber 导出失败：${g.out.split("\n").slice(-2).join(" | ")}`);
+
+  const d = run(cli, ["pcb", "export", "drill", "--output", gerberDir + "\\\\", pcbPath], 180000);
+  log.push(d.ok ? "钻孔文件已导出" : `钻孔导出失败：${d.out.split("\n").slice(-2).join(" | ")}`);
+
+  return { drcPath, drcOk: drc.ok, gerberDir, log };
 }
 
 export interface PcbResult {
