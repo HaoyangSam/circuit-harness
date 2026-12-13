@@ -3,144 +3,200 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>circuit-harness · 电路设计编排台</title>
+<title>circuit-harness · 电路设计 Agent</title>
 <style>
   :root{
-    --bg:#F5F6F8; --panel:#FFFFFF; --ink:#101828; --muted:#667085; --line:#E4E7EC;
-    --accent:#0F5132; --accent-soft:#E7F3EC; --ok:#067647; --warn:#B54708; --err:#B42318;
+    --bg:#F7F8FA; --panel:#FFFFFF; --ink:#0F172A; --muted:#667085; --line:#E4E7EC;
+    --accent:#0B6B3A; --accent-soft:#E8F5EE; --ok:#067647; --warn:#B54708; --err:#B42318;
     --info:#175CD3; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);
-       font:14px/1.55 "Inter","PingFang SC",system-ui,-apple-system,"Segoe UI",sans-serif}
-  header{display:flex;align-items:center;gap:16px;padding:14px 20px;background:var(--panel);
-         border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
-  .brand{font-weight:700;letter-spacing:.2px}
+  body{margin:0;background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column;
+       font:14px/1.6 "Inter","PingFang SC",system-ui,-apple-system,"Segoe UI",sans-serif}
+  header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+         border-bottom:1px solid var(--line);flex:none}
+  .brand{font-weight:700;letter-spacing:.2px;margin-right:6px}
   .brand span{color:var(--accent)}
-  .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);
-        border-radius:999px;font-size:12px;color:var(--muted);background:#FAFAFB}
-  .chip b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border:1px solid var(--line);
+        border-radius:999px;font-size:12px;color:var(--muted);background:#FAFAFB;white-space:nowrap}
+  .chip b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
   .chip.err{color:var(--err);border-color:#F3C0BB;background:#FDF3F2}
   .chip.warn{color:var(--warn);border-color:#F5D6B8;background:#FEF7F0}
   .chip.ok{color:var(--ok);border-color:#B9E3CB;background:#F1F9F4}
   .spacer{flex:1}
   button{font:inherit;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);
-         padding:7px 14px;cursor:pointer;transition:.15s}
+         padding:6px 13px;cursor:pointer;transition:.15s}
   button:hover{border-color:#C6CBD4}
   button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
-  button.primary:hover{background:#0B3D26}
+  button.primary:hover{background:#08532D}
   button:disabled{opacity:.55;cursor:progress}
-  main{display:grid;grid-template-columns:330px minmax(0,1fr) 330px;gap:14px;padding:14px;align-items:start}
-  @media (max-width:1360px){ main{grid-template-columns:280px minmax(0,1fr) 280px} }
-  @media (max-width:1120px){
-    main{grid-template-columns:1fr;gap:12px}
-    main > section:nth-child(1){order:2}
-    main > section:nth-child(3){order:3}
-    .stage{height:56vh}
-    textarea{height:220px}
-  }
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-  .card h2{margin:0;padding:11px 14px;font-size:13px;font-weight:600;border-bottom:1px solid var(--line);
-           color:var(--muted);display:flex;justify-content:space-between;align-items:center}
-  textarea{width:100%;height:calc(100vh - 470px);min-height:180px;border:0;outline:none;resize:none;
-           padding:12px 14px;font:12px/1.6 var(--mono);background:#FCFCFD;color:#1D2939}
-  .row{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
-  .tabs{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line);background:#FAFAFB}
-  .tab{padding:6px 12px;border-radius:7px;font-size:13px;color:var(--muted);cursor:pointer;border:1px solid transparent}
+  button.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+  button.ghost:hover{background:#F2F4F7;border-color:transparent}
+
+  main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(420px,44%);min-height:0}
+  .thread{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--bg)}
+  .msgs{flex:1;overflow:auto;padding:22px max(18px,6vw) 8px}
+  .msg{max-width:760px;margin:0 auto 18px}
+  .msg.user{display:flex;justify-content:flex-end}
+  .msg.user .bubble{background:var(--accent);color:#fff;padding:9px 14px;border-radius:12px 12px 3px 12px;
+                    max-width:82%;white-space:pre-wrap;box-shadow:0 2px 8px rgba(11,107,58,.18)}
+  .msg.bot .bubble{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 16px}
+  .welcome{max-width:760px;margin:14vh auto 0;text-align:center;color:var(--muted)}
+  .welcome h1{font-size:20px;color:var(--ink);margin:0 0 8px;font-weight:700}
+  .welcome p{margin:0 0 18px;font-size:13px}
+  .presets{display:grid;gap:8px;max-width:520px;margin:0 auto}
+  .presets button{text-align:left;padding:10px 13px;font-size:13px;border-radius:10px}
+  .presets button b{display:block;font-weight:600;margin-bottom:1px}
+  .presets button span{color:var(--muted);font-size:12px}
+
+  .run-head{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-bottom:8px}
+  .run-head .meta{margin-left:auto;font-size:11.5px;color:var(--muted);font-weight:400}
+  .dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--info)}
+  .dot.ok{background:var(--ok)} .dot.err{background:var(--err)} .dot.warn{background:#DC6803}
+  .dot.pulse{animation:pulse 1.1s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .rounds{list-style:none;margin:0 0 10px;padding:0 0 0 2px;font-size:12.5px;color:var(--muted)}
+  .rounds li{padding:3px 0 3px 14px;position:relative}
+  .rounds li::before{content:"";position:absolute;left:2px;top:10px;width:4px;height:4px;border-radius:50%;background:#C6CBD4}
+  .rounds li.bad::before{background:#F0A58A}
+  .rounds li.good::before{background:#7CC29B}
+  .rounds li .code{font:11px var(--mono);background:#F2F4F7;padding:1px 5px;border-radius:4px;margin-right:5px;color:#475467}
+  .summary{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px}
+  .issues-inline{display:grid;gap:7px;margin:2px 0 10px}
+  .issue{border:1px solid var(--line);border-left:3px solid #F0A58A;border-radius:8px;padding:8px 11px;background:#FFFCFB}
+  .issue.info{border-left-color:#9DC0F5;background:#FBFDFF}
+  .issue .t{font-size:12.5px;font-weight:600;display:flex;gap:7px;align-items:baseline}
+  .issue .d{font-size:12px;color:var(--muted);margin-top:2px}
+  .issue .h{font-size:12px;color:var(--info);margin-top:2px}
+  .run-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .run-actions button{font-size:12.5px;padding:5px 11px}
+
+  .composer{flex:none;padding:12px max(18px,6vw) 16px;background:linear-gradient(180deg,rgba(247,248,250,0),var(--bg) 24%)}
+  .composer .box{max-width:760px;margin:0 auto;background:var(--panel);border:1px solid var(--line);
+                 border-radius:14px;padding:10px 12px;box-shadow:0 6px 20px rgba(16,24,40,.06)}
+  .composer textarea{width:100%;border:0;outline:none;resize:none;font:14px/1.6 inherit;color:var(--ink);
+                     background:transparent;min-height:44px;max-height:180px;padding:2px 2px 6px}
+  .composer .bar{display:flex;align-items:center;gap:8px;border-top:1px solid #F2F4F7;padding-top:8px}
+  .composer select{font:12.5px inherit;padding:4px 7px;border:1px solid var(--line);border-radius:7px;background:#fff}
+  .composer .hint{font-size:11.5px;color:var(--muted)}
+  .composer .send{margin-left:auto}
+
+  aside{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+  .tabs{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line);background:#FAFAFB;flex:none}
+  .tab{padding:5px 11px;border-radius:7px;font-size:12.5px;color:var(--muted);cursor:pointer;border:1px solid transparent}
   .tab.active{background:#fff;border-color:var(--line);color:var(--ink);font-weight:600}
-  .stage{position:relative;height:calc(100vh - 210px);min-height:420px;overflow:hidden;background:
+  .stage{position:relative;flex:1;min-height:0;overflow:hidden;background:
          radial-gradient(circle at 1px 1px,#E9EBEF 1px,transparent 0) 0 0/18px 18px,#FCFCFD}
   .stage img{transform-origin:0 0;position:absolute;top:0;left:0;cursor:grab;background:#fff;
-             box-shadow:0 2px 18px rgba(16,24,40,.08)}
+             box-shadow:0 2px 18px rgba(16,24,40,.08);display:none}
+  .stage .empty{display:flex;height:100%;align-items:center;justify-content:center;color:var(--muted);
+                font-size:13px;text-align:center;padding:24px;line-height:1.8}
   .zoombar{position:absolute;right:12px;bottom:12px;display:flex;gap:6px;background:#fff;
            border:1px solid var(--line);border-radius:9px;padding:4px;z-index:3}
   .zoombar button{padding:3px 9px;border:0;background:transparent;font-size:13px}
   .zoombar button:hover{background:#F2F4F7}
-  .empty{display:flex;height:100%;align-items:center;justify-content:center;color:var(--muted);
-         font-size:13px;text-align:center;padding:24px}
-  .issues{max-height:calc(100vh - 210px);overflow:auto}
-  .issue{padding:10px 13px;border-bottom:1px solid #F2F4F7}
-  .issue .t{display:flex;gap:7px;align-items:baseline;font-size:13px;font-weight:600}
-  .issue .d{color:var(--muted);font-size:12px;margin-top:3px}
-  .issue .h{color:var(--info);font-size:12px;margin-top:2px}
-  .dot{width:7px;height:7px;border-radius:50%;flex:none;margin-top:6px}
-  .dot.error{background:var(--err)} .dot.warning{background:#DC6803} .dot.info{background:var(--info)}
-  .code{font:11px/1 var(--mono);color:var(--muted);background:#F2F4F7;padding:2px 5px;border-radius:4px}
-  .files{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}
-  .files a{font-size:12px;color:var(--accent);text-decoration:none;border:1px solid var(--accent-soft);
-           background:var(--accent-soft);padding:3px 9px;border-radius:999px}
+  .guide{position:absolute;inset:0;overflow:auto;background:#fff;display:none}
+  .guide pre{margin:0;padding:18px 20px;font:12.5px/1.75 var(--mono);white-space:pre-wrap;color:#1D2939}
+  .ir{position:absolute;inset:0;display:none;flex-direction:column;background:#fff}
+  .ir textarea{flex:1;border:0;outline:none;resize:none;padding:14px 16px;font:12px/1.62 var(--mono);
+               background:#FCFCFD;color:#1D2939}
+  .ir .row{display:flex;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid var(--line);flex-wrap:wrap}
+  .files{flex:none;display:flex;flex-wrap:wrap;gap:6px;padding:9px 11px;border-top:1px solid var(--line);
+         max-height:118px;overflow:auto}
+  .files a{font-size:11.5px;color:var(--accent);text-decoration:none;border:1px solid var(--accent-soft);
+           background:var(--accent-soft);padding:3px 8px;border-radius:999px}
   .files a:hover{background:#D8EADD}
-  .log{font:11px/1.6 var(--mono);color:var(--muted);padding:8px 12px;border-top:1px solid var(--line);
-       max-height:120px;overflow:auto;white-space:pre-wrap}
-  .guide{padding:0;height:calc(100vh - 210px);overflow:auto;background:#fff}
-  .guide pre{margin:0;padding:18px 22px;font:12.5px/1.75 var(--mono);white-space:pre-wrap;color:#1D2939}
+  .files:empty{display:none}
   .badge{font-size:11px;padding:1px 7px;border-radius:999px;background:#F2F4F7;color:var(--muted)}
-  #prompt{height:86px;min-height:70px;border-bottom:1px solid var(--line)}
-  #genLog{max-height:96px}
-  dialog{border:1px solid var(--line);border-radius:14px;padding:0;width:440px;max-width:92vw;
+
+  dialog{border:1px solid var(--line);border-radius:14px;padding:0;width:460px;max-width:92vw;
          box-shadow:0 18px 48px rgba(16,24,40,.18)}
   dialog::backdrop{background:rgba(16,24,40,.28)}
-  dialog h3{margin:0;padding:14px 18px;font-size:14px;border-bottom:1px solid var(--line)}
-  dialog form{padding:0}
+  dialog h3{margin:0;padding:13px 18px;font-size:14px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
   .fields{padding:14px 18px;display:grid;gap:11px}
   .fields label{display:grid;gap:5px;font-size:12px;color:var(--muted)}
   .fields input,.fields select{font:13px/1.4 inherit;padding:7px 10px;border:1px solid var(--line);
          border-radius:8px;background:#fff;color:var(--ink);width:100%}
   .fields .inline{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink)}
   .fields .inline input{width:auto}
-  .hint{padding:0 18px 12px;font-size:12px;color:var(--muted);min-height:16px}
-  .hint.err{color:var(--err)} .hint.ok{color:var(--ok)}
+  .hint-line{padding:0 18px 10px;font-size:12px;color:var(--muted);min-height:16px}
+  .hint-line.err{color:var(--err)} .hint-line.ok{color:var(--ok)}
+  dialog .row{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line);align-items:center}
+
+  @media (max-width:1080px){
+    main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 46vh}
+    .thread{border-right:0;border-bottom:1px solid var(--line)}
+    .stage{min-height:200px}
+  }
 </style>
 </head>
 <body>
 <header>
   <div class="brand">circuit<span>·</span>harness</div>
-  <span class="chip" id="chipParts">器件 <b>–</b></span>
-  <span class="chip" id="chipNets">网络 <b>–</b></span>
-  <span class="chip" id="chipErr">错误 <b>–</b></span>
-  <span class="chip" id="chipFix">修复 <b>–</b></span>
   <span class="chip" id="chipModel">模型 <b>未配置</b></span>
+  <span class="chip" id="chipParts">器件 <b>–</b></span>
+  <span class="chip" id="chipErr">错误 <b>–</b></span>
   <div class="spacer"></div>
+  <button class="ghost" id="btnExample">载入示例</button>
+  <button class="ghost" id="btnNew">新会话</button>
   <button id="btnModel">模型设置</button>
-  <button id="btnExample">载入示例</button>
-  <button id="btnKicad">KiCad 校验</button>
-  <button class="primary" id="btnBuild">生成产物</button>
 </header>
 
 <main>
-  <section class="card">
-    <h2>需求 → 设计 <span class="badge">agent</span></h2>
-    <textarea id="prompt" spellcheck="false" placeholder="用一句话描述需求，例如：ESP32 最小系统，USB-C 供电，带复位按键和电源指示灯"></textarea>
-    <div class="row">
-      <button class="primary" id="btnGen">生成设计</button>
-      <select id="genRounds" title="最多几轮自检回环"
-              style="font:13px inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px">
-        <option value="3">3 轮</option>
-        <option value="4" selected>4 轮</option>
-        <option value="6">6 轮</option>
-      </select>
-      <span class="chip" id="genState">未生成</span>
+  <section class="thread">
+    <div class="msgs" id="msgs">
+      <div class="welcome" id="welcome">
+        <h1>描述需求，我来出原理图</h1>
+        <p>模型出稿 → 电气自检 → 错误回灌重写 → 通过后出图，并生成立创 EDA 工程。</p>
+        <div class="presets">
+          <button data-prompt="5V 输入 LED 指示灯，含限流电阻与去耦电容">
+            <b>练手：5V 指示灯</b><span>排针 + 电阻 + LED + 去耦</span>
+          </button>
+          <button data-prompt="基于 STM32F103C8T6 的最小系统，5V 输入经 LDO 降 3.3V，含 8MHz 晶振、复位电路、SWD 调试口和电源指示灯">
+            <b>STM32 最小系统</b><span>LDO + 晶振 + 复位 + SWD</span>
+          </button>
+          <button data-prompt="USB-C 输入的 3.3V 供电板，CC 电阻、肖特基防反接、SOT-23-5 LDO 和电源指示灯">
+            <b>USB-C 供电板</b><span>USB-C + 肖特基 + LDO + P-MOS</span>
+          </button>
+        </div>
+      </div>
     </div>
-    <div class="log" id="genLog">填写需求后点「生成设计」，模型出稿 → 自检 → 回灌错误再出稿，通过后自动出图。</div>
 
-    <h2>设计输入 <span class="badge">Design IR</span></h2>
-    <textarea id="spec" spellcheck="false" placeholder="加载示例或粘贴 Design IR JSON…"></textarea>
-    <div class="row">
-      <button id="btnParse">校验 JSON</button>
-      <span class="chip" id="jsonState">未解析</span>
+    <div class="composer">
+      <div class="box">
+        <textarea id="prompt" rows="2" placeholder="描述你要的电路…（Enter 发送，Shift+Enter 换行）"></textarea>
+        <div class="bar">
+          <select id="genRounds" title="最多几轮自检回环">
+            <option value="3">最多 3 轮</option>
+            <option value="4" selected>最多 4 轮</option>
+            <option value="6">最多 6 轮</option>
+          </select>
+          <span class="hint" id="composerHint">未配置模型时会直接提示</span>
+          <button class="primary send" id="btnGen">发送</button>
+        </div>
+      </div>
     </div>
-    <div class="log" id="log">就绪</div>
   </section>
 
-  <section class="card">
+  <aside>
     <div class="tabs">
       <div class="tab active" data-view="schematic">原理图</div>
       <div class="tab" data-view="block">系统框图</div>
       <div class="tab" data-view="guide">复刻手册</div>
+      <div class="tab" data-view="ir">Design IR</div>
     </div>
     <div class="stage" id="stage">
-      <div class="empty" id="empty">点击「生成产物」后在这里查看渲染结果<br/>滚轮缩放 · 拖拽平移</div>
-      <img id="canvas" style="display:none" alt=""/>
+      <div class="empty" id="empty">还没有产物<br/>发送需求或点「Design IR → 重新出图」</div>
+      <img id="canvas" alt=""/>
+      <div class="guide" id="guide"><pre>手册尚未生成</pre></div>
+      <div class="ir" id="ir">
+        <textarea id="spec" spellcheck="false" placeholder="这里是机器可校验的 Design IR，也可以直接手改后重新出图"></textarea>
+        <div class="row">
+          <button id="btnParse">校验 JSON</button>
+          <button class="primary" id="btnBuild">重新出图</button>
+          <span class="chip" id="jsonState">未解析</span>
+        </div>
+      </div>
       <div class="zoombar">
         <button data-z="out">−</button>
         <button data-z="reset">100%</button>
@@ -148,26 +204,15 @@
       </div>
     </div>
     <div class="files" id="files"></div>
-  </section>
-
-  <section class="card">
-    <h2>检查结果 <span class="badge" id="issueCount">0</span></h2>
-    <div class="issues" id="issues"><div class="empty" style="height:200px">尚无检查结果</div></div>
-  </section>
+  </aside>
 </main>
 
 <dialog id="dlgModel">
-  <h3>模型设置 <span class="badge" id="mHint">密钥只存在本机 data/models.json</span></h3>
+  <h3>模型设置 <span class="badge">密钥只存本机 data/models.json</span></h3>
   <div class="fields">
-    <label>供应商预设
-      <select id="mPreset"></select>
-    </label>
-    <label>接口地址 BaseURL
-      <input id="mBase" spellcheck="false" placeholder="https://api.openai.com/v1"/>
-    </label>
-    <label>模型名
-      <input id="mModel" spellcheck="false" placeholder="gpt-4o-mini"/>
-    </label>
+    <label>供应商预设<select id="mPreset"></select></label>
+    <label>接口地址 BaseURL<input id="mBase" spellcheck="false" placeholder="https://api.openai.com/v1"/></label>
+    <label>模型名<input id="mModel" spellcheck="false" placeholder="gpt-4o-mini"/></label>
     <label>思考等级
       <select id="mThink">
         <option value="off">关闭</option>
@@ -177,11 +222,9 @@
       </select>
     </label>
     <label class="inline"><input type="checkbox" id="mReason"/> 该模型支持思考参数（不支持时勾上会 400）</label>
-    <label>API Key
-      <input id="mKey" type="password" spellcheck="false" placeholder="粘贴密钥；留空表示沿用已保存的密钥"/>
-    </label>
+    <label>API Key<input id="mKey" type="password" spellcheck="false" placeholder="粘贴密钥；留空表示沿用已保存的密钥"/></label>
   </div>
-  <div class="hint" id="mMsg">密钥只保存在本机，接口返回一律打码。</div>
+  <div class="hint-line" id="mMsg">密钥只保存在本机，接口返回一律打码。</div>
   <div class="row">
     <button id="btnTest">测试连接</button>
     <div class="spacer"></div>
@@ -192,10 +235,18 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
+let presets = [];
 let scale = 1, tx = 0, ty = 0, dragging = false, lastX = 0, lastY = 0;
 let currentView = "schematic";
-let built = false;
-let presets = [];
+let lastDesign = null;
+let running = false;
+
+/* ---------------- 通用 ---------------- */
+function setChip(id, label, value, cls) {
+  const el = $(id);
+  el.className = "chip" + (cls ? " " + cls : "");
+  el.innerHTML = label + " <b>" + value + "</b>";
+}
 
 function setModelChip(p) {
   if (!p) return setChip("chipModel", "模型", "未配置", "warn");
@@ -203,6 +254,7 @@ function setModelChip(p) {
   setChip("chipModel", "模型", `${p.model}${think}`, p.hasKey ? "ok" : "warn");
 }
 
+/* ---------------- 模型配置 ---------------- */
 function fillModelForm(p) {
   $("mBase").value = p.baseURL || "";
   $("mModel").value = p.model || "";
@@ -227,7 +279,7 @@ function profileFromForm() {
 
 function modelMsg(text, cls) {
   const el = $("mMsg");
-  el.className = "hint" + (cls ? " " + cls : "");
+  el.className = "hint-line" + (cls ? " " + cls : "");
   el.textContent = text;
 }
 
@@ -297,32 +349,235 @@ async function testModel() {
   }
 }
 
-/** 读 SSE 流：逐轮把模型自检结果打到日志里 */
-async function generate() {
-  const prompt = $("prompt").value.trim();
-  if (!prompt) {
-    $("genLog").textContent = "先在上面的输入框里写需求";
+/* ---------------- 渲染对话 ---------------- */
+function hideWelcome() {
+  const w = $("welcome");
+  if (w) w.remove();
+}
+
+function addUser(text) {
+  hideWelcome();
+  const el = document.createElement("div");
+  el.className = "msg user";
+  el.innerHTML = `<div class="bubble"></div>`;
+  el.querySelector(".bubble").textContent = text;
+  $("msgs").appendChild(el);
+  $("msgs").scrollTop = $("msgs").scrollHeight;
+}
+
+function addRun(rounds) {
+  hideWelcome();
+  const el = document.createElement("div");
+  el.className = "msg bot";
+  el.innerHTML = `
+    <div class="bubble">
+      <div class="run-head"><span class="dot pulse"></span><span class="state">生成中…</span>
+        <span class="meta">最多 ${rounds} 轮</span></div>
+      <ol class="rounds"></ol>
+      <div class="body"></div>
+    </div>`;
+  $("msgs").appendChild(el);
+  $("msgs").scrollTop = $("msgs").scrollHeight;
+  return el.querySelector(".bubble");
+}
+
+function runRound(bubble, d) {
+  const ol = bubble.querySelector(".rounds");
+  const li = document.createElement("li");
+  if (!d.errors.length) {
+    li.className = "good";
+    li.textContent = `第 ${d.round} 轮：0 error` + (d.repaired ? `，自动修复 ${d.repaired} 处` : "");
+  } else {
+    li.className = "bad";
+    li.innerHTML = `第 ${d.round} 轮：${d.errors.length} 个 error，回灌模型`;
+    const detail = document.createElement("div");
+    detail.style.cssText = "margin:2px 0 4px 0;display:grid;gap:3px";
+    d.errors.slice(0, 3).forEach((e) => {
+      const row = document.createElement("div");
+      row.innerHTML = `<span class="code"></span><span class="txt"></span>`;
+      row.querySelector(".code").textContent = e.code;
+      row.querySelector(".txt").textContent = e.title;
+      detail.appendChild(row);
+    });
+    li.appendChild(detail);
+  }
+  ol.appendChild(li);
+  $("msgs").scrollTop = $("msgs").scrollHeight;
+}
+
+function finishRun(bubble, ok, rounds, model) {
+  const dot = bubble.querySelector(".dot");
+  dot.className = "dot " + (ok ? "ok" : "err");
+  bubble.querySelector(".state").textContent = ok ? "已收敛" : "未收敛";
+  bubble.querySelector(".meta").textContent = `${model} · ${rounds} 轮`;
+}
+
+function failRun(bubble, message) {
+  const dot = bubble.querySelector(".dot");
+  dot.className = "dot err";
+  bubble.querySelector(".state").textContent = "失败";
+  const body = bubble.querySelector(".body");
+  const div = document.createElement("div");
+  div.className = "issue";
+  div.innerHTML = `<div class="t">请求失败</div><div class="d"></div>`;
+  div.querySelector(".d").textContent = message;
+  body.appendChild(div);
+  $("msgs").scrollTop = $("msgs").scrollHeight;
+}
+
+function renderBuildResult(bubble, data) {
+  const s = data.summary;
+  const body = bubble.querySelector(".body");
+  body.innerHTML = "";
+
+  const sum = document.createElement("div");
+  sum.className = "summary";
+  sum.innerHTML = `
+    <span class="chip">器件 <b>${s.components}</b></span>
+    <span class="chip">网络 <b>${s.nets}</b></span>
+    <span class="chip ${s.errors ? "err" : "ok"}">错误 <b>${s.errors}</b></span>
+    <span class="chip ${s.warnings ? "warn" : ""}">警告 <b>${s.warnings}</b></span>
+    ${s.repairs ? `<span class="chip warn">自动修复 <b>${s.repairs}</b></span>` : ""}`;
+  body.appendChild(sum);
+
+  const problems = (data.issues || []).filter((i) => i.severity !== "info");
+  if (problems.length) {
+    const list = document.createElement("div");
+    list.className = "issues-inline";
+    problems.slice(0, 6).forEach((i) => {
+      const el = document.createElement("div");
+      el.className = "issue";
+      el.innerHTML = `<div class="t"><span class="code"></span><span class="ttl"></span></div>
+        <div class="d"></div>${i.hint ? '<div class="h"></div>' : ""}`;
+      el.querySelector(".code").textContent = i.code;
+      el.querySelector(".ttl").textContent = i.title;
+      el.querySelector(".d").textContent = i.detail;
+      if (i.hint) el.querySelector(".h").textContent = "→ " + i.hint;
+      list.appendChild(el);
+    });
+    if (problems.length > 6) {
+      const more = document.createElement("div");
+      more.style.cssText = "font-size:12px;color:var(--muted)";
+      more.textContent = `… 其余 ${problems.length - 6} 条见右侧手册 / checks.md`;
+      list.appendChild(more);
+    }
+    body.appendChild(list);
+  }
+
+  const actions = document.createElement("div");
+  actions.className = "run-actions";
+  actions.innerHTML = `
+    <button data-act="schematic">看原理图</button>
+    <button data-act="ir">看 Design IR</button>
+    <button data-act="guide">复刻手册</button>`;
+  body.appendChild(actions);
+
+  const note = data.epro2Note;
+  if (note) {
+    const warn = document.createElement("div");
+    warn.style.cssText = "font-size:12px;color:var(--warn);margin-top:8px";
+    warn.textContent = "立创工程未生成：" + note;
+    body.appendChild(warn);
+  }
+
+  setChip("chipParts", "器件", s.components);
+  setChip("chipErr", "错误", s.errors, s.errors ? "err" : "ok");
+  renderFiles(data.files || []);
+}
+
+function renderFiles(files) {
+  $("files").innerHTML = files
+    .map((f) => {
+      const name = f.split("/").pop();
+      return `<a href="${f}" target="_blank" rel="noreferrer">${name}</a>`;
+    })
+    .join("");
+}
+
+/* ---------------- 产物视图 ---------------- */
+function applyTransform() {
+  const img = $("canvas");
+  img.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`;
+  document.querySelector('[data-z="reset"]').textContent = Math.round(scale * 100) + "%";
+}
+
+function showView(view) {
+  currentView = view;
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.view === view));
+  const stage = $("stage");
+  const img = $("canvas");
+  const empty = $("empty");
+  const guide = $("guide");
+  const ir = $("ir");
+  const hasArtifact = Boolean(lastDesign);
+  img.style.display = "none";
+  guide.style.display = "none";
+  ir.style.display = "none";
+
+  if (view === "ir") {
+    ir.style.display = "flex";
+    empty.style.display = hasArtifact ? "none" : "flex";
     return;
   }
-  const logEl = $("genLog");
-  logEl.textContent = "";
-  const append = (s) => (logEl.textContent = logEl.textContent ? logEl.textContent + "\n" + s : s);
+  if (view === "guide") {
+    guide.style.display = "block";
+    empty.style.display = "none";
+    fetch("/files/guide.md?t=" + Date.now())
+      .then((r) => r.text())
+      .then((t) => ($("guide").querySelector("pre").textContent = t))
+      .catch(() => ($("guide").querySelector("pre").textContent = "手册尚未生成"));
+    return;
+  }
+  if (!hasArtifact) {
+    empty.style.display = "flex";
+    return;
+  }
+  empty.style.display = "none";
+  img.style.display = "block";
+  img.style.width = "auto";
+  img.src = (view === "block" ? "/files/block.svg" : "/files/schematic.svg") + "?t=" + Date.now();
+  img.onload = () => {
+    if (view === "schematic") {
+      const box = stage.getBoundingClientRect();
+      scale = Math.min(1, (box.width - 40) / img.naturalWidth);
+    } else {
+      scale = 1;
+    }
+    tx = 20;
+    ty = 20;
+    applyTransform();
+  };
+}
+
+/* ---------------- 生成 ---------------- */
+function autoGrow(el) {
+  el.style.height = "auto";
+  el.style.height = Math.min(180, el.scrollHeight) + "px";
+}
+
+async function generate(prompt) {
+  if (running) return;
+  const text = (prompt ?? $("prompt").value).trim();
+  if (!text) return;
+  running = true;
   $("btnGen").disabled = true;
-  $("genState").textContent = "生成中…";
-  $("genState").className = "chip warn";
+  $("prompt").value = "";
+  autoGrow($("prompt"));
+  addUser(text);
+  const bubble = addRun(Number($("genRounds").value));
+  let done = null;
 
   try {
     const res = await fetch("/api/generate", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ prompt, rounds: Number($("genRounds").value) }),
+      body: JSON.stringify({ prompt: text, rounds: Number($("genRounds").value) }),
     });
     if (!res.ok || !res.body) throw new Error((await res.text()).slice(0, 200));
 
     const reader = res.body.getReader();
     const dec = new TextDecoder();
     let buf = "";
-    let done = null;
     for (;;) {
       const { value, done: eof } = await reader.read();
       if (eof) break;
@@ -335,190 +590,108 @@ async function generate() {
         const raw = /^data: (.+)$/m.exec(block)?.[1];
         if (!ev || !raw) continue;
         const d = JSON.parse(raw);
-        if (ev === "round") {
-          if (!d.errors.length) append(`第 ${d.round} 轮：0 error（自动修复 ${d.repaired} 处）`);
-          else {
-            append(`第 ${d.round} 轮：${d.errors.length} 个 error，回灌模型`);
-            d.errors.slice(0, 3).forEach((e) => append(`  · ${e.code} ${e.title}`));
-          }
-        } else if (ev === "done") {
-          done = d;
-        } else if (ev === "error") {
-          throw new Error(d.error);
-        }
+        if (ev === "round") runRound(bubble, d);
+        else if (ev === "done") done = d;
+        else if (ev === "error") throw new Error(d.error);
       }
     }
     if (!done) throw new Error("没有收到生成结果");
+    finishRun(bubble, done.ok, done.rounds, done.model);
+    if (!done.ok) {
+      failRun(bubble, "模型没能收敛，可以补充约束或换更强的模型再试");
+      return;
+    }
+    lastDesign = done.design;
     $("spec").value = JSON.stringify(done.design, null, 2);
-    $("jsonState").textContent = "模型生成";
-    $("jsonState").className = "chip ok";
-    append(`完成：${done.model}，${done.rounds} 轮${done.ok ? "" : "（仍有未解决 error）"}`);
-    $("genState").textContent = done.ok ? "已收敛" : "未收敛";
-    $("genState").className = "chip " + (done.ok ? "ok" : "err");
-    if (done.ok) await build(false);
+    setJsonState("模型生成", "ok");
+    await build(bubble);
   } catch (e) {
-    append("失败：" + e.message);
-    $("genState").textContent = "失败";
-    $("genState").className = "chip err";
+    failRun(bubble, e.message);
   } finally {
+    running = false;
     $("btnGen").disabled = false;
   }
 }
 
-function applyTransform() {
-  const img = $("canvas");
-  img.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`;
-  document.querySelector('[data-z="reset"]').textContent = Math.round(scale * 100) + "%";
-}
-
-function log(msg) {
-  const el = $("log");
-  el.textContent = msg;
-}
-
-function setChip(id, label, value, cls) {
-  const el = $(id);
-  el.className = "chip" + (cls ? " " + cls : "");
-  el.innerHTML = label + " <b>" + value + "</b>";
-}
-
-async function loadExample() {
-  const res = await fetch("/api/example");
-  const json = await res.json();
-  $("spec").value = JSON.stringify(json, null, 2);
-  $("jsonState").textContent = "已载入示例";
-  $("jsonState").className = "chip ok";
-}
-
+/* ---------------- 出图 ---------------- */
 function parseSpec() {
   try {
     const v = JSON.parse($("spec").value);
-    $("jsonState").textContent = "JSON 合法";
-    $("jsonState").className = "chip ok";
+    setJsonState("JSON 合法", "ok");
     return v;
   } catch (e) {
-    $("jsonState").textContent = "JSON 解析失败";
-    $("jsonState").className = "chip err";
-    log("JSON 解析失败：" + e.message);
+    setJsonState("JSON 解析失败", "err");
     return null;
   }
 }
 
-async function build(verify) {
-  const spec = parseSpec();
+function setJsonState(text, cls) {
+  $("jsonState").textContent = text;
+  $("jsonState").className = "chip " + (cls || "");
+}
+
+async function build(bubble) {
+  const spec = lastDesign ?? parseSpec();
   if (!spec) return;
-  const btns = [$("btnBuild"), $("btnKicad")];
-  btns.forEach((b) => (b.disabled = true));
-  log(verify ? "正在生成并调用 KiCad 校验…" : "正在生成产物…");
+  const target = bubble || null;
+  $("btnBuild").disabled = true;
+  if (!target) $("composerHint").textContent = "正在出图…";
   try {
     const res = await fetch("/api/build", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ spec, verify: !!verify }),
+      body: JSON.stringify({ spec: lastDesign ?? spec, verify: false }),
     });
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || "生成失败");
-    built = true;
-    renderResult(data);
-    log(
-      `完成：${data.summary.components} 器件 / ${data.summary.nets} 网络` +
-        (data.summary.repairs ? ` / 自动修复 ${data.summary.repairs} 处` : "") +
-        (data.kicad ? `\nKiCad: ${data.kicad.note || (data.kicad.ercPassed ? "ERC 通过" : "ERC 有告警")}` : "")
-    );
+    lastDesign = data.design;
+    $("spec").value = JSON.stringify(data.design, null, 2);
+    renderFiles(data.files || []);
+    setChip("chipParts", "器件", data.summary.components);
+    setChip("chipErr", "错误", data.summary.errors, data.summary.errors ? "err" : "ok");
+    if (target) renderBuildResult(target, data);
+    showView(currentView === "ir" ? "schematic" : currentView);
+    if (data.summary.errors) showView("schematic");
   } catch (e) {
-    log("失败：" + e.message);
+    if (target) failRun(target, e.message);
+    else $("composerHint").textContent = "出图失败：" + e.message;
   } finally {
-    btns.forEach((b) => (b.disabled = false));
+    $("btnBuild").disabled = false;
+    if (!target) $("composerHint").textContent = "出图完成，右侧查看原理图";
   }
 }
 
-function renderResult(data) {
-  const s = data.summary;
-  setChip("chipParts", "器件", s.components);
-  setChip("chipNets", "网络", s.nets);
-  setChip("chipErr", "错误", s.errors, s.errors ? "err" : "ok");
-  setChip("chipFix", "修复", s.repairs, s.repairs ? "warn" : "");
-
-  const box = $("issues");
-  const list = data.issues || [];
-  $("issueCount").textContent = list.length;
-  if (!list.length) {
-    box.innerHTML = '<div class="empty" style="height:160px">检查通过，没有发现问题</div>';
-  } else {
-    box.innerHTML = list
-      .map(
-        (i) => `<div class="issue">
-          <div class="t"><span class="dot ${i.severity}"></span><span class="code">${i.code}</span>${i.title}</div>
-          <div class="d">${i.detail}</div>
-          ${i.hint ? `<div class="h">→ ${i.hint}</div>` : ""}
-        </div>`
-      )
-      .join("");
-  }
-
-  $("files").innerHTML = (data.files || [])
-    .map((f) => {
-      const name = f.split("/").pop();
-      return `<a href="${f}" target="_blank" rel="noreferrer">${name}</a>`;
-    })
-    .join("");
-
-  showView(currentView, true);
-}
-
-function showView(view, force) {
-  if (!built && !force) return;
-  currentView = view;
-  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.view === view));
-  const stage = $("stage");
-  const img = $("canvas");
-  const empty = $("empty");
-  document.querySelector(".guide")?.remove();
-
-  if (view === "guide") {
-    img.style.display = "none";
-    empty.style.display = "none";
-    const div = document.createElement("div");
-    div.className = "guide";
-    div.innerHTML = '<pre>加载中…</pre>';
-    stage.appendChild(div);
-    fetch("/files/guide.md?t=" + Date.now())
-      .then((r) => r.text())
-      .then((t) => (div.querySelector("pre").textContent = t))
-      .catch(() => (div.querySelector("pre").textContent = "手册尚未生成"));
-    return;
-  }
-
-  const map = { schematic: "/files/schematic.svg", block: "/files/block.svg" };
-  img.style.display = "block";
-  empty.style.display = "none";
-  img.style.width = "auto";
-  img.src = map[view] + "?t=" + Date.now();
-  img.onload = () => {
-    if (view === "schematic") {
-      const box = stage.getBoundingClientRect();
-      scale = Math.min(1, (box.width - 40) / img.naturalWidth);
-      tx = 20;
-      ty = 20;
-    } else {
-      scale = 1;
-      tx = 20;
-      ty = 20;
-    }
-    applyTransform();
-  };
-}
-
-$("btnExample").onclick = loadExample;
-$("btnBuild").onclick = () => build(false);
-$("btnKicad").onclick = () => build(true);
-$("btnParse").onclick = parseSpec;
-$("btnGen").onclick = generate;
+/* ---------------- 事件绑定 ---------------- */
 $("btnModel").onclick = () => $("dlgModel").showModal();
 $("btnCloseModel").onclick = () => $("dlgModel").close();
 $("btnSaveModel").onclick = saveModel;
 $("btnTest").onclick = testModel;
 $("mPreset").onchange = () => applyPreset($("mPreset").value);
+
+$("btnGen").onclick = () => generate();
+$("prompt").addEventListener("input", (e) => autoGrow(e.target));
+$("prompt").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    generate();
+  }
+});
+
+$("btnParse").onclick = parseSpec;
+$("btnBuild").onclick = () => {
+  lastDesign = null;
+  build(null);
+};
+$("btnNew").onclick = () => location.reload();
+$("btnExample").onclick = async () => {
+  const json = await (await fetch("/api/example")).json();
+  lastDesign = json;
+  $("spec").value = JSON.stringify(json, null, 2);
+  setJsonState("已载入示例", "ok");
+  showView("ir");
+  await build(null);
+  showView("schematic");
+};
 
 document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => showView(t.dataset.view)));
 
@@ -532,7 +705,7 @@ document.querySelectorAll(".zoombar button").forEach((b) => {
 });
 
 $("stage").addEventListener("wheel", (e) => {
-  if ($("canvas").style.display === "none") return;
+  if ($("canvas").style.display !== "block") return;
   e.preventDefault();
   const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
   scale = Math.max(0.15, Math.min(4, scale * factor));
@@ -554,8 +727,22 @@ window.addEventListener("mouseup", () => {
   $("canvas").style.cursor = "grab";
 });
 
+document.querySelectorAll(".presets button").forEach((b) => {
+  b.onclick = () => {
+    $("prompt").value = b.dataset.prompt;
+    autoGrow($("prompt"));
+    generate(b.dataset.prompt);
+  };
+});
+
+/* 点击对话里的快捷动作 */
+$("msgs").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-act]");
+  if (!b) return;
+  showView(b.dataset.act);
+});
+
 loadModels();
-loadExample().then(() => build(false));
 </script>
 </body>
 </html>
