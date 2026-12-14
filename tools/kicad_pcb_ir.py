@@ -127,6 +127,7 @@ def reference_text(fp: Any, ox: float, oy: float, rot: float, bx: float, by: flo
         text = fp.Reference()
         pos = text.GetPosition()
         size = text.GetTextSize()
+        bb = text.GetBoundingBox()
         return {
             "x": round(mm(pos.x) - bx, 4),
             "y": round(mm(pos.y) - by, 4),
@@ -134,6 +135,14 @@ def reference_text(fp: Any, ox: float, oy: float, rot: float, bx: float, by: flo
             "visible": bool(text.IsVisible()),
             "layerId": 4 if side == "bottom" else 3,
             "height": round(mm(size.y), 3),
+            # 上游收尾阶段已经把位号挪到不压焊盘的位置，写回时优先复用它，
+            # 不要再按自己的候选位重算一遍（两边逻辑不一致会把 J1 这类位号算丢）。
+            "box": {
+                "x": round(mm(bb.GetX()) - bx, 4),
+                "y": round(mm(bb.GetY()) - by, 4),
+                "w": round(mm(bb.GetWidth()), 4),
+                "h": round(mm(bb.GetHeight()), 4),
+            },
         }
     except Exception:
         return {
@@ -574,22 +583,23 @@ def designator_position(comp: dict[str, Any], board_w: float, board_h: float,
                         ) -> dict[str, float] | None:
     """Find a reference-text position that does not overlap any pad.
 
-    Candidate order: below, above, left, right of the part's own pads. If all
-    four collide (very dense board), return None; the caller hides that one
-    reference instead of printing unreadable silk.
+    Priority 1: reuse the position the finish stage (KiCad) already validated —
+    that is the single source of truth, and recomputing it here is what made
+    J1's designator disappear while its silk sat in a perfectly clean spot.
+    Priority 2: eight directions around the part's pads at three font sizes.
+    If nothing fits, return None; the caller hides that reference instead of
+    printing silk across a pad.
     """
     rt = comp.get("refText") or {}
     font_h = max(0.6, float(rt.get("height", 0.8)))
-    text_w = font_h * 0.62 * max(1, len(str(comp.get("ref") or "")))
     x0 = float(rt.get("x", comp.get("x", 0.0)))
     y0 = float(rt.get("y", comp.get("y", 0.0) - font_h))
     own = component_pad_boxes(comp)
     others = all_pad_boxes if all_pad_boxes is not None else own
 
-    # .epro2 ATTR uses LEFT_BOTTOM origin: (x, y) is the text's left-bottom.
-    def free(left: float, bottom: float) -> bool:
-        right = left + text_w
-        top = bottom - font_h
+    def clear(left: float, bottom: float, w: float, h: float) -> bool:
+        right = left + w
+        top = bottom - h
         if left < 0.3 or right > board_w - 0.3 or top < 0.3 or bottom > board_h - 0.3:
             return False
         for x1, y1, x2, y2 in others:
@@ -597,24 +607,36 @@ def designator_position(comp: dict[str, Any], board_w: float, board_h: float,
                 return False
         return True
 
+    # 1) 收尾阶段（KiCad）已经算好的位置最可信：直接沿用它的文字包围盒。
+    box = rt.get("box") or {}
+    if float(box.get("w") or 0) > 0 and float(box.get("h") or 0) > 0:
+        left = float(box["x"])
+        bottom = float(box["y"]) + float(box["h"])
+        if clear(left, bottom, float(box["w"]), float(box["h"])):
+            return {"x": round(left, 4), "y": round(bottom, 4), "h": round(font_h, 3)}
+
+    # 2) 没有可复用的位置时才自己找：八方向 × 多档字号，找不到再隐藏。
     if not own:
-        return {"x": x0, "y": y0} if free(x0, y0) else None
+        text_w = font_h * 0.62 * max(1, len(str(comp.get("ref") or "")))
+        return {"x": x0, "y": y0, "h": round(font_h, 3)} if clear(x0, y0, text_w, font_h) else None
 
     left = min(p[0] for p in own)
     right = max(p[2] for p in own)
     top = min(p[1] for p in own)
     bottom = max(p[3] for p in own)
     cx, cy = (left + right) / 2, (top + bottom) / 2
-    gap = 0.4
-    candidates = [
-        (cx - text_w / 2, bottom + gap + font_h),  # below
-        (cx - text_w / 2, top - gap),              # above
-        (left - gap - text_w, cy + font_h / 2),    # left
-        (right + gap, cy + font_h / 2),            # right
-    ]
-    for x, y in candidates:
-        if free(x, y):
-            return {"x": round(x, 4), "y": round(y, 4)}
+    for h in (font_h, 0.7, 0.6):
+        w = h * 0.62 * max(1, len(str(comp.get("ref") or "")))
+        for gap in (0.4, 1.0, 1.8):
+            candidates = [
+                (cx - w / 2, bottom + gap + h),   # below
+                (cx - w / 2, top - gap),          # above
+                (left - gap - w, cy + h / 2),     # left
+                (right + gap, cy + h / 2),        # right
+            ]
+            for x, y in candidates:
+                if clear(x, y, w, h):
+                    return {"x": round(x, 4), "y": round(y, 4), "h": round(h, 3)}
     return None
 
 
@@ -824,7 +846,9 @@ def write_epro2(base_text: str, ir: dict[str, Any], out_path: Path) -> dict[str,
             "locked": bool(comp.get("locked")), "zIndex": -1,
         }))
         ref_text = comp.get("refText") or {}
-        font_size = round(float(ref_text.get("height", 0.8)) / MIL_MM, 3)
+        ref_pos = designator_position(comp, board_w, board_h, all_pad_boxes)
+        ref_height = float((ref_pos or {}).get("h") or ref_text.get("height", 0.8))
+        font_size = round(ref_height / MIL_MM, 3)
         font_size = max(20.0, min(60.0, font_size))
         attr_base = {
             "groupId": 0, "parentId": cid, "layerId": 4 if layer_id == 2 else 3,
@@ -840,14 +864,10 @@ def write_epro2(base_text: str, ir: dict[str, Any], out_path: Path) -> dict[str,
         }))
         ref_pos = designator_position(comp, board_w, board_h, all_pad_boxes)
         show_ref = bool(ref_text.get("visible", True)) and not ref.upper().startswith("MH") and ref_pos is not None
-        if ref.upper().startswith("J"):
-            # 连接器位号在当前简化丝印布局里仍可能压在自己的长排焊盘上。
-            # 先隐藏，等全局丝印避让块统一摆放；留下记录方便下一块恢复。
+        if ref_pos is None:
+            # 收尾位置压焊盘、自己按八方向也找不到空位：宁可先不印，也不把字压在焊盘上。
             show_ref = False
-            warnings.append(f"{ref} 位号暂不显示（连接器长排焊盘），待全局丝印避让")
-        elif ref_pos is None:
-            show_ref = False
-            warnings.append(f"{ref} 位号四个候选位都压焊盘，已隐藏")
+            warnings.append(f"{ref} 位号找不到不压焊盘的位置，已隐藏")
         comp_records.append(record("ATTR", cid + "d", {
             **attr_base,
             "x": round((ref_pos or {"x": comp["x"], "y": comp["y"]})["x"] / MIL_MM, 3),

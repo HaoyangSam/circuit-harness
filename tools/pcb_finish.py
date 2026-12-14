@@ -93,6 +93,7 @@ def cleanup_silkscreen(board):
             pass
     placed = []
     moved = 0
+    far = 0
     unresolved = 0
     overlap_refs = []
 
@@ -126,8 +127,22 @@ def cleanup_silkscreen(board):
                 body = box_of(fp)
 
         cx, cy = body[0] + body[2] / 2, body[1] + body[3] / 2
+
+        def clean(r):
+            if not inside(r, br, 0.35):
+                return False
+            if any(hit(r, p, 0.05) for p in pads):
+                return False
+            if any(hit(r, v, 0.05) for v in vias):
+                return False
+            if any(hit(r, t, 0.05) for t in placed):
+                return False
+            if any(bref != fp.GetReference() and hit(r, bb, 0.15) for bref, bb in bodies):
+                return False
+            return True
+
         best = None
-        for size in (0.8, 0.7):
+        for size in (0.8, 0.7, 0.6):
             ref.SetTextSize(pcbnew.VECTOR2I(MM(size), MM(size)))
             ref.SetTextThickness(MM(max(0.1, size * 0.15)))
             place_center(ref, cx, cy)
@@ -152,42 +167,61 @@ def cleanup_silkscreen(board):
                     (body[0] - tw / 2 - 0.5, cy + dy),
                     (body[0] + body[2] + tw / 2 + 0.5, cy + dy),
                 ])
-            for i, (x, y) in enumerate(candidates):
+            # 近处都被占（连接器长排焊盘、密集阻容）时向外扩：八方向逐圈外移
+            for radius in (1.5, 2.5, 4.0, 6.0):
+                up = radius + body[3] / 2 + th / 2
+                down = -up
+                aside = radius + body[2] / 2 + tw / 2
+                candidates.extend([
+                    (cx, cy - up), (cx, cy + up),
+                    (cx - aside, cy), (cx + aside, cy),
+                    (cx - aside, cy - up), (cx + aside, cy - up),
+                    (cx - aside, cy + up), (cx + aside, cy + up),
+                ])
+            for x, y in candidates:
                 place_center(ref, x, y)
                 r = box_of(ref)
-                if not inside(r, br, 0.35):
-                    continue
-                if any(hit(r, p, 0.05) for p in pads):
-                    continue
-                if any(hit(r, v, 0.05) for v in vias):
-                    continue
-                if any(hit(r, t, 0.05) for t in placed):
-                    continue
-                if any(
-                    bref != fp.GetReference() and hit(r, bb, 0.15)
-                    for bref, bb in bodies
-                ):
-                    continue
-                best = (i, r)
-                break
+                if clean(r):
+                    best = r
+                    break
             if best is not None:
                 break
 
         if best is None:
-            # 没找到干净位置：放本体上方，交给审计报出来，不静默压焊盘
+            # 局部与近距扩展都没有空位：最后退化为全板栅格扫描，取离本体最近的空位。
+            # 位号离自己器件远一点也必须能印出来，能修能查比“藏在焊盘下”重要。
+            found = None
+            step = 1.0
+            y = br[1] + 0.6
+            while y < br[1] + br[3] - 0.6 and found is None:
+                x = br[0] + 0.6
+                while x < br[0] + br[2] - 0.6:
+                    place_center(ref, x, y)
+                    r = box_of(ref)
+                    if clean(r):
+                        found = r
+                        break
+                    x += step
+                y += step
+            if found is not None:
+                best = found
+                far += 1
+
+        if best is None:
+            # 整板都没有空位（理论上不会发生）：放本体上方，交给审计报出来
             place_center(ref, cx, body[1] - th / 2 - 0.35)
             r = box_of(ref)
             unresolved += 1
         else:
-            r = best[1]
-            if best[0] != 0:
+            r = best
+            if abs(r[0] + r[2] / 2 - cx) > 1.0 or abs(r[1] + r[3] / 2 - cy) > 1.0:
                 moved += 1
         bad = any(hit(r, p, -0.02) for p in pads) or any(hit(r, v, -0.02) for v in vias)
         if bad:
             overlap_refs.append(fp.GetReference())
         placed.append(r)
 
-    return {"moved": moved, "unresolved": unresolved, "overlaps": len(overlap_refs), "overlapRefs": overlap_refs}
+    return {"moved": moved, "far": far, "unresolved": unresolved, "overlaps": len(overlap_refs), "overlapRefs": overlap_refs}
 
 
 def gnd_net(board):
@@ -458,7 +492,7 @@ def main():
             finish = {}
 
     board = pcbnew.LoadBoard(pcb_path)
-    silk = cleanup_silkscreen(board) if finish.get("silkCleanup", True) else {"moved": 0, "unresolved": 0, "overlaps": 0}
+    silk = cleanup_silkscreen(board) if finish.get("silkCleanup", True) else {"moved": 0, "far": 0, "unresolved": 0, "overlaps": 0}
     gnd = gnd_net(board)
     pour = add_gnd_pour(board, finish)
     vias = add_stitching_vias(board, finish, gnd)
@@ -497,6 +531,8 @@ def main():
         report["violations"].append("盘中孔 %d 个" % len(via_in_pad))
     if silk["unresolved"]:
         report["warnings"].append("位号找不到干净位置 %d 个" % silk["unresolved"])
+    if silk.get("far"):
+        report["warnings"].append("位号离本体较远 %d 个（近处被焊盘/走线占满）" % silk["far"])
     if corners["sharp"]:
         report["warnings"].append("锐角走线 %d 处（<80°）" % corners["sharp"])
     if corners["right"]:

@@ -364,10 +364,13 @@ def build_board(path: Path) -> Board:
         tw, th = len(text) * fs * 0.62, fs * 1.15
         x, y = float(a.get("x")), float(a.get("y"))
         angle = float(a.get("angle") or 0) % 180
+        # ATTR 的 x/y 是 LEFT_BOTTOM：文字从锚点往上长（本文件 y 取反，所以是
+        # 从 y 往更小处延伸）。之前写成 y - th，把整块文字算到了锚点下方，
+        # 于是每个位号都被判成压在自己的焊盘上，收尾阶段就把它们全隐藏了。
         if abs(angle - 90) < 1:
-            box = (x - th / 2, y - tw, th, tw)
+            box = (x - th, y, th, tw)
         else:
-            box = (x, y - th, tw, th)
+            box = (x, y, tw, th)
         silks.append(Silk(ref=text, text=text, box=box, angle=angle))
 
     # Mounting holes can be HOLE records or a component named M2/M3/screw.
