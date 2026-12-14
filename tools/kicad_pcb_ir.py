@@ -502,7 +502,21 @@ def write_epro2(base_text: str, ir: dict[str, Any], out_path: Path) -> dict[str,
     line_records: list[tuple[dict[str, Any], Any]] = []
     via_records: list[tuple[dict[str, Any], Any]] = []
     pour_records: list[tuple[dict[str, Any], Any]] = []
+    pad_net_records: list[tuple[dict[str, Any], Any]] = []
     extra_fps: list[dict[str, Any]] = []
+
+    # PAD_NET references the footprint document, the pad number and the PAD
+    # record id inside that document. Build the lookup before writing.
+    fp_pad_ids: dict[str, dict[str, str]] = {}
+    for doc in docs:
+        if dfm.doc_type(doc) != "FOOTPRINT":
+            continue
+        uid = str((doc.get("meta") or {}).get("uuid") or "")
+        fp_pad_ids[uid] = {
+            str(payload.get("num") or ""): str(head.get("id") or "")
+            for head, payload in doc["rows"]
+            if head.get("type") == "PAD" and isinstance(payload, dict)
+        }
 
     # refs map from schematic, fallback to footprint docs by title
     fp_by_title = {}
@@ -526,6 +540,11 @@ def write_epro2(base_text: str, ir: dict[str, Any], out_path: Path) -> dict[str,
             fp_doc = make_footprint_doc(comp, base_layers)
             fp_uuid = fp_doc["meta"]["uuid"]
             extra_fps.append(fp_doc)
+            fp_pad_ids[fp_uuid] = {
+                str(payload.get("num") or ""): str(head.get("id") or "")
+                for head, payload in fp_doc["rows"]
+                if head.get("type") == "PAD" and isinstance(payload, dict)
+            }
             warnings.append(f"{ref} 在原理图里没有封装映射，已生成简化封装 {comp.get('footprint')}")
 
         cid = stable_id(f"pcb-comp:{ref}")
@@ -577,6 +596,19 @@ def write_epro2(base_text: str, ir: dict[str, Any], out_path: Path) -> dict[str,
                 **attr_base, "x": None, "y": None, "key": "Device",
                 "value": dev, "valueVisible": False,
             }))
+        for pad in comp.get("pads", []):
+            net = str(pad.get("net") or "")
+            if not net:
+                continue
+            pad_id = fp_pad_ids.get(fp_uuid, {}).get(str(pad.get("number") or ""))
+            if not pad_id:
+                warnings.append(f"{ref} 焊盘 {pad.get('number')} 找不到 PAD 记录，未写 PAD_NET")
+                continue
+            pad_net_records.append(record(
+                "PAD_NET",
+                json.dumps(["PAD_NET", fp_uuid, str(pad.get("number") or ""), pad_id], ensure_ascii=False),
+                None,
+            ))
 
     for t in ir.get("tracks", []):
         line_records.append(record("LINE", stable_id(f"line:{len(line_records)}"), {
@@ -652,6 +684,7 @@ def write_epro2(base_text: str, ir: dict[str, Any], out_path: Path) -> dict[str,
         + line_records
         + via_records
         + pour_records
+        + pad_net_records
         + [outline_rec]
     )
     # ensure the PCB doc is first after BOARD, and append synthetic footprints
