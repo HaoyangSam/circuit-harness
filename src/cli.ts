@@ -12,7 +12,7 @@ import { findKicadCli, findKicadPython } from "./backends/kicad.js";
 import { writeLcedaBundle } from "./emit/lceda.js";
 import { checkEpru, sliceParts, writeEpro2 } from "./emit/epru.js";
 import { buildDesignEpro2 } from "./emit/epro2-design.js";
-import { buildPcb, exportFabrication } from "./backends/pcb.js";
+import { buildPcb, exportFabrication, exportPcbEpro2 } from "./backends/pcb.js";
 import { writeFabPackage } from "./emit/fab.js";
 
 const C = {
@@ -321,6 +321,15 @@ async function main() {
         const pkg = writeFabPackage({ model: t.model, pcb: r, fab, outDir: t.dir, board: t.board });
         for (const l of pkg.log) console.log(`   ${tag}${l.includes("缺失") || l.includes("未") || l.includes("缺") ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
         console.log(`   ${tag}制造包: ${pkg.zipPath}`);
+        if (!flags.get("no-epro2")) {
+          const ep = exportPcbEpro2(t.model, t.dir, r.pcbPath);
+          for (const l of ep.log) {
+            const bad = l.includes("失败") || l.includes("未检测");
+            console.log(`   ${tag}${bad ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
+          }
+          if (ep.ok) console.log(`   ${tag}立创工程: ${ep.path}`);
+          else pcbFailed = true;
+        }
         if (!pkg.ready) {
           pcbFailed = true;
           console.log(`   ${C.yellow}!${C.reset} ${tag}制造包未就绪：${pkg.missingLcsc.length ? `缺料号 ${pkg.missingLcsc.join(", ")}` : "检查 DRC / 布局 / Gerber / CPL"}`);
@@ -471,6 +480,15 @@ async function main() {
           console.log(`   ${tag}${bad ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
         }
         console.log(`   ${C.dim}${tag}板文件 ${pcb.pcbPath} · 制造包 ${pkg.zipPath}${C.reset}`);
+        if (!flags.get("no-epro2")) {
+          const ep = exportPcbEpro2(t.model, t.dir, pcb.pcbPath);
+          for (const l of ep.log) {
+            const bad = l.includes("失败") || l.includes("未检测");
+            console.log(`   ${tag}${bad ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
+          }
+          if (ep.ok) console.log(`   ${C.dim}${tag}立创工程 ${ep.path}${C.reset}`);
+          else autoFailed = true;
+        }
         if (!pkg.ready) {
           autoFailed = true;
           console.log(`   ${C.yellow}!${C.reset} ${tag}制造包未就绪：${pkg.missingLcsc.length ? `缺料号 ${pkg.missingLcsc.join(", ")}` : "检查 DRC / 布局 / Gerber / CPL"}`);

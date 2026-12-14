@@ -1,8 +1,10 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import type { DesignModel } from "../model.js";
 import { buildPcbSpec, type PcbSpec } from "../emit/pcb.js";
+import { buildDesignEpro2 } from "../emit/epro2-design.js";
+import { writeEpro2 } from "../emit/epru.js";
 import { writeGeneratedFootprints } from "../emit/kicad-fp.js";
 import { writeLcedaBundle } from "../emit/lceda.js";
 import { findKicadCli, findKicadPython } from "./kicad.js";
@@ -161,8 +163,7 @@ export interface PcbFinishReport {
   warnings?: string[];
 }
 
-export interface PcbResult {
-  specPath: string;
+export interface PcbResult {  specPath: string;
   pcbPath: string;
   dsnPath: string;
   sesPath?: string;
@@ -181,6 +182,58 @@ export interface PcbResult {
   ok: boolean;
   log: string[];
 }
+
+export interface PcbEpro2Result {
+  ok: boolean;
+  path?: string;
+  irPath?: string;
+  log: string[];
+}
+
+/**
+ * 把已经布好的 KiCad 板写成真正的立创 .epro2（不是只有层栈的空壳）。
+ * 先复用原理图发射器生成带封装/器件的工程壳，再由 Python 的 pcbnew
+ * 适配器写入 BoardIR 与 PCB 记录。
+ */
+export function exportPcbEpro2(model: DesignModel, outDir: string, pcbPath: string): PcbEpro2Result {
+  const log: string[] = [];
+  const py = findKicadPython();
+  if (!py) return { ok: false, log: ["未检测到 KiCad Python（pcbnew），无法写回 .epro2"] };
+
+  let basePath = "";
+  try {
+    const d = buildDesignEpro2(model);
+    const title = `lceda-${basename(outDir)}`;
+    const base = writeEpro2(outDir, { title, pages: d.pages });
+    basePath = base.zipPath;
+    log.push(`原理图工程壳：${basePath}`);
+  } catch (e) {
+    return { ok: false, log: [`生成 .epro2 工程壳失败：${e instanceof Error ? e.message : String(e)}`] };
+  }
+
+  const outPath = join(outDir, `lceda-${basename(outDir)}-pcb.epro2`);
+  const irPath = join(outDir, "board-ir.json");
+  const r = spawnSync(
+    py,
+    [
+      resolve("tools", "kicad_pcb_ir.py"),
+      "--pcb", pcbPath,
+      "--base", basePath,
+      "--out", outPath,
+      "--ir", irPath,
+      "--corner-radius", "2.0",
+    ],
+    { cwd: resolve("."), encoding: "utf8", timeout: 180000 },
+  );
+  const text = `${r.stdout ?? ""}${r.stderr ?? ""}`.trim();
+  for (const line of text.split("\n").filter(Boolean)) log.push(line);
+  if (r.status !== 0) {
+    log.push(`写回 .epro2 失败（退出码 ${r.status ?? "?"}）`);
+    return { ok: false, log };
+  }
+  return { ok: true, path: outPath, irPath, log };
+}
+
 
 export function buildPcb(model: DesignModel, outDir: string, opts: { route?: boolean } = {}): PcbResult {
   const log: string[] = [];
