@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildDesign } from "../src/pipeline.js";
-import { buildPcb, exportFabrication, findFreerouting, findKicadPython } from "../src/backends/pcb.js";
-import { findKicadCli } from "../src/backends/kicad.js";
+import { buildPcb, exportFabrication, findFreerouting } from "../src/backends/pcb.js";
+import { findKicadCli, findKicadPython } from "../src/backends/kicad.js";
 import { missingLcscRefs, writeFabPackage } from "../src/emit/fab.js";
 import { readZipEntries } from "../src/emit/zip.js";
 

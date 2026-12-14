@@ -5,25 +5,12 @@ import type { DesignModel } from "../model.js";
 import { buildPcbSpec, type PcbSpec } from "../emit/pcb.js";
 import { writeGeneratedFootprints } from "../emit/kicad-fp.js";
 import { writeLcedaBundle } from "../emit/lceda.js";
-import { findKicadCli } from "./kicad.js";
+import { findKicadCli, findKicadPython } from "./kicad.js";
 
 /**
  * PCB 后端：复用 KiCad 自带的 pcbnew（Python 绑定）与 Freerouting。
  * 我们不自己画焊盘、不自己写布线算法。
  */
-
-export function findKicadPython(): string | null {
-  const roots = ["C:\\Program Files\\KiCad", "C:\\Program Files (x86)\\KiCad"];
-  for (const root of roots) {
-    if (!existsSync(root)) continue;
-    const versions = readdirSync(root).sort().reverse();
-    for (const v of versions) {
-      const p = join(root, v, "bin", "python.exe");
-      if (existsSync(p)) return p;
-    }
-  }
-  return null;
-}
 
 export function findFreerouting(): string | null {
   if (process.env.FREEROUTING_JAR && existsSync(process.env.FREEROUTING_JAR)) return process.env.FREEROUTING_JAR;

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { basename, join, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { buildDesign, verifyWithKicad, writeFiles } from "./pipeline.js";
@@ -7,7 +8,7 @@ import { modelForBoard, type DesignModel } from "./model.js";
 import { describeParseError } from "./ir/schema.js";
 import { allParts, getPart } from "./library/parts.js";
 import { currentBindings, isValidCnum, setBinding } from "./library/lcsc.js";
-import { findKicadCli } from "./backends/kicad.js";
+import { findKicadCli, findKicadPython } from "./backends/kicad.js";
 import { writeLcedaBundle } from "./emit/lceda.js";
 import { checkEpru, sliceParts, writeEpro2 } from "./emit/epru.js";
 import { buildDesignEpro2 } from "./emit/epro2-design.js";
@@ -224,12 +225,42 @@ function cmdParts(query?: string) {
   console.log();
 }
 
+function javaVersion(): string | null {
+  const candidates: string[] = [];
+  if (process.env.JAVA_HOME) {
+    candidates.push(join(process.env.JAVA_HOME, "bin", process.platform === "win32" ? "java.exe" : "java"));
+  }
+  candidates.push("java");
+  for (const java of candidates) {
+    try {
+      const r = spawnSync(java, ["-version"], { encoding: "utf8", timeout: 10000, windowsHide: true });
+      if (r.status === 0) {
+        const line = `${r.stderr ?? ""}${r.stdout ?? ""}`.split(/\r?\n/).find((s) => s.trim());
+        return line?.trim() || java;
+      }
+    } catch {
+      // 继续尝试下一个
+    }
+  }
+  return null;
+}
+
 function cmdDoctor() {
   const cli = findKicadCli();
+  const py = findKicadPython();
+  const java = javaVersion();
   console.log(`\n${C.bold}外部后端检测${C.reset}\n`);
-  console.log(`  KiCad CLI : ${cli ? `${C.green}${cli}${C.reset}` : `${C.yellow}未安装${C.reset}（官方 ERC / Gerber 需要）`}`);
-  console.log(`  Node      : ${C.green}${process.version}${C.reset}`);
-  console.log(`  Python    : ${C.dim}用于立创元件库同步（可选）${C.reset}`);
+  console.log(`  KiCad CLI   : ${cli ? `${C.green}${cli}${C.reset}` : `${C.yellow}未找到${C.reset}（官方 ERC / Gerber / DRC 需要）`}`);
+  console.log(`  KiCad Python: ${py ? `${C.green}${py}${C.reset}` : `${C.yellow}未找到${C.reset}（PCB 布局 / 制造包需要，须能 import pcbnew）`}`);
+  console.log(`  Java        : ${java ? `${C.green}${java}${C.reset}` : `${C.yellow}未找到${C.reset}（--route 自动布线需要，可选）`}`);
+  console.log(`  Node        : ${C.green}${process.version}${C.reset}`);
+  const envs = ["KICAD_CLI", "KICAD_PYTHON"]
+    .filter((k) => process.env[k]?.trim())
+    .map((k) => `${k}=${process.env[k]}`);
+  if (envs.length) console.log(`  环境变量    : ${C.dim}${envs.join("  ")}${C.reset}`);
+  if (!cli || !py) {
+    console.log(`\n  ${C.dim}提示：非默认安装路径可设置 KICAD_CLI / KICAD_PYTHON 指向实际可执行文件。${C.reset}`);
+  }
   console.log();
 }
 

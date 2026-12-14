@@ -1,7 +1,8 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildDesign } from "../src/pipeline.js";
-import { buildPcb, findKicadPython, type PcbResult } from "../src/backends/pcb.js";
+import { buildPcb, type PcbResult } from "../src/backends/pcb.js";
+import { findKicadPython } from "../src/backends/kicad.js";
 
 /**
  * PCB 布局评审回归：

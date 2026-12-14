@@ -105,6 +105,7 @@ M1 已完成：导入器带参数、四条新规则（ERC025/027/028/029/030）�
 - [x] 封装链路回归：`npm run test:footprints`，校验器件库封装可解析、焊盘盖住引脚、生成的 `.kicad_mod` 合法、examples 全部可导出。
 - [x] PCB 布局评审回归：`npm run test:pcb`，校验板框收边、无重叠/越界/`<0.8mm` 间距、连接器 ≤2mm 贴边、电源/晶振/信号电容距离分级达标。
 - [x] 制造包回归：`npm run test:fab`，校验 BOM 20/20 位号、CPL 17 个 SMD（THT 不进 CPL）、`fab.zip` 必含条目、manifest 校验和一致、缺料号能定位位号。
+- [x] 后端路径可配置：`KICAD_CLI` / `KICAD_PYTHON` 优先，其次 PATH 与 Windows / macOS / Linux 常见安装目录；用 `kicad-cli version` 与 `import pcbnew` 实测探测，`circuit doctor` 输出实际路径、Java 与生效的环境变量。
 - [ ] 单元测试：规则函数级测试、IR 校验、导入器字段映射、epro2 往返。
 - [ ] CI：`tsc` + 测试 + 全部示例构建 + 规则覆盖度阈值。
 - [ ] 性能：大库加载与 300 器件布局的时间/内存基线。
