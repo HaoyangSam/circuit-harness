@@ -46,6 +46,11 @@ export interface PartDef {
   mpn: string;
   kind: PartKind;
   footprint: string;
+  /**
+   * 立创原始封装名（导入件才有）。KiCad 封装名对不上官方库时，
+   * 用它到样本几何表（src/library/imported-footprints.ts）里取焊盘。
+   */
+  footprintSource?: string;
   value?: string;
   /** 立创编号。null 表示未核验，导出时要求用户按 MPN 搜索 */
   lcsc: string | null;

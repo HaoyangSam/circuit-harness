@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { basename, dirname, extname, resolve } from "node:path";
-import { parseEpru } from "../emit/epru.js";
+import { parseEpru, type EpruPad } from "../emit/epru.js";
 import { readZipEntries } from "../emit/zip.js";
 import type { PinType } from "../ir/schema.js";
 import type { PartDef, PartKind, PartPin } from "./parts.js";
@@ -29,6 +29,13 @@ interface SymInfo {
 
 interface ImportedPart extends PartDef {
   sources: string[];
+}
+
+/** 立创封装几何：焊盘单位 mil，与 src/emit/footprints.ts 的 FootprintGeom 一致 */
+export interface ImportedFootprint {
+  /** 立创封装名（DEVICE.FootprintName / FOOTPRINT 文档标题） */
+  name: string;
+  pads: EpruPad[];
 }
 
 /* ---------------- 读工程 ---------------- */
@@ -103,6 +110,99 @@ function symbolInfo(doc: Doc): SymInfo {
     pins.push({ num, name, type: mapPinType(get("Pin Type"), name) });
   }
   return { title: partTitle(doc), pins };
+}
+
+/* ---------------- 封装几何 ---------------- */
+
+const PAD_SHAPES = new Set(["RECT", "ELLIPSE", "OVAL"]);
+
+/**
+ * FOOTPRINT 文档 → 焊盘表。
+ * 只要有一个焊盘是圆角/多边形（立创的 POLYGON 记录），整份封装就不收：
+ * 形状画错比没有封装更糟，PCB 阶段会以为焊盘对得上。
+ */
+function padGeometry(doc: Doc): EpruPad[] | null {
+  const pads: EpruPad[] = [];
+  for (const r of doc.records) {
+    if (r.type !== "PAD") continue;
+    const p = r.payload ?? {};
+    const num = String(p.num ?? "").trim();
+    const shape = String(p.defaultPad?.padType ?? "").toUpperCase();
+    if (!num || !PAD_SHAPES.has(shape)) return null;
+    const w = Number(p.defaultPad?.width ?? 0);
+    const h = Number(p.defaultPad?.height ?? 0);
+    if (!(w > 0) || !(h > 0)) return null;
+    const pad: EpruPad = {
+      number: num,
+      x: Number(p.centerX ?? 0),
+      y: Number(p.centerY ?? 0),
+      w,
+      h,
+      shape: shape as EpruPad["shape"],
+      layerId: Number(p.layerId ?? 1),
+    };
+    if (p.hole?.width && p.hole?.height) pad.hole = { w: Number(p.hole.width), h: Number(p.hole.height) };
+    pads.push(pad);
+  }
+  return pads.length ? pads : null;
+}
+
+const padSignature = (pads: EpruPad[]): string =>
+  pads.map((p) => [p.number, p.x, p.y, p.w, p.h, p.shape, p.layerId, p.hole?.w ?? "", p.hole?.h ?? ""].join(",")).join("|");
+
+/**
+ * 按 DEVICE.attributes.Footprint 的 uuid 找到封装文档，再用 FootprintName 作为封装名。
+ * 不能只按文档标题匹配：真实工程里同名文档会以不同版本存在，而 DEVICE 指向的那份
+ * 才是作者实际用过的尺寸。同名不同尺寸的保留成多个变体，导出时按引脚号挑。
+ */
+function collectFootprints(
+  docs: Doc[],
+  byUuid: Map<string, Doc>,
+  sink: Map<string, ImportedFootprint[]>,
+): number {
+  let added = 0;
+  const add = (name: string, pads: EpruPad[]) => {
+    const list = sink.get(name) ?? [];
+    const sig = padSignature(pads);
+    if (list.some((f) => padSignature(f.pads) === sig)) return;
+    // 同一封装名最多留 4 个变体，超出的多半是不同版本，留着只会让导出选错
+    if (list.length >= 4) return;
+    list.push({ name, pads });
+    sink.set(name, list);
+    added++;
+  };
+
+  // 1) 工程里所有 FOOTPRINT 文档按标题入库：即使 DEVICE 没写 FootprintName 也能用
+  for (const doc of docs) {
+    if (doc.docType !== "FOOTPRINT") continue;
+    const name = String(metaOf(doc).title ?? "").trim();
+    if (!name) continue;
+    const pads = padGeometry(doc);
+    if (pads) add(name, pads);
+  }
+
+  // 2) DEVICE.attributes.Footprint 指向的那份按器件里的写法入库（优先级更高：
+  //    同名不同版本时，器件实际引用的尺寸排在前面）
+  for (const dev of docs) {
+    if (dev.docType !== "DEVICE") continue;
+    const a = metaOf(dev).attributes ?? {};
+    const fpDoc = byUuid.get(String(a.Footprint ?? ""));
+    if (!fpDoc || fpDoc.docType !== "FOOTPRINT") continue;
+    const name = (parseJsonName(a.FootprintName) || String(metaOf(fpDoc).title ?? "")).trim();
+    if (!name) continue;
+    const pads = padGeometry(fpDoc);
+    if (!pads) continue;
+    const list = sink.get(name) ?? [];
+    const sig = padSignature(pads);
+    if (list.length && list[0] && padSignature(list[0].pads) !== sig) {
+      // 器件实际引用的版本放到最前，导出时优先用作者真正用过的尺寸
+      const rest = list.filter((f) => padSignature(f.pads) !== sig);
+      sink.set(name, [{ name, pads }, ...rest].slice(0, 4));
+      continue;
+    }
+    add(name, pads);
+  }
+  return added;
 }
 
 /* ---------------- 归类与封装 ---------------- */
@@ -249,17 +349,24 @@ function ifFromDesc(desc: string): number | undefined {
 const SKIP_TITLE = /^(Ground|Power)-|^pid[0-9a-f]{8,}$|^[0-9a-f]{32}$|^Sheet-Symbol/i;
 const GENERIC_PASSIVE = /^[RC]\d{4}$/i;
 
-function importProject(file: string, parts: Map<string, ImportedPart>): {
+function importProject(
+  file: string,
+  parts: Map<string, ImportedPart>,
+  footprints: Map<string, ImportedFootprint[]>,
+): {
   project: string;
   docs: number;
   symbols: number;
   devices: number;
   imported: number;
   skipped: number;
+  footprints: number;
 } {
   const project = basename(file).replace(/\.(epro2|epru)$/i, "");
   const docs = parseEpru(loadEpruText(file)) as Doc[];
   const byUuid = new Map(docs.filter((d) => d.uuid).map((d) => [d.uuid, d]));
+
+  const fpAdded = collectFootprints(docs, byUuid, footprints);
 
   const symCache = new Map<string, SymInfo>();
   const symbols = docs.filter((d) => d.docType === "SYMBOL");
@@ -296,17 +403,33 @@ function importProject(file: string, parts: Map<string, ImportedPart>): {
       continue;
     }
 
+    // 封装名优先取器件指向的 FOOTPRINT 文档标题：
+    // 有的工程 Device 里没有 FootprintName，但文档标题就是真实封装名（如 C0201）
+    const fpDoc = byUuid.get(String(a.Footprint ?? ""));
     const fpTitle = String(
       parseJsonName(a.FootprintName) ||
-        (byUuid.get(String(a.Footprint ?? "")) as Doc | undefined)?.records.find((r) => r.type === "PART")?.payload?.title ||
+        (fpDoc ? metaOf(fpDoc).title : "") ||
         a["Supplier Footprint"] ||
         "",
-    );
+    ).trim();
     const value = String(a.Value ?? "").trim();
     const type = String(a.Type ?? "").trim();
     const desc = String(metaOf(dev).description ?? "").trim();
     let kind = inferKind({ designator, type, title, desc, footprint: fpTitle, pins: sym.pins.length });
     const pins = sym.pins.map((p) => ({ ...p }));
+
+    // 立创符号常把散热焊盘写成 0 号脚，封装里却编成 21（或 EP）：
+    // 编号对不上会导致 .epro2 / 出板缺焊盘，这里按封装把 0 号脚改成实际焊盘号
+    if (fpDoc) {
+      const padNums = new Set(
+        fpDoc.records.filter((r) => r.type === "PAD").map((r) => String((r.payload as any)?.num ?? "")),
+      );
+      const zero = pins.find((p) => p.num === "0");
+      if (zero) {
+        const extra = [...padNums].filter((n) => n && !pins.some((p) => p.num === n));
+        if (extra.length === 1) zero.num = extra[0];
+      }
+    }
 
     // 引脚名补判：EN + IN/OUT 或 EN + SW/FB 的小封装 IC，基本就是负载开关 / buck
     if (kind === "ic" && pins.length <= 10) {
@@ -393,6 +516,8 @@ function importProject(file: string, parts: Map<string, ImportedPart>): {
       mpn: mpn || lcsc,
       kind,
       footprint: kicadFootprint(fpTitle, kind),
+      // 立创原始封装名：KiCad 名对不上官方库时，用它去样本几何表里找焊盘
+      footprintSource: fpTitle || undefined,
       value: value || undefined,
       lcsc: lcsc || null,
       lcscVerified: false,
@@ -404,7 +529,15 @@ function importProject(file: string, parts: Map<string, ImportedPart>): {
     imported++;
   }
 
-  return { project, docs: docs.length, symbols: symbols.length, devices: devices.length, imported, skipped };
+  return {
+    project,
+    docs: docs.length,
+    symbols: symbols.length,
+    devices: devices.length,
+    imported,
+    skipped,
+    footprints: fpAdded,
+  };
 }
 
 /* ---------------- 输出 ---------------- */
@@ -422,27 +555,59 @@ function serialize(parts: ImportedPart[], sources: string[]): string {
   return header;
 }
 
+/** 封装几何一行一个：同名变体多，缩进排开反而难比对 */
+function serializeFootprints(list: ImportedFootprint[], sources: string[]): string {
+  const rows = list.map(
+    (f) => `  { name: ${JSON.stringify(f.name)}, pads: [${f.pads.map((p) => JSON.stringify(p)).join(", ")}] },`,
+  );
+  return [
+    "// 由 `npm run import:parts` 从真实立创工程生成，请勿手改。",
+    `// 来源：${sources.join("、")}`,
+    "//",
+    "// 焊盘单位 mil（1 mil = 0.0254mm），坐标原点在封装中心，y 轴向上；",
+    "// 直接取自工程里 DEVICE.attributes.Footprint 指向的 FOOTPRINT 文档。",
+    'import type { EpruPad } from "../emit/epru.js";',
+    "",
+    "export interface ImportedFootprint {",
+    "  name: string;",
+    "  pads: EpruPad[];",
+    "}",
+    "",
+    `export const IMPORTED_FOOTPRINTS: ImportedFootprint[] = [`,
+    ...rows,
+    "];",
+    "",
+  ].join("\n");
+}
+
 function main(): void {
   const argv = process.argv.slice(2);
-  const outIdx = argv.indexOf("--out");
-  const out = resolve(outIdx >= 0 && argv[outIdx + 1] ? argv[outIdx + 1] : "src/library/imported.ts");
-  const files = argv.filter((a, i) => !a.startsWith("--") && i !== (outIdx >= 0 ? outIdx + 1 : -1));
+  const flagValue = (name: string, fallback: string) => {
+    const i = argv.indexOf(name);
+    return resolve(i >= 0 && argv[i + 1] ? argv[i + 1] : fallback);
+  };
+  const out = flagValue("--out", "src/library/imported.ts");
+  const outFp = flagValue("--out-fp", "src/library/imported-footprints.ts");
+  const files = argv.filter((a, i) => !a.startsWith("--") && argv[i - 1] !== "--out" && argv[i - 1] !== "--out-fp");
 
   if (!files.length) {
-    console.log("用法：npm run import:parts -- <工程.epro2|工程.epru> [...] [--out src/library/imported.ts]");
+    console.log(
+      "用法：npm run import:parts -- <工程.epro2|工程.epru> [...] [--out src/library/imported.ts] [--out-fp src/library/imported-footprints.ts]",
+    );
     process.exit(1);
   }
 
   const parts = new Map<string, ImportedPart>();
+  const footprints = new Map<string, ImportedFootprint[]>();
   const sources: string[] = [];
   let failed = false;
 
   for (const file of files) {
     try {
-      const r = importProject(file, parts);
+      const r = importProject(file, parts, footprints);
       sources.push(r.project);
       console.log(
-        `✓ ${r.project}  文档 ${r.docs}（符号 ${r.symbols} / 器件 ${r.devices}）→ 新增 ${r.imported}，跳过 ${r.skipped}`,
+        `✓ ${r.project}  文档 ${r.docs}（符号 ${r.symbols} / 器件 ${r.devices}）→ 新增 ${r.imported}，跳过 ${r.skipped}，封装几何 ${r.footprints}`,
       );
     } catch (e) {
       failed = true;
@@ -454,9 +619,16 @@ function main(): void {
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, serialize(list, sources), "utf8");
 
+  const fpList = [...footprints.values()]
+    .flat()
+    .sort((a, b) => a.name.localeCompare(b.name, "en") || b.pads.length - a.pads.length);
+  mkdirSync(dirname(outFp), { recursive: true });
+  writeFileSync(outFp, serializeFootprints(fpList, sources), "utf8");
+
   const byKind = new Map<string, number>();
   for (const p of list) byKind.set(p.kind, (byKind.get(p.kind) || 0) + 1);
   console.log(`\n共 ${list.length} 个器件 → ${out}`);
+  console.log(`共 ${fpList.length} 份封装几何（${footprints.size} 个封装名）→ ${outFp}`);
   console.log([...byKind.entries()].map(([k, n]) => `${k}=${n}`).join("  "));
   if (failed) process.exitCode = 1;
 }

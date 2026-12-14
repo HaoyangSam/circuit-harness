@@ -2,7 +2,8 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { DesignModel } from "../model.js";
-import { buildPcbSpec } from "../emit/pcb.js";
+import { buildPcbSpec, type PcbSpec } from "../emit/pcb.js";
+import { writeGeneratedFootprints } from "../emit/kicad-fp.js";
 import { writeLcedaBundle } from "../emit/lceda.js";
 import { findKicadCli } from "./kicad.js";
 
@@ -93,12 +94,27 @@ export interface PcbResult {
 
 export function buildPcb(model: DesignModel, outDir: string, opts: { route?: boolean } = {}): PcbResult {
   const log: string[] = [];
-  const spec = buildPcbSpec(model);
   const specPath = join(outDir, "pcb-spec.json");
   const pcbPath = join(outDir, "design.kicad_pcb");
   const dsnPath = join(outDir, "design.dsn");
   const sesPath = join(outDir, "design.ses");
-  writeFileSync(specPath, JSON.stringify(spec, null, 2), "utf8");
+
+  let spec: PcbSpec;
+  try {
+    spec = buildPcbSpec(model);
+  } catch (e) {
+    log.push(`封装解析失败：${e instanceof Error ? e.message : String(e)}`);
+    return { specPath, pcbPath, dsnPath, routed: false, ok: false, log, constraintViolations: [] };
+  }
+
+  // 官方库里没有的封装用样本几何生成本地 .kicad_mod，pcb_layout.py 优先从这里加载
+  const { generated, ...body } = spec;
+  if (generated?.length) {
+    const libs = writeGeneratedFootprints(outDir, generated);
+    body.footprintLibs = libs;
+    log.push(`本地生成封装 ${generated.length} 个 → ${libs.gen}`);
+  }
+  writeFileSync(specPath, JSON.stringify(body, null, 2), "utf8");
 
   const py = findKicadPython();
   if (!py) {

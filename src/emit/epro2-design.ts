@@ -37,7 +37,10 @@ export function buildDesignEpro2(model: DesignModel): DesignEpro2 {
 
   for (const lc of layout.components) {
     const comp = lc.comp;
-    const fp = footprintFor(comp.footprint);
+    const fp = footprintFor(comp.footprint, {
+      pins: comp.part.pins.map((p) => p.num),
+      sourceName: comp.part.footprintSource,
+    });
     coverage.push({ ref: comp.ref, footprint: fp.name, source: fp.source });
 
     const pins = lc.geom.pins.map((pin) => {

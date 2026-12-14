@@ -23,10 +23,12 @@ FP_ROOT = r"C:\Program Files\KiCad\10.0\share\kicad\footprints"
 MM = pcbnew.FromMM
 
 
-def load_footprint(lib_name: str):
-    """lib_name 形如 Resistor_SMD:R_0402_1005Metric"""
+def load_footprint(lib_name: str, extra_libs=None):
+    """lib_name 形如 Resistor_SMD:R_0402_1005Metric；extra_libs 是本地生成的封装库"""
     lib, name = lib_name.split(":", 1)
-    lib_dir = os.path.join(FP_ROOT, lib + ".pretty")
+    lib_dir = (extra_libs or {}).get(lib)
+    if not lib_dir:
+        lib_dir = os.path.join(FP_ROOT, lib + ".pretty")
     if not os.path.isdir(lib_dir):
         raise RuntimeError("封装库不存在: " + lib_dir)
     fp = pcbnew.FootprintLoad(lib_dir, name)
@@ -63,9 +65,13 @@ def main():
     board = pcbnew.NewBoard(pcb_path)
     board.SetCopperLayerCount(2)
 
+    extra_libs = spec.get("footprintLibs", {})
+    if extra_libs:
+        print("footprint_libs:", ", ".join(sorted(extra_libs)))
+
     placed = []
     for c in spec["components"]:
-        fp = load_footprint(c["footprint"])
+        fp = load_footprint(c["footprint"], extra_libs)
         fp.SetReference(c["ref"])
         board.Add(fp)
         placed.append((c, fp))

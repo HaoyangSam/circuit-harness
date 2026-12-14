@@ -1,4 +1,5 @@
 import type { EpruPad } from "./epru.js";
+import { IMPORTED_FOOTPRINTS } from "../library/imported-footprints.js";
 
 /**
  * 立创EDA 封装焊盘表（单位 mil，1 单位 = 0.0254mm）。
@@ -307,18 +308,81 @@ const BY_KICAD_NAME: Record<string, string> = {  "Resistor_SMD:R_0402_1005Metric
   "Button_Switch_SMD:SW_SPST_PTS645Sx43SMTR92": "SW-4P-4.5X2.15",
 };
 
-export function footprintFor(kicadName: string): FootprintGeom {
+export interface FootprintRequest {
+  /** 器件引脚号：同名封装有多份样本时，挑焊盘能盖住这些引脚的那份 */
+  pins?: string[];
+  /** 立创原始封装名（PartDef.footprintSource），KiCad 名对不上官方库时兜底 */
+  sourceName?: string;
+}
+
+/* ---------------- 从真实工程里抄下来的封装几何 ---------------- */
+
+/**
+ * 立创封装名 → 样本焊盘变体。同一封装名在多个工程里可能有不同版本，
+ * 导出时按器件引脚号挑焊盘齐全的那份（见 footprintFor 的 pins 参数）。
+ */
+const SAMPLES = new Map<string, EpruPad[][]>();
+for (const f of IMPORTED_FOOTPRINTS) {
+  const list = SAMPLES.get(f.name) ?? [];
+  list.push(f.pads);
+  SAMPLES.set(f.name, list);
+}
+
+function sampleGeom(name: string, pins?: string[]): FootprintGeom | undefined {
+  const variants = SAMPLES.get(name);
+  if (!variants?.length) return undefined;
+  let best = variants[0];
+  let bestScore = -1;
+  for (const pads of variants) {
+    const nums = new Set(pads.map((p) => p.number));
+    const hit = pins ? pins.filter((n) => nums.has(n)).length : 0;
+    const score = (pins && hit === pins.length ? 1000 : 0) + hit;
+    if (score > bestScore) {
+      bestScore = score;
+      best = pads;
+    }
+  }
+  return { name, source: "lceda-sample", pads: best };
+}
+
+/**
+ * 解析封装几何：手写核验表 → 样本几何表。
+ * 样本几何直接来自真实工程的 FOOTPRINT 文档，焊盘尺寸不需要再抄一遍。
+ */
+export function footprintFor(kicadName: string, req: FootprintRequest = {}): FootprintGeom {
   const lcedaName = BY_KICAD_NAME[kicadName];
   const geom = lcedaName ? TABLE.get(lcedaName) : undefined;
-  if (!geom) {
-    throw new Error(
-      `封装 ${kicadName} 还没有立创焊盘表：先在 src/emit/footprints.ts 里补上焊盘尺寸（按立创库或数据手册核对），不要猜`,
-    );
+  if (geom) return geom;
+
+  const candidates = [
+    req.sourceName,
+    kicadName.startsWith("LCSC:") ? kicadName.slice("LCSC:".length) : undefined,
+    kicadName,
+  ];
+  for (const name of candidates) {
+    if (!name) continue;
+    const sample = sampleGeom(name, req.pins);
+    if (sample) return sample;
   }
-  return geom;
+
+  const extra = req.sourceName && req.sourceName !== kicadName ? `（立创名 ${req.sourceName}）` : "";
+  throw new Error(
+    `封装 ${kicadName}${extra} 还没有焊盘几何：样本工程里没有同名封装，` +
+      `请在 src/emit/footprints.ts 里补上核验过的焊盘尺寸，不要猜`,
+  );
+}
+
+/** 是否 KiCad 官方库命名（lib:name），立创占位名（LCSC:xxx）不算 */
+export function isOfficialFootprint(name: string): boolean {
+  return !name.startsWith("LCSC:") && /^[A-Za-z0-9_.+-]+:[A-Za-z0-9_.+-]+$/.test(name);
 }
 
 /** 当前已覆盖的 KiCad 封装名，供 CLI 提示 */
 export function coveredFootprints(): string[] {
   return Object.keys(BY_KICAD_NAME);
+}
+
+/** 有样本焊盘几何的立创封装名 */
+export function sampledFootprints(): string[] {
+  return [...SAMPLES.keys()].sort((a, b) => a.localeCompare(b, "en"));
 }

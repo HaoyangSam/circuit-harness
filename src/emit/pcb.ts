@@ -1,9 +1,12 @@
 import type { DesignModel } from "../model.js";
 import type { LayoutConstraint } from "../ir/schema.js";
+import { footprintFor, isOfficialFootprint, type FootprintGeom } from "./footprints.js";
+import { generatedFootprintName } from "./kicad-fp.js";
 
 /**
  * PCB 布局输入：把 IR 的器件与网络整理成 pcbnew 能直接吃的规格。
- * 封装名一律用 KiCad 官方库命名，焊盘由 KiCad 库提供，不自己画。
+ * 封装优先用 KiCad 官方库命名；官方库没有的（导入器件的 LCSC 封装）
+ * 用真实工程里的焊盘几何生成本地 .kicad_mod，出板时优先加载本地库。
  */
 export interface PcbSpec {
   width: number;
@@ -14,12 +17,19 @@ export interface PcbSpec {
   }>;
   /** layoutHints.constraints：布局约束，由 pcb_layout.py 执行并复核 */
   constraints: LayoutConstraint[];
+  /** 本地生成的封装库（lib 名 → 目录），由 buildPcb 写盘后填入 */
+  footprintLibs?: Record<string, string>;
+  /** 需要生成 .kicad_mod 的封装；只在本进程内用，不写进 pcb-spec.json */
+  generated?: FootprintGeom[];
 }
 
 /** 粗略估算板宽：按器件数量扩容，避免一列排到底 */
 export function buildPcbSpec(model: DesignModel): PcbSpec {
   const n = model.components.length;
   const width = n <= 12 ? 70 : n <= 25 ? 90 : 120;
+
+  const generated = new Map<string, FootprintGeom>();
+  const missing: string[] = [];
 
   const components = model.components
     .slice()
@@ -34,8 +44,36 @@ export function buildPcbSpec(model: DesignModel): PcbSpec {
         const nets = model.pinToNets.get(`${c.ref}:${pin.num}`);
         if (nets && nets[0]) pads[pin.num] = nets[0];
       }
-      return { ref: c.ref, footprint: c.footprint, pads };
+
+      let footprint = c.footprint;
+      if (!isOfficialFootprint(footprint)) {
+        try {
+          const geom = footprintFor(footprint, {
+            pins: c.part.pins.map((p) => p.num),
+            sourceName: c.part.footprintSource,
+          });
+          const file = generatedFootprintName(geom.name);
+          generated.set(file, geom);
+          footprint = `gen:${file}`;
+        } catch (e) {
+          missing.push(`${c.ref}（${c.part.id}）${e instanceof Error ? `：${e.message}` : ""}`);
+        }
+      }
+
+      return { ref: c.ref, footprint, pads };
     });
 
-  return { width, components, constraints: model.design.layoutHints?.constraints ?? [] };
+  if (missing.length) {
+    throw new Error(
+      `以下器件没有可用的封装几何，无法出板：\n  - ${missing.slice(0, 8).join("\n  - ")}` +
+        (missing.length > 8 ? `\n  …共 ${missing.length} 个` : ""),
+    );
+  }
+
+  return {
+    width,
+    components,
+    constraints: model.design.layoutHints?.constraints ?? [],
+    generated: [...generated.values()],
+  };
 }
