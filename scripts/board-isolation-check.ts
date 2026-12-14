@@ -272,16 +272,21 @@ run("epro2 / PCB 规格按板拆分", () => {
       const bm = modelForBoard(model, id);
       const refs = new Set(bm.components.map((c) => c.ref));
       const d = buildDesignEpro2(bm);
-      const names = new Set(d.parts.map((p) => p.name));
+      const names = new Set(d.pages.flatMap((p) => p.parts.map((x) => x.name)));
       if (names.size !== refs.size || [...names].some((n) => !refs.has(n))) {
         problems.push(`${id} 的 .epro2 器件与板不对应：${[...names].join(",")}`);
       }
+      const pageOf = new Map<string, string>();
+      for (const p of d.pages) {
+        for (const part of p.parts) {
+          const prev = pageOf.get(part.name);
+          if (prev) problems.push(`${id} 的 ${part.name} 同时出现在 ${prev} 与 ${p.title}`);
+          else pageOf.set(part.name, p.title);
+        }
+      }
       writeEpro2(join(tmp, id), {
         title: `check-${id}`,
-        parts: d.parts,
-        placement: d.placement,
-        nets: d.nets,
-        unusedPins: d.unusedPins,
+        pages: d.pages,
       });
 
       const pcbRefs = buildPcbSpec(bm).components.map((c) => c.ref);

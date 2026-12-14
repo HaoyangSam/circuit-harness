@@ -1,0 +1,87 @@
+{
+  "meta": {
+    "name": "双页最小系统",
+    "rev": 1,
+    "targets": ["lceda"]
+  },
+  "requirements": {
+    "title": "5V 分页供电与跨页信号",
+    "summary": "两页各自一套 5V/GND，SIG 每页只有一个引脚，验证跨页网络靠全局网标合并。",
+    "vin": 5,
+    "rails": [{ "name": "5V", "voltage": 5, "imax": 0.1 }],
+    "interfaces": [],
+    "notes": ["用于 .epro2 多页回归，不是完整产品"]
+  },
+  "sheets": [
+    {
+      "id": "in",
+      "name": "输入页",
+      "title": "输入与上拉",
+      "components": [
+        { "ref": "J1", "part": "HDR-1X02", "value": "5V IN" },
+        { "ref": "R1", "part": "R-0402-10K", "value": "10k" },
+        { "ref": "C1", "part": "C-0402-100N", "value": "100nF" }
+      ],
+      "nets": [
+        {
+          "name": "5V",
+          "class": "power",
+          "voltage": 5,
+          "nodes": [
+            { "ref": "J1", "pin": "1" },
+            { "ref": "R1", "pin": "1" },
+            { "ref": "C1", "pin": "1" }
+          ]
+        },
+        {
+          "name": "GND",
+          "class": "ground",
+          "nodes": [
+            { "ref": "J1", "pin": "2" },
+            { "ref": "C1", "pin": "2" }
+          ]
+        },
+        {
+          "name": "SIG",
+          "class": "signal",
+          "nodes": [{ "ref": "R1", "pin": "2" }]
+        }
+      ]
+    },
+    {
+      "id": "out",
+      "name": "输出页",
+      "title": "输出与下拉",
+      "components": [
+        { "ref": "J2", "part": "HDR-1X02", "value": "5V OUT" },
+        { "ref": "R2", "part": "R-0402-10K", "value": "10k" },
+        { "ref": "C2", "part": "C-0402-100N", "value": "100nF" }
+      ],
+      "nets": [
+        {
+          "name": "5V",
+          "class": "power",
+          "voltage": 5,
+          "nodes": [
+            { "ref": "J2", "pin": "1" },
+            { "ref": "R2", "pin": "1" },
+            { "ref": "C2", "pin": "1" }
+          ]
+        },
+        {
+          "name": "GND",
+          "class": "ground",
+          "nodes": [
+            { "ref": "J2", "pin": "2" },
+            { "ref": "C2", "pin": "2" }
+          ]
+        },
+        {
+          "name": "SIG",
+          "class": "signal",
+          "nodes": [{ "ref": "R2", "pin": "2" }]
+        }
+      ]
+    }
+  ]
+}

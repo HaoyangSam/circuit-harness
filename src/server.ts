@@ -61,10 +61,7 @@ app.post("/api/build", async (req, res) => {
         const d = buildDesignEpro2(t.model);
         const epro = writeEpro2(t.dir, {
           title: t.board ? `lceda-preview-${t.board}` : "lceda-preview",
-          parts: d.parts,
-          placement: d.placement,
-          nets: d.nets,
-          unusedPins: d.unusedPins,
+          pages: d.pages,
         });
         files.push(`/files/${t.board ? `${t.board}/` : ""}${epro.zipPath.split(/[\\/]/).pop()}`);
       } catch (e) {

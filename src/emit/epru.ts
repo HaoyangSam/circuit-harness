@@ -513,6 +513,22 @@ export interface NetWire {
   segments: Array<[[number, number], [number, number]]>;
 }
 
+/**
+ * 一页原理图的输入。多页设计里每页各自排版、各自出 COMPONENT / WIRE，
+ * 但共用整个工程里的 SYMBOL / FOOTPRINT / DEVICE 文档。
+ */
+export interface Epro2Page {
+  /** 页 id，只用于生成稳定 uuid 与报错提示 */
+  id?: string;
+  /** 页名（立创里显示在页签上） */
+  title: string;
+  parts: EpruPart[];
+  placement?: Array<{ name: string; x: number; y: number }>;
+  wires?: Array<{ from: [string, string]; to: [string, string]; net: string }>;
+  nets?: NetWire[];
+  unusedPins?: string[];
+}
+
 const SCH_ATTR_TEXT = {
   color: null,
   fontFamily: null,
@@ -523,14 +539,21 @@ const SCH_ATTR_TEXT = {
 };
 
 function schPageDoc(
+  page: Epro2Page,
   placed: Array<{ part: EpruPart; x: number; y: number }>,
   wires: Wire[],
   nets: NetWire[],
   schUuid: string,
-  unusedPins: string[] = [],
+  pageIndex: number,
 ): Doc {
+  const unusedPins = page.unusedPins ?? [];
   const records: Rec[] = [
-    { type: "META", id: "META", payload: { title: "P1", schematic: schUuid, source: "", zIndex: 1 } },
+    {
+      type: "META",
+      id: "META",
+      payload: { title: page.title, schematic: schUuid, source: "", zIndex: pageIndex + 1 },
+    },
+    { type: "CANVAS", id: "CANVAS", payload: { originX: 0, originY: 0 } },
   ];
 
   const compAttr = (key: string, value: string, extra: Record<string, unknown> = {}) => ({
@@ -645,14 +668,15 @@ function schPageDoc(
     pushWire(n.net, n.segments, `net:${n.net}:${n.segments.map((s) => s.flat().join(",")).join(";")}`);
   }
 
-  return { docType: "SCH_PAGE", uuid: uuidOf("sch-page:1"), records };
+  return { docType: "SCH_PAGE", uuid: uuidOf(`sch-page:${page.id ?? page.title}:${pageIndex}`), records };
 }
 
 /* ---------------- 工程装配 ---------------- */
 
 export interface Epro2Options {
   title: string;
-  parts: EpruPart[];
+  /** 单页写法的器件列表；多页请用 pages */
+  parts?: EpruPart[];
   /** 器件在原理图上的摆放（10mil 单位）与连线；不填则横向排开、相邻引脚连线 */
   placement?: Array<{ name: string; x: number; y: number }>;
   wires?: Array<{ from: [string, string]; to: [string, string]; net: string }>;
@@ -660,6 +684,8 @@ export interface Epro2Options {
   nets?: NetWire[];
   /** 没接网络的引脚（"U1.2"），会给它们挂非连接标识 */
   unusedPins?: string[];
+  /** 多页原理图：每页一份 SCH_PAGE，共用一个 SCH 文档与器件库 */
+  pages?: Epro2Page[];
 }
 
 export interface Epro2Result {
@@ -668,6 +694,8 @@ export interface Epro2Result {
   epruName: string;
   docs: number;
   components: number;
+  /** 每页的页名，顺序与 SCH_PAGE 的 zIndex 一致 */
+  pages: string[];
   text: string;
 }
 
@@ -677,50 +705,74 @@ export function writeEpro2(outDir: string, opts: Epro2Options): Epro2Result {
   const boardUuid = uuidOf("board:1");
   const schUuid = uuidOf("sch:1");
 
-  const placed = opts.parts.map((part, i) => {
-    const p = opts.placement?.find((q) => q.name === part.name);
-    return { part, x: p ? p.x : 200 + i * 200, y: p ? p.y : -200 };
+  // 没显式给 pages 时，把单页字段包成第 1 页，老调用方行为不变
+  const pages: Epro2Page[] =
+    opts.pages && opts.pages.length
+      ? opts.pages
+      : [
+          {
+            title: "P1",
+            parts: opts.parts ?? [],
+            placement: opts.placement,
+            wires: opts.wires,
+            nets: opts.nets,
+            unusedPins: opts.unusedPins,
+          },
+        ];
+
+  if (!pages.some((p) => p.parts.length)) throw new Error("epro2 导出没有任何器件");
+
+  const resolved = pages.map((page) => {
+    const placed = page.parts.map((part, i) => {
+      const p = page.placement?.find((q) => q.name === part.name);
+      return { part, x: p ? p.x : 200 + i * 200, y: p ? p.y : -200 };
+    });
+
+    const pinPoint = (partName: string, pinNumber: string): [number, number] => {
+      const item = placed.find((p) => p.part.name === partName);
+      if (!item) throw new Error(`页 ${page.title} 的摆放里没有 ${partName}`);
+      const pin = item.part.pins.find((p) => p.number === pinNumber);
+      if (!pin) throw new Error(`${partName} 没有引脚 ${pinNumber}`);
+      // 本切片所有引脚 y = 0、旋转 0，所以热端 = 器件原点 + 引脚坐标
+      return [item.x + pin.x, item.y + pin.y];
+    };
+
+    // 默认连法：相邻器件首尾相接，最后再用一条绕到下方的折线把两端引脚接上，
+    // 保证没有悬空引脚（立创 DRC 会报「发现元件引脚悬空」）。
+    const pinAt = (item: (typeof placed)[number], idx: number): [number, number] => {
+      const pin = item.part.pins[idx];
+      return [item.x + pin.x, item.y + pin.y];
+    };
+
+    const wires: Wire[] = page.wires
+      ? page.wires.map((w) => ({ points: [pinPoint(w.from[0], w.from[1]), pinPoint(w.to[0], w.to[1])], net: w.net }))
+      : page.nets
+        ? []
+        : placed.slice(0, -1).map((item, i) => {
+            const next = placed[i + 1];
+            return {
+              points: [pinAt(item, item.part.pins.length - 1), pinAt(next, 0)],
+              net: `NET_${i + 1}`,
+            };
+          });
+
+    if (!page.wires && !page.nets && placed.length > 1) {
+      const first = placed[0];
+      const last = placed[placed.length - 1];
+      const a = pinAt(first, 0);
+      const b = pinAt(last, last.part.pins.length - 1);
+      const detour = a[1] - 80;
+      wires.push({
+        points: [a, [a[0], detour], [b[0], detour], b],
+        net: `NET_${wires.length + 1}`,
+      });
+    }
+
+    return { page, placed, wires };
   });
 
-  const pinPoint = (partName: string, pinNumber: string): [number, number] => {
-    const item = placed.find((p) => p.part.name === partName);
-    if (!item) throw new Error(`摆放里没有 ${partName}`);
-    const pin = item.part.pins.find((p) => p.number === pinNumber);
-    if (!pin) throw new Error(`${partName} 没有引脚 ${pinNumber}`);
-    // 本切片所有引脚 y = 0、旋转 0，所以热端 = 器件原点 + 引脚坐标
-    return [item.x + pin.x, item.y + pin.y];
-  };
-
-  // 默认连法：相邻器件首尾相接，最后再用一条绕到下方的折线把两端引脚接上，
-  // 保证没有悬空引脚（立创 DRC 会报「发现元件引脚悬空」）。
-  const pinAt = (item: (typeof placed)[number], idx: number): [number, number] => {
-    const pin = item.part.pins[idx];
-    return [item.x + pin.x, item.y + pin.y];
-  };
-
-  const wires: Wire[] = opts.wires
-    ? opts.wires.map((w) => ({ points: [pinPoint(w.from[0], w.from[1]), pinPoint(w.to[0], w.to[1])], net: w.net }))
-    : opts.nets
-      ? []
-      : placed.slice(0, -1).map((item, i) => {
-          const next = placed[i + 1];
-          return {
-            points: [pinAt(item, item.part.pins.length - 1), pinAt(next, 0)],
-            net: `NET_${i + 1}`,
-          };
-        });
-
-  if (!opts.wires && !opts.nets && placed.length > 1) {
-    const first = placed[0];
-    const last = placed[placed.length - 1];
-    const a = pinAt(first, 0);
-    const b = pinAt(last, last.part.pins.length - 1);
-    const detour = a[1] - 80;
-    wires.push({
-      points: [a, [a[0], detour], [b[0], detour], b],
-      net: `NET_${wires.length + 1}`,
-    });
-  }
+  // 同一器件只写一份 SYMBOL / DEVICE / FOOTPRINT 文档
+  const allParts = [...new Map(pages.flatMap((p) => p.parts).map((p) => [p.name, p])).values()];
 
   const docs: Doc[] = [
     { docType: "BOARD", uuid: boardUuid, records: [{ type: "META", id: "META", payload: { title: "Board1", zIndex: 1 } }] },
@@ -729,11 +781,11 @@ export function writeEpro2(outDir: string, opts: Epro2Options): Epro2Result {
       uuid: schUuid,
       records: [{ type: "META", id: "META", payload: { title: "Schematic1", source: "", board: boardUuid, zIndex: null } }],
     },
-    schPageDoc(placed, wires, opts.nets ?? [], schUuid, opts.unusedPins ?? []),
+    ...resolved.map(({ page, placed, wires }, i) => schPageDoc(page, placed, wires, page.nets ?? [], schUuid, i)),
     // 符号按实例、封装按封装名去重；器件放最后，引用前面的符号与封装
-    ...opts.parts.map(symbolDoc),
-    ...[...new Map(opts.parts.map((p) => [p.footprintName, p])).values()].map(footprintDoc),
-    ...opts.parts.map(deviceDoc),
+    ...allParts.map(symbolDoc),
+    ...[...new Map(allParts.map((p) => [p.footprintName, p])).values()].map(footprintDoc),
+    ...allParts.map(deviceDoc),
   ];
 
   const text = docs.map(renderDoc).join("");
@@ -755,8 +807,17 @@ export function writeEpro2(outDir: string, opts: Epro2Options): Epro2Result {
     { name: epruName, data: Buffer.from(text, "utf8") },
   ]);
 
-  return { zipPath, epruPath, epruName, docs: docs.length, components: placed.length, text };
+  return {
+    zipPath,
+    epruPath,
+    epruName,
+    docs: docs.length,
+    components: resolved.reduce((n, r) => n + r.placed.length, 0),
+    pages: pages.map((p, i) => p.title || `P${i + 1}`),
+    text,
+  };
 }
+
 
 /* ---------------- 自检：把自己的输出读回来 ---------------- */
 
@@ -812,19 +873,32 @@ export function parseEpru(text: string): ParsedDoc[] {
       if (p >= end) continue;
       const [meta, afterMeta] = parseObj(text, p);
       p = afterMeta;
+      // DOCHEAD 的元信息同样以 `|` 收尾，先吃掉它再进入记录循环
+      while (p < end && /\s/.test(text[p])) p++;
+      if (text[p] === "|") p++;
 
       const records: ParsedDoc["records"] = [];
       while (p < end) {
-        while (p < end && (text[p] === "|" || /\s/.test(text[p]))) p++;
+        while (p < end && /\s/.test(text[p])) p++;
         if (p >= end || text.startsWith('{"type":"DOCHEAD"', p)) break;
         const [rh, rhEnd] = parseObj(text, p);
+        // 记录格式固定为 head||payload|；payload 可以为空（真实工程里有
+        // `...}|||` 这种空负载记录）。这里必须按分隔符逐个推进：
+        // 若像以前那样把所有 `|` 一并跳过，空负载记录会把下一条记录的
+        // head 当成自己的 payload，解析从这条起永久错位。
         let q = rhEnd;
-        while (q < end && (text[q] === "|" || /\s/.test(text[q]))) q++;
+        while (q < end && /\s/.test(text[q])) q++;
+        if (text[q] === "|") q++;
+        while (q < end && /\s/.test(text[q])) q++;
+        if (text[q] === "|") q++;
         let payload: any = null;
-        if (text[q] === "{") {
+        if (text[q] === "|") {
+          q++;
+        } else if (text[q] === "{") {
           const [pl, plEnd] = parseObj(text, q);
           payload = pl;
           q = plEnd;
+          if (text[q] === "|") q++;
         }
         records.push({ type: rh.type, id: rh.id, payload });
         p = q;
@@ -843,6 +917,8 @@ export interface EpruCheckOptions {
    * 传了这个集合就只对「本来该连」的引脚做悬空判断。
    */
   required?: Set<string>;
+  /** 期望的页数；多页导出用它防止「页丢了但自检仍然通过」 */
+  expectedPages?: number;
 }
 
 export interface EpruCheck {
@@ -850,7 +926,16 @@ export interface EpruCheck {
   problems: string[];
   /** 本来就没接网络的引脚（"R1.1" 形式），不算错误 */
   unconnected: string[];
-  stats: { docs: number; components: number; nets: number; pins: number; footprints: number; symbols: number; devices: number };
+  stats: {
+    docs: number;
+    pages: number;
+    components: number;
+    nets: number;
+    pins: number;
+    footprints: number;
+    symbols: number;
+    devices: number;
+  };
 }
 
 /** 结构自检：组件 → 器件 → 符号/封装 是否闭环，引脚与焊盘是否一一对应 */
@@ -867,12 +952,23 @@ export function checkEpru(text: string, opts: EpruCheckOptions = {}): EpruCheck 
   const sch = docs.find((d) => d.docType === "SCH");
   if (!sch) problems.push("缺少 SCH 文档");
   if (!docs.some((d) => d.docType === "BOARD")) problems.push("缺少 BOARD 文档");
+  if (!pages.length) problems.push("缺少 SCH_PAGE 页");
+  if (opts.expectedPages !== undefined && pages.length !== opts.expectedPages) {
+    problems.push(`页数不符：期望 ${opts.expectedPages} 页，实际 ${pages.length} 页`);
+  }
+  if (sch) {
+    const board = sch.records.find((r) => r.type === "META")?.payload?.board;
+    if (board && !byUuid.has(board)) problems.push(`SCH 引用的 BOARD ${board} 不存在`);
+  }
 
   let components = 0;
   let nets = 0;
   let pins = 0;
+  /** 位号跨页重复 = 同一个器件被画了两遍，转 PCB 会重复出料 */
+  const designatorPage = new Map<string, string>();
   for (const page of pages) {
     const meta = page.records.find((r) => r.type === "META")?.payload;
+    if (!meta?.title) problems.push(`页 ${page.uuid} 缺少页名`);
     if (!meta?.schematic || !byUuid.has(meta.schematic)) problems.push(`页 ${meta?.title} 的 schematic 引用无效`);
     const comps = page.records.filter((r) => r.type === "COMPONENT");
     components += comps.length;
@@ -889,7 +985,14 @@ export function checkEpru(text: string, opts: EpruCheckOptions = {}): EpruCheck 
       const a = dev.records[0]?.payload?.attributes ?? {};
       if (!a.Footprint || !byUuid.get(a.Footprint)) problems.push(`器件 ${a.SymbolName ?? dev.uuid} 的 Footprint 引用无效`);
       if (!a.Symbol || !byUuid.get(a.Symbol)) problems.push(`器件 ${dev.uuid} 的 Symbol 引用无效`);
-      if (grab("Designator") === undefined) problems.push(`组件 ${comp.id} 缺少 Designator`);
+      const designator = grab("Designator");
+      if (designator === undefined) {
+        problems.push(`组件 ${comp.id} 缺少 Designator`);
+      } else {
+        const prev = designatorPage.get(designator);
+        if (prev !== undefined) problems.push(`位号 ${designator} 同时出现在页 ${prev} 与 ${meta?.title}`);
+        else designatorPage.set(designator, meta?.title ?? page.uuid);
+      }
 
       // 引脚热端落在导线端点集合里，才算「没有悬空引脚」
       const sym = a.Symbol ? byUuid.get(a.Symbol) : undefined;
@@ -963,6 +1066,7 @@ export function checkEpru(text: string, opts: EpruCheckOptions = {}): EpruCheck 
     unconnected,
     stats: {
       docs: docs.length,
+      pages: pages.length,
       components,
       nets,
       pins,

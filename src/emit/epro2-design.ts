@@ -1,4 +1,4 @@
-import type { DesignModel } from "../model.js";
+import { buildSheetModels, type DesignModel, type SheetModel } from "../model.js";
 import { layoutSchematic, GRID, type PinPt } from "../layout/schematic.js";
 import { PIN_LEN } from "../library/symbols.js";
 import { footprintFor, type FootprintSource } from "./footprints.js";
@@ -8,15 +8,33 @@ import type { EpruPart, NetWire } from "./epru.js";
  * 把一份真实设计（Design IR 解析后的 DesignModel）装配成 .epro2 需要的原料：
  * 每个位号一份符号+器件、按封装去重的焊盘、排版坐标、以及按网络连好的导线。
  *
+ * 多页设计按 sheet 拆成多页：每页独立排版、独立导线，页与页之间只靠同名网络
+ * （立创的 NET 名称是工程级全局的）连接。这样导出后立创里就是真正的多页工程，
+ * 而不是把几页器件堆在同一张图上。
+ *
  * 与 v2 切片的区别只在「数据来源」：坐标和引脚都来自 layoutSchematic / 器件库，
  * 不再手写三个器件。为降低风险，符号只使用水平朝向（立创引脚方向只核验过左右）。
  */
 
-export interface DesignEpro2 {
+export interface DesignEpro2Page {
+  /** 页 id（IR 里的 sheet id） */
+  id: string;
+  /** 页名，立创页签上显示的文字 */
+  title: string;
   parts: EpruPart[];
   placement: Array<{ name: string; x: number; y: number }>;
   nets: NetWire[];
   /** 没接任何网络的引脚（"U1.2"），导出时会挂非连接标识 */
+  unusedPins: string[];
+}
+
+export interface DesignEpro2 {
+  pages: DesignEpro2Page[];
+  /** 所有页的器件（写 SYMBOL / FOOTPRINT / DEVICE 文档时用，按位号去重） */
+  parts: EpruPart[];
+  /** 单页兼容字段：等于第一页 */
+  placement: Array<{ name: string; x: number; y: number }>;
+  nets: NetWire[];
   unusedPins: string[];
   /** 每个位号用到的封装及其数据来源，供 CLI 提示哪些尺寸还要核对 */
   coverage: Array<{ ref: string; footprint: string; source: FootprintSource }>;
@@ -28,11 +46,48 @@ const EPS = 0.5;
 
 type Segment = [[number, number], [number, number]];
 
+interface BuiltPage {
+  page: DesignEpro2Page;
+  coverage: DesignEpro2["coverage"];
+}
+
+/** 同一块板里页名重复时补序号，避免立创页签上分不清 */
+function uniqueTitle(raw: string, seen: Map<string, number>): string {
+  const base = raw.trim() || "P1";
+  const n = (seen.get(base) ?? 0) + 1;
+  seen.set(base, n);
+  return n === 1 ? base : `${base} ${n}`;
+}
+
 export function buildDesignEpro2(model: DesignModel): DesignEpro2 {
+  const board = model.components[0]?.board ?? "main";
+  const sheets = buildSheetModels(model).filter((s) => s.board === board && s.model.components.length > 0);
+
+  const seenTitles = new Map<string, number>();
+  const built = sheets.map((sheet, i) => {
+    // 隐式单页仍叫 P1；显式多页优先用页标题，其次页名
+    const raw = sheet.id === "root" ? "P1" : sheet.title || sheet.name || `P${i + 1}`;
+    return buildPage(sheet, uniqueTitle(raw, seenTitles));
+  });
+
+  const pages = built.map((b) => b.page);
+  const first = pages[0];
+  return {
+    pages,
+    parts: pages.flatMap((p) => p.parts),
+    placement: first?.placement ?? [],
+    nets: first?.nets ?? [],
+    unusedPins: first?.unusedPins ?? [],
+    coverage: built.flatMap((b) => b.coverage),
+  };
+}
+
+function buildPage(sheet: SheetModel, title: string): BuiltPage {
+  const model = sheet.model;
   const layout = layoutSchematic(model, { verticalize: false });
 
   const parts: EpruPart[] = [];
-  const placement: DesignEpro2["placement"] = [];
+  const placement: DesignEpro2Page["placement"] = [];
   const coverage: DesignEpro2["coverage"] = [];
 
   for (const lc of layout.components) {
@@ -81,7 +136,7 @@ export function buildDesignEpro2(model: DesignModel): DesignEpro2 {
     y1: c.y + c.h / 2,
   }));
 
-  // 所有网络的通道排在全图下方，每条网络一层，互不重叠
+  // 所有网络的通道排在页内器件下方，每条网络一层，互不重叠
   const baseY = snap(Math.max(...layout.components.map((c) => c.y + c.h / 2), 0) + 80);
 
   const nets: NetWire[] = [];
@@ -98,8 +153,21 @@ export function buildDesignEpro2(model: DesignModel): DesignEpro2 {
       .filter((p): p is PinPt => Boolean(p))
       .sort((a, b) => a.x - b.x || a.y - b.y);
 
-    if (pts.length < 2) {
-      throw new Error(`网络 ${net.name} 只有 ${pts.length} 个引脚，其余引脚会悬空；先补全连接再导出`);
+    if (pts.length === 0) continue;
+
+    // 跨页全局网络在本页可能只有一个引脚：拉一小段网标线即可，
+    // 同名 NET 会在立创工程里与其它页合并。页内局部网络只有一个引脚才是真悬空。
+    if (pts.length === 1) {
+      if (net.local || net.sheets.length < 2) {
+        throw new Error(`网络 ${net.name} 只有 1 个引脚，其余引脚会悬空；先补全连接再导出`);
+      }
+      const p = pts[0];
+      const dir = p.dx >= 0 ? 1 : -1;
+      nets.push({
+        net: net.name,
+        segments: [[[p.x, p.y], [snap(p.x + dir * STUB * 3), p.y]]],
+      });
+      continue;
     }
 
     if (pts.length === 2 && straightOk(pts[0], pts[1], allPins, bodies)) {
@@ -181,7 +249,10 @@ export function buildDesignEpro2(model: DesignModel): DesignEpro2 {
     }
   }
 
-  return { parts, placement, nets, unusedPins, coverage };
+  return {
+    page: { id: sheet.id, title, parts, placement, nets, unusedPins },
+    coverage,
+  };
 }
 
 function clean(segments: Segment[]): Segment[] {
@@ -213,6 +284,7 @@ function straightOk(
 /**
  * 自检：导线不能穿过别人的引脚热端，不同网络的线段也不能共线重叠 ——
  * 这两种情况在立创里分别等于「误连」和「短路」，必须在导出前拦住。
+ * 多页时每页单独校验（页与页没有共享坐标）。
  */
 function validate(nets: NetWire[], pins: PinPt[], model: DesignModel): void {
   const problems: string[] = [];

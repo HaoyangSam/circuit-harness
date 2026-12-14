@@ -140,20 +140,16 @@ async function cmdBuild(path: string, flags: Map<string, string | boolean>) {
       const d = buildDesignEpro2(target.model);
       const epro = writeEpro2(target.dir, {
         title: `lceda-${basename(target.dir)}`,
-        parts: d.parts,
-        placement: d.placement,
-        nets: d.nets,
-        unusedPins: d.unusedPins,
+        pages: d.pages,
       });
       const check = checkEpru(readFileSync(epro.epruPath, "utf8"), {
+        expectedPages: d.pages.length,
         required: new Set(
-          target.model.nets.flatMap((n) =>
-            n.nodes.length >= 2 ? n.nodes.map((nd) => `${nd.ref}.${nd.pin}`) : [],
-          ),
+          target.model.nets.flatMap((n) => n.nodes.map((nd) => `${nd.ref}.${nd.pin}`)),
         ),
       });
       if (check.ok) {
-        console.log(`   ${C.dim}→${C.reset} ${epro.zipPath} ${C.dim}（${tag}立创EDA 原生工程：${check.stats.components} 器件，结构自检通过）${C.reset}`);
+        console.log(`   ${C.dim}→${C.reset} ${epro.zipPath} ${C.dim}（${tag}立创EDA 原生工程：${check.stats.pages} 页 / ${check.stats.components} 器件，结构自检通过）${C.reset}`);
       } else {
         console.log(`   ${C.yellow}!${C.reset} ${tag}立创原生工程自检未通过：${check.problems[0]}`);
       }
@@ -486,22 +482,18 @@ async function main() {
         const d = buildDesignEpro2(t.model);
         const result = writeEpro2(t.dir, {
           title,
-          parts: d.parts,
-          placement: d.placement,
-          nets: d.nets,
-          unusedPins: d.unusedPins,
+          pages: d.pages,
         });
         console.log(`   ${C.dim}→${C.reset} ${result.zipPath}`);
         console.log(`   ${C.dim}→${C.reset} ${result.epruPath}`);
 
         const check = checkEpru(readFileSync(result.epruPath, "utf8"), {
-          required: new Set(
-            t.model.nets.flatMap((n) => (n.nodes.length >= 2 ? n.nodes.map((nd) => `${nd.ref}.${nd.pin}`) : [])),
-          ),
+          expectedPages: d.pages.length,
+          required: new Set(t.model.nets.flatMap((n) => n.nodes.map((nd) => `${nd.ref}.${nd.pin}`))),
         });
         const s = check.stats;
         console.log(
-          `   ${tag}文档 ${s.docs}（符号 ${s.symbols} / 封装 ${s.footprints} / 器件 ${s.devices}）· 组件 ${s.components} · 导线 ${s.nets} · 引脚 ${s.pins}`,
+          `   ${tag}文档 ${s.docs}（符号 ${s.symbols} / 封装 ${s.footprints} / 器件 ${s.devices}）· ${s.pages} 页 · 组件 ${s.components} · 导线 ${s.nets} · 引脚 ${s.pins}`,
         );
 
         const bySource = new Map<string, string[]>();
@@ -521,7 +513,7 @@ async function main() {
           const un = check.unconnected.length;
           console.log(
             `   ${tag}${C.green}✓ 结构自检通过${C.reset}：${s.pins} 个引脚中 ${s.pins - un} 个按设计连到导线${
-              un ? `，${un} 个本来就没接网络（已放 ${d.unusedPins.length} 个非连接标识）` : ""
+              un ? `，${un} 个本来就没接网络（已放 ${d.pages.reduce((n, p) => n + p.unusedPins.length, 0)} 个非连接标识）` : ""
             }`,
           );
         } else {
