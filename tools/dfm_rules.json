@@ -1,0 +1,26 @@
+{
+  "version": "0.1",
+  "rules": [
+    {"id":"DFM-GND-001","title":"GND 铺铜","severity":"blocker","status":"implemented","fixable":true,"why":"只靠细线连地，地回路阻抗大，系统易死机、受干扰","fix":"双面铺铜，或用大面积铜皮+缝合孔"},
+    {"id":"DFM-GND-002","title":"GND 走线宽度","severity":"blocker","status":"implemented","fixable":true,"why":"0.25mm 地线载流和抗扰都不够","fix":"加粗到电源地规则，或改为铺铜"},
+    {"id":"DFM-VIA-001","title":"盘中孔","severity":"blocker","status":"implemented","fixable":true,"why":"小信号焊盘上的过孔会让锡膏顺孔流走、正面缺锡；大焊盘/地焊盘的散热孔是另一类，需确认塞孔","fix":"小焊盘：过孔移出焊盘，拉 0.3–0.5mm 短线；大焊盘：确认树脂塞孔/电镀填平"},
+    {"id":"DFM-SILK-001","title":"位号压焊盘","severity":"blocker","status":"implemented","fixable":true,"why":"板厂会削掉焊盘上的丝印，位号消失，无法返修","fix":"位号移出焊盘，统一朝向"},
+    {"id":"DFM-SILK-002","title":"位号互压","severity":"warning","status":"implemented","fixable":true,"why":"两个位号叠在一起，读不出来","fix":"错位、缩小字高或换边"},
+    {"id":"DFM-SILK-003","title":"丝印贴板边","severity":"warning","status":"planned","fixable":true,"why":"板边铣削会切掉丝印","fix":"丝印距板边≥0.3mm"},
+    {"id":"DFM-CONN-001","title":"连接器净距","severity":"blocker","status":"implemented","fixable":false,"why":"插头、烙铁、返修空间不足，容易干涉","fix":"连接器拉开≥1.5mm，或换方向"},
+    {"id":"DFM-CONN-002","title":"连接器贴边与朝向","severity":"warning","status":"planned","fixable":true,"why":"插座缩在板内，线插不进去","fix":"连接器贴边、开口朝板外"},
+    {"id":"DFM-OSC-001","title":"晶振走线长度","severity":"blocker","status":"implemented","fixable":false,"why":"走线越长，越容易引入干扰、不起振","fix":"晶振紧靠 MCU，走线≤5–10mm"},
+    {"id":"DFM-OSC-002","title":"长晶振走线间距","severity":"blocker","status":"implemented","fixable":false,"why":"长距离并行会耦合，时钟不稳；短距离扇出 0.1mm 在实板上常见","fix":"长走线拉开≥0.2mm，中间加地；短扇出不强制"},
+    {"id":"DFM-OSC-003","title":"晶振包地与下方禁走线","severity":"warning","status":"planned","fixable":false,"why":"晶振底下走信号会耦合，难起振","fix":"下方禁走线，周围打 GND 过孔"},
+    {"id":"DFM-EDGE-001","title":"板框倒圆","severity":"warning","status":"implemented","fixable":true,"why":"尖角划手、应力集中","fix":"圆角≥0.5mm，推荐 1–2mm"},
+    {"id":"DFM-MH-001","title":"安装孔","severity":"warning","status":"implemented","fixable":true,"why":"没有螺丝孔，外壳/测试台无法固定","fix":"四角加 M2/M3 孔，留≥3mm 边距"},
+    {"id":"DFM-TRACK-001","title":"锐角/直角走线","severity":"warning","status":"implemented","fixable":true,"why":"锐角易蚀刻过度，直角不美观","fix":"统一 45° 或圆弧"},
+    {"id":"DFM-PWR-001","title":"电源线宽","severity":"warning","status":"implemented","fixable":true,"why":"载流不足、发热、压降大","fix":"按电流定线宽，整条网络一致"},
+    {"id":"DFM-LAYER-001","title":"分层完整性","severity":"warning","status":"implemented","fixable":false,"why":"只有层名没有内容，导出后是空层","fix":"补底层丝印/装配/机械/钻孔等"},
+    {"id":"DFM-DENSITY-001","title":"布局密度","severity":"warning","status":"implemented","fixable":false,"why":"板子大、信息量少，走线反而绕远","fix":"收板或把空白用于安装/分区"},
+    {"id":"DFM-PAD-001","title":"焊盘到板边","severity":"warning","status":"planned","fixable":true,"why":"太近会被铣边切到，焊接也难","fix":"焊盘距板边≥0.3mm"},
+    {"id":"DFM-DRILL-001","title":"孔径与环宽","severity":"warning","status":"planned","fixable":true,"why":"孔太小/环太窄，板厂做不出或易断","fix":"按板厂工艺下限设规则"},
+    {"id":"DFM-MASK-001","title":"阻焊桥与锡膏","severity":"warning","status":"planned","fixable":true,"why":"阻焊桥太窄会连锡，锡膏开窗不对会立碑","fix":"按封装和板厂能力设规则"},
+    {"id":"DFM-THERMAL-001","title":"热焊盘与散热过孔","severity":"warning","status":"planned","fixable":true,"why":"大铜皮直接连焊盘，焊接散热太快","fix":"加 thermal spoke 或散热过孔"}
+  ]
+}
