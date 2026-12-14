@@ -3,6 +3,8 @@ out/
 dist/
 data/models.json
 tools/freerouting*.jar
+release/
+kicad-*.exe
 *.log
 .DS_Store
 Thumbs.db
