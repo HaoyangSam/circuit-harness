@@ -1,0 +1,69 @@
+{
+  "meta": {
+    "name": "复用块：两路 LED 指示",
+    "rev": 1,
+    "targets": ["kicad", "lceda", "spice"]
+  },
+  "requirements": {
+    "title": "同一段 LED 限流电路复用两次",
+    "summary": "reuseBlocks 定义一次 LED 指示子电路（220R + LED），reuseInstances 实例化两路：第一路显式指定位号 R1/LED1，第二路自动分配 R2/LED2；块内 LED_A 网络自动加实例前缀，不会串线。",
+    "vin": 3.3,
+    "rails": [{ "name": "3V3", "voltage": 3.3, "imax": 0.5 }],
+    "notes": [
+      "块内位号是局部量，实例化时换成本设计唯一的位号",
+      "块内非端口网络自动加实例前缀并设 local，实例之间互不影响",
+      "端口名默认就是外部网络名，可用 portNets 改名"
+    ]
+  },
+  "reuseBlocks": [
+    {
+      "id": "led-ind",
+      "name": "LED 指示",
+      "title": "3.3V 经 220R 点亮 0805 红灯",
+      "ports": [
+        { "name": "3V3", "net": "3V3", "dir": "in" },
+        { "name": "GND", "net": "GND", "dir": "in" }
+      ],
+      "components": [
+        { "ref": "R1", "part": "R-0402-220R" },
+        { "ref": "LED1", "part": "LED-0805" }
+      ],
+      "nets": [
+        {
+          "name": "3V3",
+          "class": "power",
+          "voltage": 3.3,
+          "nodes": [{ "ref": "R1", "pin": "1" }]
+        },
+        {
+          "name": "LED_A",
+          "class": "signal",
+          "local": true,
+          "nodes": [{ "ref": "R1", "pin": "2" }, { "ref": "LED1", "pin": "2" }]
+        },
+        { "name": "GND", "class": "ground", "nodes": [{ "ref": "LED1", "pin": "1" }] }
+      ]
+    }
+  ],
+  "reuseInstances": [
+    {
+      "id": "pwr",
+      "block": "led-ind",
+      "refs": { "R1": "R1", "LED1": "LED1" },
+      "portNets": { "GND": "GND" }
+    },
+    { "id": "stat", "block": "led-ind" }
+  ],
+  "components": [
+    { "ref": "J1", "part": "HDR-1X02", "value": "3V3 IN" }
+  ],
+  "nets": [
+    {
+      "name": "3V3",
+      "class": "power",
+      "voltage": 3.3,
+      "nodes": [{ "ref": "J1", "pin": "1" }]
+    },
+    { "name": "GND", "class": "ground", "nodes": [{ "ref": "J1", "pin": "2" }] }
+  ]
+}

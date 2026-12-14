@@ -1,0 +1,30 @@
+{
+  "meta": { "name": "反例：复用块端口在块内没接线", "rev": 1 },
+  "requirements": {
+    "title": "SPARE 端口指向的网络在块内没有任何器件",
+    "rails": [{ "name": "3V3", "voltage": 3.3 }]
+  },
+  "reuseBlocks": [
+    {
+      "id": "spare",
+      "name": "带备用口的块",
+      "ports": [
+        { "name": "VCC", "net": "3V3" },
+        { "name": "GND", "net": "GND" },
+        { "name": "SPARE", "net": "SPARE_NET" }
+      ],
+      "components": [{ "ref": "R1", "part": "R-0402-10K" }],
+      "nets": [
+        { "name": "3V3", "class": "power", "voltage": 3.3, "nodes": [{ "ref": "R1", "pin": "1" }] },
+        { "name": "GND", "class": "ground", "nodes": [{ "ref": "R1", "pin": "2" }] },
+        { "name": "SPARE_NET", "class": "signal", "nodes": [] }
+      ]
+    }
+  ],
+  "reuseInstances": [{ "id": "spare", "block": "spare", "portNets": { "VCC": "3V3", "GND": "GND" } }],
+  "components": [{ "ref": "J1", "part": "HDR-1X02", "value": "3V3 IN" }],
+  "nets": [
+    { "name": "3V3", "class": "power", "voltage": 3.3, "nodes": [{ "ref": "J1", "pin": "1" }] },
+    { "name": "GND", "class": "ground", "nodes": [{ "ref": "J1", "pin": "2" }] }
+  ]
+}

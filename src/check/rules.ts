@@ -4,6 +4,7 @@ import { allParts, getPart } from "../library/parts.js";
 import { checkParams, parseOhm } from "./params.js";
 import { checkBuses } from "../bus/check.js";
 import { checkBoards } from "./boards.js";
+import { checkReuse } from "../reuse/check.js";
 import { boardOfSheet } from "../ir/schema.js";
 
 /** 复位 / 使能类输入脚，浮空会导致上电行为不确定 */
@@ -520,6 +521,9 @@ export function runChecks(model: DesignModel): Issue[] {
 
   // --- ERC039~040 多板（板间连接 / 跨板同名网络）---
   issues.push(...checkBoards(model));
+
+  // --- ERC041~042 复用块（端口悬空 / 块内端口没接线）---
+  issues.push(...checkReuse(model));
 
   // --- INFO 料号未核验 ---
   const unverified = model.components.filter((c) => !c.lcscVerified);

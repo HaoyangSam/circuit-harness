@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { TemplateUseSchema } from "./template-use.js";
 import { BusSchema } from "./bus.js";
+import { ReuseBlockUseSchema, ReuseLogSchema } from "./reuse-use.js";
 import { expandTemplates } from "../templates/expand.js";
 import { expandBuses } from "../bus/expand.js";
+import { expandReuse } from "../reuse/expand.js";
 
 /**
  * Design IR —— 整个 harness 的唯一真相源。
@@ -116,6 +118,30 @@ export const BoardLinkSchema = z.object({
 });
 export type BoardLink = z.infer<typeof BoardLinkSchema>;
 
+/** 复用块的端口：把块内网络暴露成实例所在页的外部网络 */
+export const ReuseBlockPortSchema = z.object({
+  name: z.string().min(1),
+  /** 块内部网络名（必须是块 nets 里的一个） */
+  net: z.string().min(1),
+  dir: z.enum(["in", "out", "bidir"]).default("bidir"),
+});
+export type ReuseBlockPort = z.infer<typeof ReuseBlockPortSchema>;
+
+/** 复用块定义：一段可被多处实例化的子电路，位号与网名在实例化时自动展开 */
+export const ReuseBlockSchema = z.object({
+  id: z
+    .string()
+    .regex(/^[A-Za-z][A-Za-z0-9_-]*$/, "复用块 id 需以字母开头，只能含字母、数字、_ 和 -"),
+  name: z.string().min(1),
+  title: z.string().optional(),
+  ports: z.array(ReuseBlockPortSchema).default([]),
+  /** 块内位号（局部），实例化时统一换成设计里的唯一位号 */
+  components: z.array(ComponentSchema).default([]),
+  /** 块内网络；非端口网络在实例化时加实例前缀并设成 local */
+  nets: z.array(NetSchema).default([]),
+});
+export type ReuseBlock = z.infer<typeof ReuseBlockSchema>;
+
 export const BlockKindSchema = z.enum([
   "power",
   "mcu",
@@ -176,6 +202,10 @@ export const DesignSchema = z.object({
   requirements: RequirementsSchema,
   /** 参数化子电路：normalizeDesign 会把每条声明展开成下面的 components / nets */
   templates: z.array(TemplateUseSchema).default([]),
+  /** 复用块定义与实例：实例展开后会清空，展开记录留在 reuseLog */
+  reuseBlocks: z.array(ReuseBlockSchema).default([]),
+  reuseInstances: z.array(ReuseBlockUseSchema).default([]),
+  reuseLog: z.array(ReuseLogSchema).default([]),
   /** 总线对象：I2C / SPI / UART。声明式保留在 IR 里，展开时只补 I2C 上拉 */
   buses: z.array(BusSchema).default([]),
   components: z.array(ComponentSchema).default([]),
@@ -276,6 +306,65 @@ export const DesignSchema = z.object({
     }
   }
 
+  // 复用块定义：id / 局部位号 / 端口名唯一，端口必须指向块内真实网络
+  const blockIds = new Set<string>();
+  for (const block of d.reuseBlocks) {
+    if (blockIds.has(block.id)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["reuseBlocks"],
+        message: `复用块 id 重复：${block.id}`,
+      });
+    }
+    blockIds.add(block.id);
+
+    const localRefs = new Set<string>();
+    for (const comp of block.components) {
+      if (localRefs.has(comp.ref)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["reuseBlocks"],
+          message: `复用块 ${block.id} 里局部位号重复：${comp.ref}`,
+        });
+      }
+      localRefs.add(comp.ref);
+    }
+
+    const portNames = new Set<string>();
+    for (const port of block.ports) {
+      if (portNames.has(port.name)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["reuseBlocks"],
+          message: `复用块 ${block.id} 里端口名重复：${port.name}`,
+        });
+      }
+      portNames.add(port.name);
+      if (!block.nets.some((n) => n.name === port.net)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["reuseBlocks"],
+          message: `复用块 ${block.id} 的端口 ${port.name} 指向不存在的块内网络 ${port.net}`,
+        });
+      }
+    }
+
+    for (const net of block.nets) {
+      const keys = new Set<string>();
+      for (const node of net.nodes) {
+        const key = `${node.ref}.${node.pin}`;
+        if (keys.has(key)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["reuseBlocks"],
+            message: `复用块 ${block.id} 的网络 ${net.name} 里引脚 ${key} 重复`,
+          });
+        }
+        keys.add(key);
+      }
+    }
+  }
+
   // 位号跨页 / 跨板也必须全局唯一，否则网表 / 封装会撞车
   const refSheet = new Map<string, string>();
   for (const c of containers) {
@@ -331,8 +420,8 @@ export function describeParseError(e: unknown): string {
 }
 
 export function normalizeDesign(input: unknown): Design {
-  // 先展开模板（模板会生成 SDA/SCL 等网络），再处理总线（补上拉要看到这些网络）
-  return DesignSchema.parse(expandBuses(expandTemplates(input)));
+  // 顺序：模板生成基础网络 → 复用块实例化（要看到已有位号分配新位号）→ 总线补上拉
+  return DesignSchema.parse(expandBuses(expandReuse(expandTemplates(input))));
 }
 
 /** 展开后的单页视图：单页设计把顶层内容包成默认页 */

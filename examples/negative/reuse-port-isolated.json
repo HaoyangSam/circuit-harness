@@ -1,0 +1,28 @@
+{
+  "meta": { "name": "反例：复用实例端口悬空", "rev": 1 },
+  "requirements": {
+    "title": "实例的 OUT 端口没有连到实例外的任何器件",
+    "rails": [{ "name": "3V3", "voltage": 3.3 }]
+  },
+  "reuseBlocks": [
+    {
+      "id": "drv",
+      "name": "单电阻驱动",
+      "ports": [
+        { "name": "VCC", "net": "3V3" },
+        { "name": "OUT", "net": "SIG" }
+      ],
+      "components": [{ "ref": "R1", "part": "R-0402-10K" }],
+      "nets": [
+        { "name": "3V3", "class": "power", "voltage": 3.3, "nodes": [{ "ref": "R1", "pin": "1" }] },
+        { "name": "SIG", "class": "signal", "nodes": [{ "ref": "R1", "pin": "2" }] }
+      ]
+    }
+  ],
+  "reuseInstances": [{ "id": "drv", "block": "drv", "portNets": { "VCC": "3V3" } }],
+  "components": [{ "ref": "J1", "part": "HDR-1X02", "value": "3V3 IN" }],
+  "nets": [
+    { "name": "3V3", "class": "power", "voltage": 3.3, "nodes": [{ "ref": "J1", "pin": "1" }] },
+    { "name": "GND", "class": "ground", "nodes": [{ "ref": "J1", "pin": "2" }] }
+  ]
+}

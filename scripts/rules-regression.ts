@@ -29,6 +29,7 @@ const cases: Case[] = [
   { file: "examples/templates-stm32.json", must: [], forbid: ["ERC025", "ERC027", "ERC028", "ERC029", "ERC030", "ERC031", "ERC032"], clean: true },
   { file: "examples/bus-i2c-spi.json", must: [], forbid: ["ERC035", "ERC036", "ERC037", "ERC038"], clean: true },
   { file: "examples/boards-two.json", must: [], forbid: ["ERC035", "ERC036", "ERC037", "ERC038", "ERC039", "ERC040"], clean: true, sheets: 2 },
+  { file: "examples/reuse-led.json", must: [], forbid: ["ERC041", "ERC042"], clean: true },
 
   // 反例：每条规则至少一条
   { file: "examples/negative/cc-missing.json", must: ["ERC027"], forbid: [], repairFixes: true },
@@ -44,6 +45,8 @@ const cases: Case[] = [
   { file: "examples/negative/bus-slow-pullup.json", must: ["ERC038"], forbid: [] },
   { file: "examples/negative/boards-link-missing.json", must: ["ERC039"], forbid: [] },
   { file: "examples/negative/boards-unlinked-net.json", must: ["ERC040"], forbid: [] },
+  { file: "examples/negative/reuse-port-isolated.json", must: ["ERC041"], forbid: [] },
+  { file: "examples/negative/reuse-port-unused.json", must: ["ERC042"], forbid: [] },
 ];
 
 let failed = 0;

@@ -217,6 +217,11 @@ JSON 结构：
                "components":[...], "nets":[...] }] }],
   "boardLinks": [{ "from":{"board":"main","ref":"J1"}, "to":{"board":"sensor","ref":"J2"},
                    "nets":["3V3","GND","SDA"] }],
+  "reuseBlocks": [{ "id":"led-ind", "name":"LED 指示",
+                    "ports":[{"name":"3V3","net":"3V3"},{"name":"GND","net":"GND"}],
+                    "components":[{"ref":"R1","part":"R-0402-220R"},{"ref":"LED1","part":"LED-0805"}],
+                    "nets":[{"name":"3V3","class":"power","nodes":[{"ref":"R1","pin":"1"}]}, "..."] }],
+  "reuseInstances": [{ "id":"pwr", "block":"led-ind", "refs":{"R1":"R1","LED1":"LED1"} }],
   "blocks": [{ "id":"mcu", "label":"主控", "kind":"mcu", "refs":["U1"] }],
   "links": [{ "from":"power", "to":"mcu", "label":"3V3", "arrow":"to" }]
 }
@@ -272,6 +277,17 @@ JSON 结构：
                        "nets": ["3V3", "GND", "SDA"] }]
       两端 ref 必须是各自板上真实存在的连接器，且该连接器确实接到这些网络；
     - 多板里的 buses 必须写 "sheet" 指明在哪一页补上拉；同名网络跨板但没在 boardLinks 声明会告警（ERC040）。
+16. 同一段子电路要放多份时，别复制粘贴，用 reuseBlocks 定义一次、reuseInstances 实例化：
+    "reuseBlocks": [{ "id": "led-ind", "name": "LED 指示",
+                      "ports": [{ "name": "3V3", "net": "3V3" }, { "name": "GND", "net": "GND" }],
+                      "components": [{ "ref": "R1", "part": "R-0402-220R" }, { "ref": "LED1", "part": "LED-0805" }],
+                      "nets": [{ "name": "3V3", "class": "power", "nodes": [{ "ref": "R1", "pin": "1" }] }, "..."] }],
+    "reuseInstances": [{ "id": "pwr", "block": "led-ind", "refs": { "R1": "R1", "LED1": "LED1" },
+                         "portNets": { "GND": "GND" } }]
+    - 块内位号是局部的，实例化时自动换成本设计唯一位号；refs 可显式指定位号；
+    - ports 把块内网络暴露出去，端口名默认就是外部网络名，可用 portNets 改名；
+    - 块内非端口网络自动加实例前缀并设成 local，多个实例之间不会串线；
+    - 多页 / 多板必须写 "sheet"；实例的端口要真的连到实例外的器件，否则告警（ERC041）。
 
 器件库：
 `;
