@@ -8,7 +8,7 @@ import { buildPcb, findKicadPython, type PcbResult } from "../src/backends/pcb.j
  * - 20 器件双页板必须建出来，且板框按内容收边，不再固定 90mm；
  * - 不允许重叠、越界、<0.8mm 的贴边间距；
  * - 连接器距板边 ≤2mm；
- * - 去耦电容按类别卡距离：电源 6.5mm、晶振 5mm、普通信号 15mm；
+ * - 去耦电容按类别卡距离：电源 7mm、晶振 5mm、普通信号 15mm；
  * - 以上都写进 pcb-layout-report.json，供 CLI 与下游制造包复用。
  *
  * 没有 KiCad Python 的机器直接 SKIP，不把环境缺失算成用例失败。

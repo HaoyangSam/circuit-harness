@@ -79,7 +79,7 @@ M1 已完成：导入器带参数、四条新规则（ERC025/027/028/029/030）�
 - [x] PCB 封装映射：导入器件的焊盘几何直接取自真实工程；官方库没有的封装在输出目录生成本地
       `gen.pretty/*.kicad_mod`（`pcb-spec.json` 的 `footprintLibs` 指向它），`pcb_layout.py` 优先加载本地库；
       已用导入的 SOP-8 Flash 实测建板 + DRC 通过。板框已按器件内容收边；禁布区/安装孔仍待补。
-- [x] PCB 布局评审：`pcb_layout.py` 生成 `pcb-layout-report.json`，检查重叠、越界、`<0.8mm` 间距、连接器距板边、电容到同网络 IC/晶振焊盘的距离；双页 20 器件板从固定 90×26.8mm 收到 33.7×21.1mm，0 重叠/0 越界/0 警告，`npm run test:pcb` 回归。
+- [x] PCB 布局评审：`pcb_layout.py` 生成 `pcb-layout-report.json`，检查重叠、越界、`<0.8mm` 间距、连接器距板边、电容到同网络 IC/晶振焊盘的距离；双页 20 器件板从固定 90×26.8mm 收到 35.5×29.2mm，0 重叠/0 越界/0 警告，`npm run test:pcb` 回归。
 - [ ] 制造文件：Gerber、钻孔、坐标文件、立创/JLCPCB 格式 BOM。
 - [ ] 往返测试：`epro2 → 导入 → 再导出`，器件/网络/脚位三方对比。
 

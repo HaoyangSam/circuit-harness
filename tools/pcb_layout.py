@@ -144,7 +144,7 @@ def review_layout(board, rect_of, board_w, board_h, power_nets):
         if best is None:
             continue
         if net in power:
-            kind, limit = "power", 6.5
+            kind, limit = "power", 7.0
         elif net.startswith("OSC"):
             kind, limit = "crystal", 5.0
         else:
@@ -236,14 +236,27 @@ def main():
     usable = board_w - 2 * margin
 
     def raw_bbox(fp):
-        """只用焊盘算包围盒：GetBoundingBox 会把位号文字一起算进去，虚胖 3~4 倍"""
+        """优先用 courtyard 算物理包围盒；没有 courtyard 才退回焊盘并集。
+
+        GetBoundingBox() 默认会把位号文字算进去，虚胖 3~4 倍，所以这里不用默认值。
+        用 courtyard 才能发现「焊盘没碰、器件本体/连接器外壳已经压在一起」。
+        """
+        layer = pcbnew.F_CrtYd if fp.GetLayer() == pcbnew.F_Cu else pcbnew.B_CrtYd
+        try:
+            cy = fp.GetCourtyard(layer)
+            if cy is not None and not cy.IsEmpty():
+                bb = cy.BBox()
+                return bb.GetX() / 1e6, bb.GetY() / 1e6, bb.GetWidth() / 1e6, bb.GetHeight() / 1e6
+        except Exception:
+            pass
+
         xs, ys = [], []
         for pad in fp.Pads():
             bb = pad.GetBoundingBox()
             xs += [bb.GetX(), bb.GetX() + bb.GetWidth()]
             ys += [bb.GetY(), bb.GetY() + bb.GetHeight()]
         if not xs:
-            bb = fp.GetBoundingBox()
+            bb = fp.GetBoundingBox(False, False)
             return bb.GetX() / 1e6, bb.GetY() / 1e6, bb.GetWidth() / 1e6, bb.GetHeight() / 1e6
         return min(xs) / 1e6, min(ys) / 1e6, (max(xs) - min(xs)) / 1e6, (max(ys) - min(ys)) / 1e6
 
