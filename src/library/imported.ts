@@ -1,5 +1,5 @@
 // 由 `npm run import:parts` 从真实立创工程生成，请勿手改。
-// 来源：ProPrj_EDA-Pager寻呼机_2026-12-13、ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13、ProPrj_SuperHUB-超级拓展坞_2026-12-13、ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13、yuzuki-v15
+// 来源：Pebby-Player-HW-v1.0-EDA、ProPrj_EDA-Pager寻呼机_2026-12-13、ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13、ProPrj_SuperHUB-超级拓展坞_2026-12-13、ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13、yuzuki-v14、yuzuki-v15、ProDoc_PCB2_2026-10-10、ProDoc_YuzukiCube-M_2026-10-09
 import type { PartDef } from "./parts.js";
 
 export const IMPORTED_PARTS: PartDef[] = [
@@ -81,6 +81,84 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
+    "id": "IMP-0603B225K160NT",
+    "mpn": "0603B225K160NT",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+    "value": "2.2uF",
+    "lcsc": "C43922",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.0000022,
+      "vmax": 16
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-CA45-A6R3K476T",
+    "mpn": "CA45-A6R3K476T",
+    "kind": "capacitor",
+    "footprint": "LCSC:CASE-A_3216",
+    "value": "47uF",
+    "lcsc": "C122913",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.000047,
+      "vmax": 6.3
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-CA45A-A-6.3V-47uF-K",
+    "mpn": "CA45A-A-6.3V-47uF-K",
+    "kind": "capacitor",
+    "footprint": "LCSC:CASE-A_3216",
+    "value": "47uF",
+    "lcsc": "C139825",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.000047,
+      "vmax": 6.3
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-CA45A-B-16V-47UF-M",
     "mpn": "CA45A-B-16V-47UF-M",
     "kind": "capacitor",
@@ -100,6 +178,82 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CAP_0402",
+    "mpn": "CAP_0402",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "value": "100nF",
+    "lcsc": null,
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 1e-7
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-CAP_0603",
+    "mpn": "CAP_0603",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+    "value": "100nF",
+    "lcsc": null,
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 1e-7
+    },
+    "desc": "导入自 ProDoc_PCB2_2026-10-10"
+  },
+  {
+    "id": "IMP-CC0402FRNPO9BN200",
+    "mpn": "CC0402FRNPO9BN200",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "value": "20pF",
+    "lcsc": "C327010",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 2e-11,
+      "vmax": 50
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-CC0402JRNPO9BN561",
@@ -126,6 +280,31 @@ export const IMPORTED_PARTS: PartDef[] = [
       "vmax": 50
     },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CC0402KRX7R7BB104",
+    "mpn": "CC0402KRX7R7BB104",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "value": "100nF",
+    "lcsc": "C60474",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 1e-7
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-CC0402KRX7R9BB102",
@@ -361,6 +540,32 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
   {
+    "id": "IMP-CGA0805X5R476M100MT",
+    "mpn": "CGA0805X5R476M100MT",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0805_2012Metric",
+    "value": "47uF",
+    "lcsc": "C6119904",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.000047,
+      "vmax": 10
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-CL03A104KQ3NNNC",
     "mpn": "CL03A104KQ3NNNC",
     "kind": "capacitor",
@@ -383,7 +588,7 @@ export const IMPORTED_PARTS: PartDef[] = [
     "attrs": {
       "capacitance": 1e-7
     },
-    "desc": "导入自 yuzuki-v15"
+    "desc": "导入自 yuzuki-v14"
   },
   {
     "id": "IMP-CL05A105KA5NQNC",
@@ -409,7 +614,7 @@ export const IMPORTED_PARTS: PartDef[] = [
       "capacitance": 0.000001,
       "vmax": 25
     },
-    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-CL05A106MQ5NUNC",
@@ -435,7 +640,7 @@ export const IMPORTED_PARTS: PartDef[] = [
       "capacitance": 0.00001,
       "vmax": 6.3
     },
-    "desc": "导入自 yuzuki-v15"
+    "desc": "导入自 yuzuki-v14"
   },
   {
     "id": "IMP-CL05A225MQ5NSNC",
@@ -461,7 +666,33 @@ export const IMPORTED_PARTS: PartDef[] = [
       "capacitance": 0.0000022,
       "vmax": 6.3
     },
-    "desc": "导入自 yuzuki-v15"
+    "desc": "导入自 yuzuki-v14"
+  },
+  {
+    "id": "IMP-CL05A475MP5NRNC",
+    "mpn": "CL05A475MP5NRNC",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "value": "4.7uF",
+    "lcsc": "C23733",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.0000047,
+      "vmax": 10
+    },
+    "desc": "导入自 ProDoc_PCB2_2026-10-10"
   },
   {
     "id": "IMP-CL05B104KB54PNC",
@@ -513,7 +744,7 @@ export const IMPORTED_PARTS: PartDef[] = [
       "capacitance": 1e-7,
       "vmax": 16
     },
-    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-CL05B224KO5NNNC",
@@ -540,6 +771,110 @@ export const IMPORTED_PARTS: PartDef[] = [
       "vmax": 16
     },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-CL10A105KB8NNNC",
+    "mpn": "CL10A105KB8NNNC",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+    "value": "1uF",
+    "lcsc": "C15849",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.000001,
+      "vmax": 50
+    },
+    "desc": "导入自 ProDoc_PCB2_2026-10-10"
+  },
+  {
+    "id": "IMP-CL10A106KP8NNNC",
+    "mpn": "CL10A106KP8NNNC",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+    "value": "10uF",
+    "lcsc": "C19702",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.00001,
+      "vmax": 10
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-CL10A106MA8NRNC",
+    "mpn": "CL10A106MA8NRNC",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+    "value": "10uF",
+    "lcsc": "C96446",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.00001,
+      "vmax": 25
+    },
+    "desc": "导入自 ProDoc_PCB2_2026-10-10"
+  },
+  {
+    "id": "IMP-CL10A225KO8NNNC",
+    "mpn": "CL10A225KO8NNNC",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+    "value": "2.2uF",
+    "lcsc": "C23630",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.0000022,
+      "vmax": 16
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-CL10A226MQ8NRNC",
@@ -591,7 +926,7 @@ export const IMPORTED_PARTS: PartDef[] = [
       "capacitance": 0.0000047,
       "vmax": 16
     },
-    "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-CL10B102KB8NNNC",
@@ -640,9 +975,36 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "attrs": {
-      "capacitance": 1e-7
+      "capacitance": 1e-7,
+      "vmax": 50
     },
-    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-CL10B105KO8NNNC",
+    "mpn": "CL10B105KO8NNNC",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+    "value": "1uF",
+    "lcsc": "C59782",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.000001,
+      "vmax": 16
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-CL21A106KAYNNNE",
@@ -670,6 +1032,32 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
   {
+    "id": "IMP-CL21A106KPFNNNE",
+    "mpn": "CL21A106KPFNNNE",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0805_2012Metric",
+    "value": "10uF",
+    "lcsc": "C17024",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.00001,
+      "vmax": 10
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-CL21A226MAQNNNE",
     "mpn": "CL21A226MAQNNNE",
     "kind": "capacitor",
@@ -693,6 +1081,32 @@ export const IMPORTED_PARTS: PartDef[] = [
       "capacitance": 0.000022
     },
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-CL21A226MQQNNNE",
+    "mpn": "CL21A226MQQNNNE",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0805_2012Metric",
+    "value": "22uF",
+    "lcsc": "C5674",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.000022,
+      "vmax": 6.3
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-CL21B102KBCNNNC",
@@ -747,6 +1161,32 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
   {
+    "id": "IMP-EEEFT0J101AR",
+    "mpn": "EEEFT0J101AR",
+    "kind": "capacitor",
+    "footprint": "LCSC:CAP-SMD_BD4.0-L4.3-W4.3-FD-LS5.5",
+    "value": "100uF",
+    "lcsc": "C401761",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.0001,
+      "vmax": 6.3
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-FCC0402N101J500AT",
     "mpn": "FCC0402N101J500AT",
     "kind": "capacitor",
@@ -771,6 +1211,32 @@ export const IMPORTED_PARTS: PartDef[] = [
       "vmax": 50
     },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-FCC0603N180J500CT",
+    "mpn": "FCC0603N180J500CT",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+    "value": "18pF",
+    "lcsc": "C5137620",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 1.8e-11,
+      "vmax": 50
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-FCC0805B104K500DT",
@@ -823,6 +1289,32 @@ export const IMPORTED_PARTS: PartDef[] = [
       "vmax": 50
     },
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-GRM1555C1H180FA01D",
+    "mpn": "GRM1555C1H180FA01D",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "value": "18pF",
+    "lcsc": "C161534",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 1.8e-11,
+      "vmax": 50
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-GRM155R61E225KE11D",
@@ -929,6 +1421,53 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "聚合物｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
   {
+    "id": "IMP-RVT47UF10V67RV0174",
+    "mpn": "RVT47UF10V67RV0174",
+    "kind": "capacitor",
+    "footprint": "LCSC:SMD,D4xL5.4mm",
+    "value": "47uF",
+    "lcsc": "C2895276",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.000047,
+      "vmax": 10
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-SMD0603-050-12",
+    "mpn": "SMD0603-050-12",
+    "kind": "capacitor",
+    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+    "lcsc": "C46640963",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-TLC-MSMD250-14",
     "mpn": "TLC-MSMD250/14",
     "kind": "capacitor",
@@ -973,6 +1512,78 @@ export const IMPORTED_PARTS: PartDef[] = [
       "capacitance": 0.00022
     },
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-VZH470M0JTR-0405",
+    "mpn": "VZH470M0JTR-0405",
+    "kind": "capacitor",
+    "footprint": "LCSC:SMD,D4xL5.3mm",
+    "value": "47uF",
+    "lcsc": "C134826",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "capacitance": 0.000047,
+      "vmax": 6.3
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-1.25-5P-WT",
+    "mpn": "1.25-5P WT",
+    "kind": "connector",
+    "footprint": "LCSC:CONN-SMD_1.25-5PWT",
+    "lcsc": "C668616",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "5",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "6",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "7",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProDoc_PCB2_2026-10-10"
   },
   {
     "id": "IMP-2.54MM-4",
@@ -1789,7 +2400,7 @@ export const IMPORTED_PARTS: PartDef[] = [
     "id": "IMP-FPC-05F-30PH20",
     "mpn": "FPC-05F-30PH20",
     "kind": "connector",
-    "footprint": "LCSC:SMD,P=0.5mm,卧贴",
+    "footprint": "LCSC:FPC-SMD_30P-P0.50_XUNPU_FPC-05F-30PH20",
     "lcsc": "C2856808",
     "lcscVerified": false,
     "pins": [
@@ -1954,7 +2565,259 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "unspecified"
       }
     ],
-    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-FPC-05F-40PH20",
+    "mpn": "FPC-05F-40PH20",
+    "kind": "connector",
+    "footprint": "LCSC:FPC-SMD_40P-P0.50_FPC-05F-40PH20",
+    "lcsc": "C2856812",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "5",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "6",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "7",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "8",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "9",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "10",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "11",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "12",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "13",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "14",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "15",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "16",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "17",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "18",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "19",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "20",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "21",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "22",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "23",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "24",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "25",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "26",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "27",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "28",
+        "type": "unspecified"
+      },
+      {
+        "num": "29",
+        "name": "29",
+        "type": "unspecified"
+      },
+      {
+        "num": "30",
+        "name": "30",
+        "type": "unspecified"
+      },
+      {
+        "num": "31",
+        "name": "31",
+        "type": "unspecified"
+      },
+      {
+        "num": "32",
+        "name": "32",
+        "type": "unspecified"
+      },
+      {
+        "num": "33",
+        "name": "33",
+        "type": "unspecified"
+      },
+      {
+        "num": "34",
+        "name": "34",
+        "type": "unspecified"
+      },
+      {
+        "num": "35",
+        "name": "35",
+        "type": "unspecified"
+      },
+      {
+        "num": "36",
+        "name": "36",
+        "type": "unspecified"
+      },
+      {
+        "num": "37",
+        "name": "37",
+        "type": "unspecified"
+      },
+      {
+        "num": "38",
+        "name": "38",
+        "type": "unspecified"
+      },
+      {
+        "num": "39",
+        "name": "39",
+        "type": "unspecified"
+      },
+      {
+        "num": "40",
+        "name": "40",
+        "type": "unspecified"
+      },
+      {
+        "num": "41",
+        "name": "41",
+        "type": "unspecified"
+      },
+      {
+        "num": "42",
+        "name": "42",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProDoc_PCB2_2026-10-10"
+  },
+  {
+    "id": "IMP-HC-1.25-2PLT",
+    "mpn": "HC-1.25-2PLT",
+    "kind": "connector",
+    "footprint": "LCSC:SMD,P=1.25mm",
+    "lcsc": "C2845388",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProDoc_PCB2_2026-10-10"
   },
   {
     "id": "IMP-HC-PZ254-13.8L-2x3PWA",
@@ -2422,6 +3285,27 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
+    "id": "IMP-HDR-F_2.54_1x2P",
+    "mpn": "HDR-F_2.54_1x2P",
+    "kind": "connector",
+    "footprint": "LCSC:HDR-TH_2P-P2.54-V-F",
+    "lcsc": "C49661",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 ProDoc_PCB2_2026-10-10"
+  },
+  {
     "id": "IMP-HDR-M_2.54_1x3P",
     "mpn": "HDR-M_2.54_1x3P",
     "kind": "connector",
@@ -2570,6 +3454,42 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
+    "id": "IMP-HX-PZ1.27-1x5P-ZZ",
+    "mpn": "HX PZ1.27-1x5P ZZ",
+    "kind": "connector",
+    "footprint": "LCSC:插件,P=1.27mm",
+    "lcsc": "C22438102",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "5",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-MTP220-1102R2",
     "mpn": "MTP220-1102R2",
     "kind": "connector",
@@ -2591,6 +3511,37 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
   },
   {
+    "id": "IMP-PH2.0-2P-LT",
+    "mpn": "PH2.0-2P-LT",
+    "kind": "connector",
+    "footprint": "LCSC:SMD,P=2mm",
+    "lcsc": "C722761",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-PH2.54-WT2P",
     "mpn": "PH2.54-WT2P",
     "kind": "connector",
@@ -2610,6 +3561,63 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-PJ-313D",
+    "mpn": "PJ-313D",
+    "kind": "connector",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C668608",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-PJ-320D",
+    "mpn": "PJ-320D",
+    "kind": "connector",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C431535",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-PJ-342",
@@ -2651,6 +3659,42 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-PZ150V-05P",
+    "mpn": "PZ150V-05P",
+    "kind": "connector",
+    "footprint": "LCSC:插件,P=1.5mm",
+    "lcsc": "C7496731",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "5",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-PZ254V-11-02P",
@@ -2744,6 +3788,82 @@ export const IMPORTED_PARTS: PartDef[] = [
     "mpn": "TF-01A",
     "kind": "connector",
     "footprint": "LCSC:SMD",
+    "lcsc": "C2889258",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "13",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "12",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "11",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "10",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "9",
+        "name": "CD",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "DAT1",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "DAT0",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "CLK",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "CMD",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "CD/DAT3",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "DAT2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-TF-01A-189",
+    "mpn": "TF-01A",
+    "kind": "connector",
+    "footprint": "LCSC:SMD",
     "lcsc": "C91145",
     "lcscVerified": false,
     "pins": [
@@ -2814,6 +3934,133 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-TF-021B-H265",
+    "mpn": "TF-021B-H265",
+    "kind": "connector",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C498185",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "DAT2",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "CD/DAT3",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "CMD",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "CLX",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "7",
+        "name": "DAT0",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "DAT1",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "9",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "10",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-TF-027-H300",
+    "mpn": "TF-027-H300",
+    "kind": "connector",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C5310495",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "DAT2",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "CD/DAT3",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "CMD",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "CLK",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "7",
+        "name": "DAT0",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "DAT1",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "9",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "10",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "11",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-TF-03A",
@@ -2892,66 +4139,16 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
   },
   {
-    "id": "IMP-TYPE-C-16PIN-2MD-073",
-    "mpn": "TYPE-C 16PIN 2MD(073)",
+    "id": "IMP-TF-CARD-H1.8",
+    "mpn": "TF-CARD H1.8",
     "kind": "connector",
     "footprint": "LCSC:SMD",
-    "lcsc": "C2765186",
+    "lcsc": "C7529389",
     "lcscVerified": false,
     "pins": [
       {
-        "num": "1",
+        "num": "13",
         "name": "GND",
-        "type": "power_in"
-      },
-      {
-        "num": "2",
-        "name": "VBUS",
-        "type": "power_in"
-      },
-      {
-        "num": "3",
-        "name": "SBU2",
-        "type": "unspecified"
-      },
-      {
-        "num": "4",
-        "name": "CC1",
-        "type": "unspecified"
-      },
-      {
-        "num": "5",
-        "name": "DN2",
-        "type": "unspecified"
-      },
-      {
-        "num": "6",
-        "name": "DP1",
-        "type": "unspecified"
-      },
-      {
-        "num": "7",
-        "name": "DN1",
-        "type": "unspecified"
-      },
-      {
-        "num": "8",
-        "name": "DP2",
-        "type": "unspecified"
-      },
-      {
-        "num": "9",
-        "name": "SBU1",
-        "type": "unspecified"
-      },
-      {
-        "num": "10",
-        "name": "CC2",
-        "type": "unspecified"
-      },
-      {
-        "num": "11",
-        "name": "VBUS",
         "type": "power_in"
       },
       {
@@ -2960,17 +4157,143 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "power_in"
       },
       {
-        "num": "13",
-        "name": "SHELL",
+        "num": "11",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "10",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "9",
+        "name": "CD",
         "type": "unspecified"
       },
       {
-        "num": "14",
-        "name": "SHELL",
+        "num": "8",
+        "name": "DAT1",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "DAT0",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "CLK",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "CMD",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "CD/DAT3",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "DAT2",
         "type": "unspecified"
       }
     ],
-    "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-TYPE-C-16PIN-2MD-073",
+    "mpn": "TYPE-C 16PIN 2MD(073)",
+    "kind": "connector",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C2765186",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "A1B12",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "A4B9",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "B8",
+        "name": "SBU2",
+        "type": "unspecified"
+      },
+      {
+        "num": "A5",
+        "name": "CC1",
+        "type": "unspecified"
+      },
+      {
+        "num": "B7",
+        "name": "Dn2",
+        "type": "unspecified"
+      },
+      {
+        "num": "A6",
+        "name": "Dp1",
+        "type": "unspecified"
+      },
+      {
+        "num": "A7",
+        "name": "Dn1",
+        "type": "unspecified"
+      },
+      {
+        "num": "B6",
+        "name": "Dp2",
+        "type": "unspecified"
+      },
+      {
+        "num": "A8",
+        "name": "SBU1",
+        "type": "unspecified"
+      },
+      {
+        "num": "B5",
+        "name": "CC2",
+        "type": "unspecified"
+      },
+      {
+        "num": "B4A9",
+        "name": "VBUS",
+        "type": "power_in"
+      },
+      {
+        "num": "B1A12",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "14",
+        "name": "EH",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "EH",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-TYPE-C-6P-073",
@@ -3774,7 +5097,77 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "power_in"
       }
     ],
-    "desc": "导入自 yuzuki-v15"
+    "desc": "导入自 yuzuki-v14"
+  },
+  {
+    "id": "IMP-TAXM8M4RDBCCT2T",
+    "mpn": "TAXM8M4RDBCCT2T",
+    "kind": "crystal",
+    "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+    "value": "8MHz",
+    "lcsc": "C400090",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "4",
+        "name": "4",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "input"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "input"
+      }
+    ],
+    "attrs": {
+      "cl": 1e-11
+    },
+    "desc": "贴片晶振｜导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-TAXM8M4RLBDDT2T",
+    "mpn": "TAXM8M4RLBDDT2T",
+    "kind": "crystal",
+    "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+    "value": "8MHz",
+    "lcsc": "C720915",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "attrs": {
+      "cl": 2e-11
+    },
+    "desc": "贴片晶振｜导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-TXM25M0004252KBCEO00T",
@@ -3981,7 +5374,67 @@ export const IMPORTED_PARTS: PartDef[] = [
     "attrs": {
       "cl": 8e-12
     },
-    "desc": "贴片晶振｜导入自 yuzuki-v15"
+    "desc": "贴片晶振｜导入自 yuzuki-v14"
+  },
+  {
+    "id": "IMP-XTF32032768JT00351011",
+    "mpn": "XTF32032768JT00351011",
+    "kind": "crystal",
+    "footprint": "LCSC:SMD3215-2P",
+    "value": "32.768kHz",
+    "lcsc": "C37635363",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "input"
+      }
+    ],
+    "attrs": {
+      "cl": 1.2e-11
+    },
+    "desc": "贴片晶振｜导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-XTM32012288JT00351001",
+    "mpn": "XTM32012288JT00351001",
+    "kind": "crystal",
+    "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+    "value": "12.288MHz",
+    "lcsc": "C41383238",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      }
+    ],
+    "attrs": {
+      "cl": 1.2e-11
+    },
+    "desc": "贴片晶振｜导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-1N4148WS",
@@ -4033,6 +5486,78 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
+    "id": "IMP-1N5819W",
+    "mpn": "1N5819W",
+    "kind": "diode",
+    "footprint": "Diode_SMD:D_SOD-123",
+    "lcsc": "C963381",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "A",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "C",
+        "type": "unspecified"
+      }
+    ],
+    "attrs": {
+      "vf": 0.6
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-B5817W",
+    "mpn": "B5817W",
+    "kind": "diode",
+    "footprint": "Diode_SMD:D_SOD-123",
+    "lcsc": "C7420328",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "A",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "K",
+        "type": "unspecified"
+      }
+    ],
+    "attrs": {
+      "vf": 0.45
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-B5819WS",
+    "mpn": "B5819WS",
+    "kind": "diode",
+    "footprint": "LCSC:SOD-323_L1.8-W1.3-LS2.5-RD",
+    "lcsc": "C22624",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "K",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "A",
+        "type": "unspecified"
+      }
+    ],
+    "attrs": {
+      "vf": 0.6
+    },
+    "desc": "导入自 ProDoc_PCB2_2026-10-10"
+  },
+  {
     "id": "IMP-BAT54C-215",
     "mpn": "BAT54C,215",
     "kind": "diode",
@@ -4060,6 +5585,36 @@ export const IMPORTED_PARTS: PartDef[] = [
       "vf": 0.8
     },
     "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-BAV70",
+    "mpn": "BAV70",
+    "kind": "diode",
+    "footprint": "Package_TO_SOT_SMD:SOT-23",
+    "lcsc": "C68978",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      }
+    ],
+    "attrs": {
+      "pmax": 0.225,
+      "vf": 1.25
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-LED0603",
@@ -4426,6 +5981,28 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "TVS｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
+    "id": "IMP-126RV0106",
+    "mpn": "126RV0106",
+    "kind": "ic",
+    "footprint": "LCSC:CAP-SMD_BD5.0-L5.3-W5.3-LS6.0-FD",
+    "value": "220uF",
+    "lcsc": "C7461237",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-19-217-GHC-YR1S2-6T",
     "mpn": "19-217/GHC-YR1S2/6T",
     "kind": "ic",
@@ -4549,6 +6126,237 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-AIC8800",
+    "mpn": "AIC8800",
+    "kind": "ic",
+    "footprint": "LCSC:LGA-44_L12.0-W12.0-P0.90",
+    "lcsc": "C3039827",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "GND1",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "ANT",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "GND2",
+        "type": "power_in"
+      },
+      {
+        "num": "4",
+        "name": "NC1",
+        "type": "input"
+      },
+      {
+        "num": "5",
+        "name": "NC2",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "BT-WAKE",
+        "type": "input"
+      },
+      {
+        "num": "7",
+        "name": "BT-HOST-WAKE",
+        "type": "input"
+      },
+      {
+        "num": "8",
+        "name": "NC3",
+        "type": "input"
+      },
+      {
+        "num": "9",
+        "name": "VBAT",
+        "type": "power_in"
+      },
+      {
+        "num": "10",
+        "name": "NC4",
+        "type": "input"
+      },
+      {
+        "num": "11",
+        "name": "NC5",
+        "type": "input"
+      },
+      {
+        "num": "12",
+        "name": "WL-REG-ON",
+        "type": "input"
+      },
+      {
+        "num": "13",
+        "name": "WL-HOST-WAKE",
+        "type": "input"
+      },
+      {
+        "num": "14",
+        "name": "SDIO-DATA2",
+        "type": "input"
+      },
+      {
+        "num": "15",
+        "name": "SDIO-DATA3",
+        "type": "input"
+      },
+      {
+        "num": "16",
+        "name": "SDIO-DATA-CMD",
+        "type": "input"
+      },
+      {
+        "num": "17",
+        "name": "SDIO-DATA-CLK",
+        "type": "input"
+      },
+      {
+        "num": "18",
+        "name": "SDIO-DATA-DATA0",
+        "type": "input"
+      },
+      {
+        "num": "19",
+        "name": "SDIO-DATA-DATA1",
+        "type": "input"
+      },
+      {
+        "num": "20",
+        "name": "GND3",
+        "type": "power_in"
+      },
+      {
+        "num": "21",
+        "name": "NC6",
+        "type": "input"
+      },
+      {
+        "num": "22",
+        "name": "VDDIO",
+        "type": "power_in"
+      },
+      {
+        "num": "23",
+        "name": "NC7",
+        "type": "input"
+      },
+      {
+        "num": "24",
+        "name": "LPO",
+        "type": "input"
+      },
+      {
+        "num": "25",
+        "name": "PCM-OUT",
+        "type": "input"
+      },
+      {
+        "num": "26",
+        "name": "PCM-CLK",
+        "type": "input"
+      },
+      {
+        "num": "27",
+        "name": "PCM-IN",
+        "type": "input"
+      },
+      {
+        "num": "28",
+        "name": "PCM-SYNC",
+        "type": "input"
+      },
+      {
+        "num": "29",
+        "name": "NC8",
+        "type": "input"
+      },
+      {
+        "num": "30",
+        "name": "TCXO-IN",
+        "type": "input"
+      },
+      {
+        "num": "31",
+        "name": "GND4",
+        "type": "power_in"
+      },
+      {
+        "num": "32",
+        "name": "NC9",
+        "type": "input"
+      },
+      {
+        "num": "33",
+        "name": "GND5",
+        "type": "power_in"
+      },
+      {
+        "num": "34",
+        "name": "BT-RST-N",
+        "type": "input"
+      },
+      {
+        "num": "35",
+        "name": "NC10",
+        "type": "input"
+      },
+      {
+        "num": "36",
+        "name": "GND6",
+        "type": "power_in"
+      },
+      {
+        "num": "37",
+        "name": "NC11",
+        "type": "input"
+      },
+      {
+        "num": "38",
+        "name": "NC12",
+        "type": "input"
+      },
+      {
+        "num": "39",
+        "name": "NC13",
+        "type": "input"
+      },
+      {
+        "num": "40",
+        "name": "NC14",
+        "type": "input"
+      },
+      {
+        "num": "41",
+        "name": "UART-RTS-N",
+        "type": "input"
+      },
+      {
+        "num": "42",
+        "name": "UART-TXD",
+        "type": "input"
+      },
+      {
+        "num": "43",
+        "name": "UART-RXD",
+        "type": "input"
+      },
+      {
+        "num": "44",
+        "name": "UART-CTS-N",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 ProDoc_PCB2_2026-10-10"
   },
   {
     "id": "IMP-AIR001",
@@ -5027,7 +6835,7 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "-｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
-    "id": "IMP-AO3402-235",
+    "id": "IMP-AO3402-320",
     "mpn": "AO3402",
     "kind": "ic",
     "footprint": "Package_TO_SOT_SMD:SOT-23",
@@ -5254,6 +7062,32 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-BAT54",
+    "mpn": "BAT54",
+    "kind": "ic",
+    "footprint": "Package_TO_SOT_SMD:SOT-23",
+    "lcsc": "C22466368",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "A",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "K",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-BH-123A-A1CJ002",
@@ -5712,6 +7546,32 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
   },
   {
+    "id": "IMP-CJ3401",
+    "mpn": "CJ3401",
+    "kind": "ic",
+    "footprint": "Package_TO_SOT_SMD:SOT-23",
+    "lcsc": "C13799",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "3",
+        "name": "D",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "G",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "S",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "1个P沟道｜导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-CKCS201610-2.2uH-M",
     "mpn": "CKCS201610-2.2uH/M",
     "kind": "ic",
@@ -5731,7 +7591,28 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "input"
       }
     ],
-    "desc": "导入自 yuzuki-v15"
+    "desc": "导入自 yuzuki-v14"
+  },
+  {
+    "id": "IMP-CR1220-2ZX",
+    "mpn": "CR1220-2ZX",
+    "kind": "ic",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C969906",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "input"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "input"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-CS4344",
@@ -6149,6 +8030,165 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-ES8388",
+    "mpn": "ES8388",
+    "kind": "ic",
+    "footprint": "LCSC:QFN-28-EP(4x4)",
+    "lcsc": "C365736",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "MCLK",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "DVDD",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "PVDD",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "DGND",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "SCLK",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "DSDIN",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "LRCK",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "ASDOUT",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "VREF",
+        "type": "power_in"
+      },
+      {
+        "num": "11",
+        "name": "ROUT1",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "LOUT1",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "HPGND",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "ROUT2",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "LOUT2",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "HPVDD",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "AVDD",
+        "type": "power_in"
+      },
+      {
+        "num": "18",
+        "name": "AGND",
+        "type": "power_in"
+      },
+      {
+        "num": "19",
+        "name": "ADCVREF",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "VMID",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "RIN2",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "LIN2",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "RIN1",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "LIN1",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "CE",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "CDATA",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "CCLK",
+        "type": "unspecified"
+      },
+      {
+        "num": "29",
+        "name": "EP",
+        "type": "power_in"
+      }
+    ],
+    "attrs": {
+      "vmax": 3.6
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-ESD5451N",
@@ -7601,7 +9641,7 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "input"
       }
     ],
-    "desc": "导入自 yuzuki-v15"
+    "desc": "导入自 yuzuki-v14"
   },
   {
     "id": "IMP-GD25Q16ESIGR",
@@ -8209,6 +10249,37 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
+    "id": "IMP-HCZZ0015-2",
+    "mpn": "HCZZ0015-2",
+    "kind": "ic",
+    "footprint": "LCSC:SMD,P=1.25mm",
+    "lcsc": "C7433468",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-HS12832",
     "mpn": "HS12832",
     "kind": "ic",
@@ -8450,6 +10521,88 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-HX-PZ1.27-1x6P-WZ",
+    "mpn": "HX PZ1.27-1x6P WZ",
+    "kind": "ic",
+    "footprint": "LCSC:HDR-TH_6P_HXPZ1.27-1X6PWZ",
+    "lcsc": "C22438192",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "6",
+        "name": "6",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "5",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-HX-PZ1.27-1x6P-ZZ",
+    "mpn": "HX PZ1.27-1x6P ZZ",
+    "kind": "ic",
+    "footprint": "LCSC:插件,P=1.27mm",
+    "lcsc": "C22438103",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "5",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "6",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-INA3221AIRGVR",
@@ -8733,7 +10886,7 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "input"
       }
     ],
-    "desc": "导入自 yuzuki-v15"
+    "desc": "导入自 yuzuki-v14"
   },
   {
     "id": "IMP-KH-6X6X9H-TJ",
@@ -9093,6 +11246,60 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-LPA4890MSF",
+    "mpn": "LPA4890MSF",
+    "kind": "ic",
+    "footprint": "LCSC:MSOP-8_L3.0-W3.0-P0.65-LS5.0-BL",
+    "lcsc": "C387751",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "SHDN#",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "BYPASS",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "+IN",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "-IN",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "VO1",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "7",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "8",
+        "name": "VO2",
+        "type": "unspecified"
+      }
+    ],
+    "attrs": {
+      "vmax": 5.5
+    },
+    "desc": "导入自 ProDoc_PCB2_2026-10-10"
   },
   {
     "id": "IMP-LT7911D",
@@ -9551,6 +11758,42 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
+    "id": "IMP-ME6212C33M5G",
+    "mpn": "ME6212C33M5G",
+    "kind": "ic",
+    "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+    "lcsc": "C81233",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "VIN",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "CE",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "VOUT",
+        "type": "power_out"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-ME6217C33M5G",
     "mpn": "ME6217C33M5G",
     "kind": "ic",
@@ -9585,6 +11828,42 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-MINI-MSK12CO2",
+    "mpn": "MINI MSK12CO2",
+    "kind": "ic",
+    "footprint": "LCSC:SMD,5x2.8mm",
+    "lcsc": "C2681570",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "5",
+        "name": "5",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-MK-12D18-G040",
@@ -10169,6 +12448,176 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
   {
+    "id": "IMP-MSK12C02",
+    "mpn": "MSK12C02",
+    "kind": "ic",
+    "footprint": "LCSC:SMD,8x2.8mm",
+    "lcsc": "C431540",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-MSK12C02-BB2.5",
+    "mpn": "MSK12C02-BB2.5",
+    "kind": "ic",
+    "footprint": "LCSC:SW-SMD_MSK12C02G25-B",
+    "lcsc": "C47020938",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "5",
+        "name": "5",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-MSK12C02-HB2.5",
+    "mpn": "MSK12C02-HB2.5",
+    "kind": "ic",
+    "footprint": "LCSC:SW-TH_MSK12C02-HB2.5",
+    "lcsc": "C47020937",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "7",
+        "name": "7",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "6",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "5",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-MSK12C02-SZ",
+    "mpn": "MSK12C02-SZ",
+    "kind": "ic",
+    "footprint": "LCSC:SMD,8x2.8mm",
+    "lcsc": "C2681568",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-MST-12D18G4-SPDT-Slide-Switch",
+    "mpn": "MST-12D18G4 SPDT Slide Switch",
+    "kind": "ic",
+    "footprint": "LCSC:SW-SMD_MST-12D18G4-SPDT-SLIDE-SWITCH",
+    "lcsc": "C49023767",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-MUP-M617-2",
     "mpn": "MUP-M617-2",
     "kind": "ic",
@@ -10237,7 +12686,168 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "input"
       }
     ],
-    "desc": "导入自 yuzuki-v15"
+    "desc": "导入自 yuzuki-v14"
+  },
+  {
+    "id": "IMP-N096-2864KSWEG01-H30",
+    "mpn": "N096-2864KSWEG01-H30",
+    "kind": "ic",
+    "footprint": "LCSC:-",
+    "lcsc": "C2890596",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "N.C.(GND)",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "C2P",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "C2N",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "C1P",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "C1N",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "VBAT",
+        "type": "power_in"
+      },
+      {
+        "num": "7",
+        "name": "N.C.",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "9",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "10",
+        "name": "BS0",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "BS1",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "BS2",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "CS#",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "RES#",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "D/C#",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "R/W#",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "E/RD#",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "D0",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "D1",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "D2",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "D3",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "D4",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "D5",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "D6",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "D7",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "IREF",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "VCOMH",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "VCC",
+        "type": "power_in"
+      },
+      {
+        "num": "29",
+        "name": "VLSS",
+        "type": "unspecified"
+      },
+      {
+        "num": "30",
+        "name": "N.C.(GND)",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-PM254-1-02-Z-8.5",
@@ -10259,6 +12869,27 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-PSC-1608U52GC-G4",
+    "mpn": "PSC-1608U52GC-G4",
+    "kind": "ic",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "lcsc": "C22371297",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "K",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "A",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-PY25Q128HA-SUH-IT",
@@ -10309,7 +12940,7 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "power_in"
       }
     ],
-    "desc": "导入自 yuzuki-v15"
+    "desc": "导入自 yuzuki-v14"
   },
   {
     "id": "IMP-QMB-09B-03",
@@ -10908,6 +13539,32 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
   {
+    "id": "IMP-SS8050-RANGE-200-350",
+    "mpn": "SS8050(RANGE:200-350)",
+    "kind": "ic",
+    "footprint": "Package_TO_SOT_SMD:SOT-23",
+    "lcsc": "C2150",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "3",
+        "name": "C",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "B",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "E",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-STM32F103C8T6",
     "mpn": "STM32F103C8T6",
     "kind": "ic",
@@ -11159,6 +13816,340 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
+    "id": "IMP-STM32F401RET6",
+    "mpn": "STM32F401RET6",
+    "kind": "ic",
+    "footprint": "LCSC:LQFP-64(10x10)",
+    "lcsc": "C116978",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "VBAT",
+        "type": "power_in"
+      },
+      {
+        "num": "12",
+        "name": "VSSA/VREF-",
+        "type": "power_in"
+      },
+      {
+        "num": "13",
+        "name": "VDDA/VREF+",
+        "type": "power_in"
+      },
+      {
+        "num": "18",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "19",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "31",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "32",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "47",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "48",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "63",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "64",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "14",
+        "name": "PA0",
+        "type": "bidirectional"
+      },
+      {
+        "num": "15",
+        "name": "PA1",
+        "type": "bidirectional"
+      },
+      {
+        "num": "16",
+        "name": "PA2",
+        "type": "bidirectional"
+      },
+      {
+        "num": "17",
+        "name": "PA3",
+        "type": "bidirectional"
+      },
+      {
+        "num": "20",
+        "name": "PA4",
+        "type": "bidirectional"
+      },
+      {
+        "num": "21",
+        "name": "PA5",
+        "type": "bidirectional"
+      },
+      {
+        "num": "22",
+        "name": "PA6",
+        "type": "bidirectional"
+      },
+      {
+        "num": "23",
+        "name": "PA7",
+        "type": "bidirectional"
+      },
+      {
+        "num": "26",
+        "name": "PB0",
+        "type": "bidirectional"
+      },
+      {
+        "num": "27",
+        "name": "PB1",
+        "type": "bidirectional"
+      },
+      {
+        "num": "28",
+        "name": "PB2",
+        "type": "bidirectional"
+      },
+      {
+        "num": "29",
+        "name": "PB10",
+        "type": "bidirectional"
+      },
+      {
+        "num": "33",
+        "name": "PB12",
+        "type": "bidirectional"
+      },
+      {
+        "num": "34",
+        "name": "PB13",
+        "type": "bidirectional"
+      },
+      {
+        "num": "35",
+        "name": "PB14",
+        "type": "bidirectional"
+      },
+      {
+        "num": "36",
+        "name": "PB15",
+        "type": "bidirectional"
+      },
+      {
+        "num": "41",
+        "name": "PA8",
+        "type": "bidirectional"
+      },
+      {
+        "num": "42",
+        "name": "PA9",
+        "type": "bidirectional"
+      },
+      {
+        "num": "43",
+        "name": "PA10",
+        "type": "bidirectional"
+      },
+      {
+        "num": "44",
+        "name": "PA11",
+        "type": "bidirectional"
+      },
+      {
+        "num": "45",
+        "name": "PA12",
+        "type": "bidirectional"
+      },
+      {
+        "num": "46",
+        "name": "PA13",
+        "type": "bidirectional"
+      },
+      {
+        "num": "49",
+        "name": "PA14",
+        "type": "bidirectional"
+      },
+      {
+        "num": "50",
+        "name": "PA15",
+        "type": "bidirectional"
+      },
+      {
+        "num": "55",
+        "name": "PB3",
+        "type": "bidirectional"
+      },
+      {
+        "num": "56",
+        "name": "PB4",
+        "type": "bidirectional"
+      },
+      {
+        "num": "57",
+        "name": "PB5",
+        "type": "bidirectional"
+      },
+      {
+        "num": "58",
+        "name": "PB6",
+        "type": "bidirectional"
+      },
+      {
+        "num": "59",
+        "name": "PB7",
+        "type": "bidirectional"
+      },
+      {
+        "num": "61",
+        "name": "PB8",
+        "type": "bidirectional"
+      },
+      {
+        "num": "62",
+        "name": "PB9",
+        "type": "bidirectional"
+      },
+      {
+        "num": "2",
+        "name": "PC13",
+        "type": "bidirectional"
+      },
+      {
+        "num": "3",
+        "name": "PC14-OSC32_IN",
+        "type": "bidirectional"
+      },
+      {
+        "num": "4",
+        "name": "PC15-OSC32_OUT",
+        "type": "bidirectional"
+      },
+      {
+        "num": "8",
+        "name": "PC0",
+        "type": "bidirectional"
+      },
+      {
+        "num": "9",
+        "name": "PC1",
+        "type": "bidirectional"
+      },
+      {
+        "num": "10",
+        "name": "PC2",
+        "type": "bidirectional"
+      },
+      {
+        "num": "11",
+        "name": "PC3",
+        "type": "bidirectional"
+      },
+      {
+        "num": "24",
+        "name": "PC4",
+        "type": "bidirectional"
+      },
+      {
+        "num": "25",
+        "name": "PC5",
+        "type": "bidirectional"
+      },
+      {
+        "num": "37",
+        "name": "PC6",
+        "type": "bidirectional"
+      },
+      {
+        "num": "38",
+        "name": "PC7",
+        "type": "bidirectional"
+      },
+      {
+        "num": "39",
+        "name": "PC8",
+        "type": "bidirectional"
+      },
+      {
+        "num": "40",
+        "name": "PC9",
+        "type": "bidirectional"
+      },
+      {
+        "num": "51",
+        "name": "PC10",
+        "type": "bidirectional"
+      },
+      {
+        "num": "52",
+        "name": "PC11",
+        "type": "bidirectional"
+      },
+      {
+        "num": "53",
+        "name": "PC12",
+        "type": "bidirectional"
+      },
+      {
+        "num": "54",
+        "name": "PD2",
+        "type": "bidirectional"
+      },
+      {
+        "num": "5",
+        "name": "PH0-OSC_IN",
+        "type": "bidirectional"
+      },
+      {
+        "num": "6",
+        "name": "PH1-OSC_OUT",
+        "type": "bidirectional"
+      },
+      {
+        "num": "7",
+        "name": "NRST",
+        "type": "bidirectional"
+      },
+      {
+        "num": "30",
+        "name": "VCAP1",
+        "type": "power_in"
+      },
+      {
+        "num": "60",
+        "name": "BOOT0",
+        "type": "unspecified"
+      }
+    ],
+    "attrs": {
+      "vmax": 3.6
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-SVM1450-3.7V-500mAh",
     "mpn": "SVM1450 3.7V 500mAh",
     "kind": "ic",
@@ -11178,6 +14169,37 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "desc": "电池｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-TC-6615-5-260G",
+    "mpn": "TC-6615-5-260G",
+    "kind": "ic",
+    "footprint": "LCSC:SW-TH_4P-L7.5-W5.0-P4.50",
+    "lcsc": "C2845270",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 ProDoc_PCB2_2026-10-10"
   },
   {
     "id": "IMP-TF-PUSH",
@@ -11254,6 +14276,60 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-TJA1051T-3-1J",
+    "mpn": "TJA1051T/3/1J",
+    "kind": "ic",
+    "footprint": "LCSC:SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL",
+    "lcsc": "C38695",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "TXD",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "VCC",
+        "type": "power_in"
+      },
+      {
+        "num": "4",
+        "name": "RXD",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "VIO",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "CANL",
+        "type": "unspecified"
+      },
+      {
+        "num": "7",
+        "name": "CANH",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "S",
+        "type": "unspecified"
+      }
+    ],
+    "attrs": {
+      "vmax": 5.5
+    },
+    "desc": "CAN-FD收发器｜导入自 ProDoc_PCB2_2026-10-10"
   },
   {
     "id": "IMP-TK013F2261-24P",
@@ -11428,7 +14504,7 @@ export const IMPORTED_PARTS: PartDef[] = [
     "attrs": {
       "vmax": 6.5
     },
-    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-TPS2116DRLR",
@@ -11609,6 +14685,27 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
   },
   {
+    "id": "IMP-TS-1088-AR02016",
+    "mpn": "TS-1088-AR02016",
+    "kind": "ic",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C720477",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-TS-A003",
     "mpn": "TS-A003",
     "kind": "ic",
@@ -11638,6 +14735,37 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-TS1145A16025",
+    "mpn": "TS1145A16025",
+    "kind": "ic",
+    "footprint": "LCSC:SMD-4P,4.2x3.2mm",
+    "lcsc": "C22375314",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "4",
+        "name": "4",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "3",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "2",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-TS1273FTCJ",
@@ -12009,6 +15137,208 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-UG-2864KSWLG01",
+    "mpn": "UG-2864KSWLG01",
+    "kind": "ic",
+    "footprint": "LCSC:-",
+    "lcsc": "C113322",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "NC(GND)",
+        "type": "power_in"
+      },
+      {
+        "num": "2",
+        "name": "C2P",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "C2N",
+        "type": "power_in"
+      },
+      {
+        "num": "4",
+        "name": "C1P",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "C1N",
+        "type": "power_in"
+      },
+      {
+        "num": "6",
+        "name": "VBAT",
+        "type": "power_in"
+      },
+      {
+        "num": "7",
+        "name": "NC",
+        "type": "power_in"
+      },
+      {
+        "num": "8",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "9",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "10",
+        "name": "BS0",
+        "type": "power_in"
+      },
+      {
+        "num": "11",
+        "name": "BS1",
+        "type": "power_in"
+      },
+      {
+        "num": "12",
+        "name": "BS2",
+        "type": "power_in"
+      },
+      {
+        "num": "13",
+        "name": "CS#",
+        "type": "power_in"
+      },
+      {
+        "num": "14",
+        "name": "RE#",
+        "type": "power_in"
+      },
+      {
+        "num": "15",
+        "name": "D/C#",
+        "type": "power_in"
+      },
+      {
+        "num": "16",
+        "name": "R/W#",
+        "type": "power_in"
+      },
+      {
+        "num": "17",
+        "name": "E/RD#",
+        "type": "power_in"
+      },
+      {
+        "num": "18",
+        "name": "D0",
+        "type": "power_in"
+      },
+      {
+        "num": "19",
+        "name": "D1",
+        "type": "power_in"
+      },
+      {
+        "num": "20",
+        "name": "D2",
+        "type": "power_in"
+      },
+      {
+        "num": "21",
+        "name": "D3",
+        "type": "power_in"
+      },
+      {
+        "num": "22",
+        "name": "D4",
+        "type": "power_in"
+      },
+      {
+        "num": "23",
+        "name": "D5",
+        "type": "power_in"
+      },
+      {
+        "num": "24",
+        "name": "D6",
+        "type": "power_in"
+      },
+      {
+        "num": "25",
+        "name": "D7",
+        "type": "power_in"
+      },
+      {
+        "num": "26",
+        "name": "IREF",
+        "type": "power_in"
+      },
+      {
+        "num": "27",
+        "name": "VCOMH",
+        "type": "power_in"
+      },
+      {
+        "num": "28",
+        "name": "VCC",
+        "type": "power_in"
+      },
+      {
+        "num": "29",
+        "name": "VLSS",
+        "type": "power_in"
+      },
+      {
+        "num": "30",
+        "name": "NC(GND)",
+        "type": "power_in"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-USBLC6-2SC6-ES",
+    "mpn": "USBLC6-2SC6-ES",
+    "kind": "ic",
+    "footprint": "LCSC:SOT23-6",
+    "lcsc": "C5180249",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "6",
+        "name": "I/O1",
+        "type": "input"
+      },
+      {
+        "num": "5",
+        "name": "VCC",
+        "type": "power_in"
+      },
+      {
+        "num": "4",
+        "name": "I/O2",
+        "type": "input"
+      },
+      {
+        "num": "3",
+        "name": "I/O2",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "1",
+        "name": "I/O1",
+        "type": "input"
+      }
+    ],
+    "desc": "ESD｜导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-VL160",
@@ -13561,6 +16891,650 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
+    "id": "IMP-X096-2864KSWAG01-H30",
+    "mpn": "X096-2864KSWAG01-H30",
+    "kind": "ic",
+    "footprint": "LCSC:LCD-SMD_X096-2864KSWAG01-H30",
+    "lcsc": "C5123563",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "N.C.(GND)",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "C2P",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "C2N",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "C1P",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "C1N",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "VBAT",
+        "type": "power_in"
+      },
+      {
+        "num": "7",
+        "name": "N.C.",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "9",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "10",
+        "name": "BS0",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "BS1",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "BS2",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "CS#",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "RES#",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "D/C#",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "R/W#",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "E/RD#",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "D0",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "D1",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "D2",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "D3",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "D4",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "D5",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "D6",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "D7",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "IREF",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "VCOMH",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "VCC",
+        "type": "power_in"
+      },
+      {
+        "num": "29",
+        "name": "VLSS",
+        "type": "unspecified"
+      },
+      {
+        "num": "30",
+        "name": "N.C.(GND)",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-X096-2864KSWPG01-H30",
+    "mpn": "X096-2864KSWPG01-H30",
+    "kind": "ic",
+    "footprint": "LCSC:-",
+    "lcsc": "C18723026",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "NC(GND)",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "C2P",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "C2N",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "C1P",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "C1N",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "VBAT",
+        "type": "power_in"
+      },
+      {
+        "num": "7",
+        "name": "NC",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "9",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "10",
+        "name": "BS0",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "BS1",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "BS2",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "CS#",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "RES#",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "D/C#",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "R/W#",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "E/RD#",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "D0",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "D1",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "D2",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "D3",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "D4",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "D5",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "D6",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "D7",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "IREF",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "VCOMH",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "VCC",
+        "type": "power_in"
+      },
+      {
+        "num": "29",
+        "name": "VLSS",
+        "type": "unspecified"
+      },
+      {
+        "num": "30",
+        "name": "NC(GND)",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-X096-2864TMBAG01-H30",
+    "mpn": "X096-2864TMBAG01-H30",
+    "kind": "ic",
+    "footprint": "LCSC:OLED-SMD_X096-2864TMBAG01-H30",
+    "lcsc": "C5123564",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "N.C.(GND)",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "C2P",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "C2N",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "C1P",
+        "type": "unspecified"
+      },
+      {
+        "num": "5",
+        "name": "C1N",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "VBAT",
+        "type": "power_in"
+      },
+      {
+        "num": "7",
+        "name": "N.C",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "9",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "10",
+        "name": "BS0",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "BS1",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "BS2",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "CS#",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "RES#",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "D/C#",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "R/W#",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "E/RD#",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "D0",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "D1",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "D2",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "D3",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "D4",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "D5",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "D6",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "D7",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "IREF",
+        "type": "unspecified"
+      },
+      {
+        "num": "27",
+        "name": "VCOMH",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "VCC",
+        "type": "power_in"
+      },
+      {
+        "num": "29",
+        "name": "VLSS",
+        "type": "unspecified"
+      },
+      {
+        "num": "30",
+        "name": "N.C.(GND)",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-X096-2864TMBPG01-H30",
+    "mpn": "X096-2864TMBPG01-H30",
+    "kind": "ic",
+    "footprint": "LCSC:OLED-SMD_X096-2864TMBAG01-H30",
+    "lcsc": "C18723030",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "30",
+        "name": "N.C.(GND)",
+        "type": "unspecified"
+      },
+      {
+        "num": "29",
+        "name": "VLSS",
+        "type": "unspecified"
+      },
+      {
+        "num": "28",
+        "name": "VCC",
+        "type": "power_in"
+      },
+      {
+        "num": "27",
+        "name": "VCOMH",
+        "type": "unspecified"
+      },
+      {
+        "num": "26",
+        "name": "IREF",
+        "type": "unspecified"
+      },
+      {
+        "num": "25",
+        "name": "D7",
+        "type": "unspecified"
+      },
+      {
+        "num": "24",
+        "name": "D6",
+        "type": "unspecified"
+      },
+      {
+        "num": "23",
+        "name": "D5",
+        "type": "unspecified"
+      },
+      {
+        "num": "22",
+        "name": "D4",
+        "type": "unspecified"
+      },
+      {
+        "num": "21",
+        "name": "D3",
+        "type": "unspecified"
+      },
+      {
+        "num": "20",
+        "name": "D2",
+        "type": "unspecified"
+      },
+      {
+        "num": "19",
+        "name": "D1",
+        "type": "unspecified"
+      },
+      {
+        "num": "18",
+        "name": "D0",
+        "type": "unspecified"
+      },
+      {
+        "num": "17",
+        "name": "E/RD#",
+        "type": "unspecified"
+      },
+      {
+        "num": "16",
+        "name": "R/W#",
+        "type": "unspecified"
+      },
+      {
+        "num": "15",
+        "name": "D/C#",
+        "type": "unspecified"
+      },
+      {
+        "num": "14",
+        "name": "RES#",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "CS#",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "BS2",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "BS1",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "BS0",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "8",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "7",
+        "name": "N.C",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "VBAT",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "C1N",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "C1P",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "C2N",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "C2P",
+        "type": "unspecified"
+      },
+      {
+        "num": "1",
+        "name": "N.C.(GND)",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-X6511WV-18H-C60D30",
     "mpn": "X6511WV-18H-C60D30",
     "kind": "ic",
@@ -13660,6 +17634,360 @@ export const IMPORTED_PARTS: PartDef[] = [
       }
     ],
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+  },
+  {
+    "id": "IMP-XKTF-0803-0",
+    "mpn": "XKTF-0803-0",
+    "kind": "ic",
+    "footprint": "LCSC:SMD",
+    "lcsc": "C381083",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "DAT2",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "CD/DAT3",
+        "type": "unspecified"
+      },
+      {
+        "num": "3",
+        "name": "CMD",
+        "type": "unspecified"
+      },
+      {
+        "num": "4",
+        "name": "VDD",
+        "type": "power_in"
+      },
+      {
+        "num": "5",
+        "name": "CLK",
+        "type": "unspecified"
+      },
+      {
+        "num": "6",
+        "name": "VSS",
+        "type": "power_in"
+      },
+      {
+        "num": "7",
+        "name": "DAT0",
+        "type": "unspecified"
+      },
+      {
+        "num": "8",
+        "name": "DAT1",
+        "type": "unspecified"
+      },
+      {
+        "num": "9",
+        "name": "SWITCH",
+        "type": "unspecified"
+      },
+      {
+        "num": "10",
+        "name": "SHELL",
+        "type": "unspecified"
+      },
+      {
+        "num": "11",
+        "name": "SHELL",
+        "type": "unspecified"
+      },
+      {
+        "num": "12",
+        "name": "SHELL",
+        "type": "unspecified"
+      },
+      {
+        "num": "13",
+        "name": "SHELL",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-XL-1005SURC",
+    "mpn": "XL-1005SURC",
+    "kind": "ic",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "lcsc": "C25503345",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "K",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "A",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-XL-1005UBC",
+    "mpn": "XL-1005UBC",
+    "kind": "ic",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "lcsc": "C22355736",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "K",
+        "type": "unspecified"
+      },
+      {
+        "num": "2",
+        "name": "A",
+        "type": "unspecified"
+      }
+    ],
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-YuzukiNeko-SMT",
+    "mpn": "YuzukiNeko-SMT",
+    "kind": "ic",
+    "footprint": "LCSC:YuzukiNeko-SMT",
+    "lcsc": null,
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "21",
+        "name": "PE10",
+        "type": "bidirectional"
+      },
+      {
+        "num": "22",
+        "name": "PE9",
+        "type": "bidirectional"
+      },
+      {
+        "num": "23",
+        "name": "PE8",
+        "type": "bidirectional"
+      },
+      {
+        "num": "24",
+        "name": "PE7",
+        "type": "bidirectional"
+      },
+      {
+        "num": "25",
+        "name": "PE6",
+        "type": "bidirectional"
+      },
+      {
+        "num": "26",
+        "name": "PE5",
+        "type": "bidirectional"
+      },
+      {
+        "num": "27",
+        "name": "GPADC",
+        "type": "input"
+      },
+      {
+        "num": "28",
+        "name": "PB3",
+        "type": "bidirectional"
+      },
+      {
+        "num": "29",
+        "name": "PB2",
+        "type": "bidirectional"
+      },
+      {
+        "num": "30",
+        "name": "PB1",
+        "type": "bidirectional"
+      },
+      {
+        "num": "31",
+        "name": "PB0",
+        "type": "bidirectional"
+      },
+      {
+        "num": "32",
+        "name": "PD22",
+        "type": "bidirectional"
+      },
+      {
+        "num": "33",
+        "name": "PD0",
+        "type": "bidirectional"
+      },
+      {
+        "num": "34",
+        "name": "PD1",
+        "type": "bidirectional"
+      },
+      {
+        "num": "35",
+        "name": "PD2",
+        "type": "bidirectional"
+      },
+      {
+        "num": "36",
+        "name": "PD3",
+        "type": "bidirectional"
+      },
+      {
+        "num": "37",
+        "name": "PD4",
+        "type": "bidirectional"
+      },
+      {
+        "num": "38",
+        "name": "PD5",
+        "type": "bidirectional"
+      },
+      {
+        "num": "39",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "40",
+        "name": "5V",
+        "type": "power_in"
+      },
+      {
+        "num": "20",
+        "name": "PE4",
+        "type": "bidirectional"
+      },
+      {
+        "num": "19",
+        "name": "PE3",
+        "type": "bidirectional"
+      },
+      {
+        "num": "18",
+        "name": "PE2",
+        "type": "bidirectional"
+      },
+      {
+        "num": "17",
+        "name": "PE1",
+        "type": "bidirectional"
+      },
+      {
+        "num": "16",
+        "name": "PE0",
+        "type": "bidirectional"
+      },
+      {
+        "num": "15",
+        "name": "PD21",
+        "type": "bidirectional"
+      },
+      {
+        "num": "14",
+        "name": "PD20",
+        "type": "bidirectional"
+      },
+      {
+        "num": "13",
+        "name": "PD19",
+        "type": "bidirectional"
+      },
+      {
+        "num": "12",
+        "name": "PD18",
+        "type": "bidirectional"
+      },
+      {
+        "num": "11",
+        "name": "PD17",
+        "type": "bidirectional"
+      },
+      {
+        "num": "10",
+        "name": "PD16",
+        "type": "bidirectional"
+      },
+      {
+        "num": "9",
+        "name": "PD15",
+        "type": "bidirectional"
+      },
+      {
+        "num": "8",
+        "name": "PD14",
+        "type": "bidirectional"
+      },
+      {
+        "num": "7",
+        "name": "PD13",
+        "type": "bidirectional"
+      },
+      {
+        "num": "6",
+        "name": "PD12",
+        "type": "bidirectional"
+      },
+      {
+        "num": "5",
+        "name": "PD9",
+        "type": "bidirectional"
+      },
+      {
+        "num": "4",
+        "name": "PD8",
+        "type": "bidirectional"
+      },
+      {
+        "num": "3",
+        "name": "PD7",
+        "type": "bidirectional"
+      },
+      {
+        "num": "2",
+        "name": "PD6",
+        "type": "bidirectional"
+      },
+      {
+        "num": "1",
+        "name": "3V3",
+        "type": "power_in"
+      },
+      {
+        "num": "41",
+        "name": "PA0",
+        "type": "bidirectional"
+      },
+      {
+        "num": "42",
+        "name": "PA1",
+        "type": "bidirectional"
+      },
+      {
+        "num": "43",
+        "name": "PA2",
+        "type": "bidirectional"
+      },
+      {
+        "num": "44",
+        "name": "PA3",
+        "type": "bidirectional"
+      },
+      {
+        "num": "45",
+        "name": "HPOUT",
+        "type": "bidirectional"
+      }
+    ],
+    "desc": "导入自 ProDoc_PCB2_2026-10-10"
   },
   {
     "id": "IMP-ZX-MX1.25-2PZZ",
@@ -13923,6 +18251,28 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
   {
+    "id": "IMP-WPN252012H4R7MT",
+    "mpn": "WPN252012H4R7MT",
+    "kind": "inductor",
+    "footprint": "LCSC:IND-SMD_L2.5-W2.0_WPN252012H",
+    "value": "4.7uH",
+    "lcsc": "C98354",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "desc": "-｜导入自 ProDoc_PCB2_2026-10-10"
+  },
+  {
     "id": "IMP-GL0805UR01",
     "mpn": "GL0805UR01",
     "kind": "led",
@@ -13991,7 +18341,7 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "passive"
       }
     ],
-    "desc": "导入自 yuzuki-v15"
+    "desc": "导入自 yuzuki-v14"
   },
   {
     "id": "IMP-LTST-C190YKT",
@@ -14018,6 +18368,31 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
+    "id": "IMP-NCD0402G1",
+    "mpn": "NCD0402G1",
+    "kind": "led",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "lcsc": "C130723",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "K",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "A",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "vf": 2.6,
+      "imax": 0.02
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-NCD0603G1",
     "mpn": "NCD0603G1",
     "kind": "led",
@@ -14042,10 +18417,35 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
+    "id": "IMP-XL-1005UGC",
+    "mpn": "XL-1005UGC",
+    "kind": "led",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "lcsc": "C965793",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "K",
+        "type": "passive"
+      },
+      {
+        "num": "2",
+        "name": "A",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "vf": 3,
+      "imax": 0.025
+    },
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-XL-1608SURC-06",
     "mpn": "XL-1608SURC-06",
     "kind": "led",
-    "footprint": "LCSC:LED0603-RD_RED",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
     "lcsc": "C965799",
     "lcscVerified": false,
     "pins": [
@@ -14064,7 +18464,7 @@ export const IMPORTED_PARTS: PartDef[] = [
       "vf": 2.3,
       "imax": 0.02
     },
-    "desc": "导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-XL-1608UGC-04",
@@ -14222,7 +18622,7 @@ export const IMPORTED_PARTS: PartDef[] = [
         "type": "unspecified"
       }
     ],
-    "desc": "导入自 yuzuki-v15"
+    "desc": "导入自 yuzuki-v14"
   },
   {
     "id": "IMP-MT9284-28J",
@@ -14304,6 +18704,48 @@ export const IMPORTED_PARTS: PartDef[] = [
       "ioutMax": 0.3
     },
     "desc": "导入自 yuzuki-v15"
+  },
+  {
+    "id": "IMP-RY3730",
+    "mpn": "RY3730",
+    "kind": "regulator",
+    "footprint": "Package_TO_SOT_SMD:SOT-23-6",
+    "value": "-",
+    "lcsc": "C370887",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "1",
+        "name": "LX",
+        "type": "input"
+      },
+      {
+        "num": "2",
+        "name": "GND",
+        "type": "power_in"
+      },
+      {
+        "num": "3",
+        "name": "FB",
+        "type": "input"
+      },
+      {
+        "num": "4",
+        "name": "EN",
+        "type": "input"
+      },
+      {
+        "num": "5",
+        "name": "OVP",
+        "type": "input"
+      },
+      {
+        "num": "6",
+        "name": "IN",
+        "type": "power_in"
+      }
+    ],
+    "desc": "-｜导入自 ProDoc_PCB2_2026-10-10"
   },
   {
     "id": "IMP-SY6280AAAC",
@@ -14705,7 +19147,7 @@ export const IMPORTED_PARTS: PartDef[] = [
       "resistance": 10000,
       "pmax": 0.0625
     },
-    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-0402WGF1003TCE",
@@ -14783,7 +19225,7 @@ export const IMPORTED_PARTS: PartDef[] = [
       "resistance": 1,
       "pmax": 0.0625
     },
-    "desc": "厚膜电阻｜导入自 yuzuki-v15"
+    "desc": "厚膜电阻｜导入自 yuzuki-v14"
   },
   {
     "id": "IMP-0402WGF1242TCE",
@@ -14812,6 +19254,32 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
+    "id": "IMP-0402WGF1501TCE",
+    "mpn": "0402WGF1501TCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "1.5kΩ",
+    "lcsc": "C25867",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 1500,
+      "pmax": 0.0625
+    },
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-0402WGF1803TCE",
     "mpn": "0402WGF1803TCE",
     "kind": "resistor",
@@ -14836,6 +19304,32 @@ export const IMPORTED_PARTS: PartDef[] = [
       "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-0402WGF2002TCE",
+    "mpn": "0402WGF2002TCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "20kΩ",
+    "lcsc": "C25765",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 20000,
+      "pmax": 0.0625
+    },
+    "desc": "厚膜电阻｜导入自 ProDoc_PCB2_2026-10-10"
   },
   {
     "id": "IMP-0402WGF2004TCE",
@@ -14890,6 +19384,32 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
+    "id": "IMP-0402WGF220JTCE",
+    "mpn": "0402WGF220JTCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "22Ω",
+    "lcsc": "C25092",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 22,
+      "pmax": 0.0625
+    },
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-0402WGF3162TCE",
     "mpn": "0402WGF3162TCE",
     "kind": "resistor",
@@ -14939,7 +19459,33 @@ export const IMPORTED_PARTS: PartDef[] = [
       "resistance": 33,
       "pmax": 0.0625
     },
-    "desc": "厚膜电阻｜导入自 yuzuki-v15"
+    "desc": "厚膜电阻｜导入自 yuzuki-v14"
+  },
+  {
+    "id": "IMP-0402WGF3903TCE",
+    "mpn": "0402WGF3903TCE",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "390kΩ",
+    "lcsc": "C25782",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 390000,
+      "pmax": 0.0625
+    },
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-0402WGF4701TCE",
@@ -15043,7 +19589,7 @@ export const IMPORTED_PARTS: PartDef[] = [
       "resistance": 5100,
       "pmax": 0.0625
     },
-    "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-0402WGF6341TCE",
@@ -15147,7 +19693,7 @@ export const IMPORTED_PARTS: PartDef[] = [
       "resistance": 0,
       "pmax": 0.1
     },
-    "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-0603WAF1000T5E",
@@ -15225,7 +19771,7 @@ export const IMPORTED_PARTS: PartDef[] = [
       "resistance": 10000,
       "pmax": 0.1
     },
-    "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-0603WAF1003T5E",
@@ -15251,7 +19797,33 @@ export const IMPORTED_PARTS: PartDef[] = [
       "resistance": 100000,
       "pmax": 0.1
     },
-    "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-0603WAF100JT5E",
+    "mpn": "0603WAF100JT5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "10Ω",
+    "lcsc": "C22859",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 10,
+      "pmax": 0.1
+    },
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-0603WAF100KT5E",
@@ -15381,7 +19953,59 @@ export const IMPORTED_PARTS: PartDef[] = [
       "resistance": 22,
       "pmax": 0.1
     },
-    "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-0603WAF220KT5E",
+    "mpn": "0603WAF220KT5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "2.2Ω",
+    "lcsc": "C22939",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 2.2,
+      "pmax": 0.1
+    },
+    "desc": "厚膜电阻｜导入自 ProDoc_PCB2_2026-10-10"
+  },
+  {
+    "id": "IMP-0603WAF2701T5E",
+    "mpn": "0603WAF2701T5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "2.7kΩ",
+    "lcsc": "C13167",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 2700,
+      "pmax": 0.1
+    },
+    "desc": "厚膜电阻｜导入自 ProDoc_PCB2_2026-10-10"
   },
   {
     "id": "IMP-0603WAF3000T5E",
@@ -15433,7 +20057,7 @@ export const IMPORTED_PARTS: PartDef[] = [
       "resistance": 4700,
       "pmax": 0.1
     },
-    "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-0603WAF4702T5E",
@@ -15485,7 +20109,33 @@ export const IMPORTED_PARTS: PartDef[] = [
       "resistance": 5100,
       "pmax": 0.1
     },
-    "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-0603WAF6203T5E",
+    "mpn": "0603WAF6203T5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "620kΩ",
+    "lcsc": "C23219",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 620000,
+      "pmax": 0.1
+    },
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-0603WAF6801T5E",
@@ -15538,6 +20188,32 @@ export const IMPORTED_PARTS: PartDef[] = [
       "pmax": 0.1
     },
     "desc": "厚膜电阻｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13"
+  },
+  {
+    "id": "IMP-0805W8F0000T5E",
+    "mpn": "0805W8F0000T5E",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0805_2012Metric",
+    "value": "0Ω",
+    "lcsc": "C17477",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 0,
+      "pmax": 0.125
+    },
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-0805W8F1002T5E",
@@ -15722,6 +20398,32 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "厚膜电阻｜导入自 ProPrj_EDA-Pager寻呼机_2026-12-13"
   },
   {
+    "id": "IMP-FRC0402F1002TS",
+    "mpn": "FRC0402F1002TS",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "10kΩ",
+    "lcsc": "C2906861",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 10000,
+      "pmax": 0.0625
+    },
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-FRC0402F10R0TS",
     "mpn": "FRC0402F10R0TS",
     "kind": "resistor",
@@ -15797,7 +20499,7 @@ export const IMPORTED_PARTS: PartDef[] = [
       "resistance": 150000,
       "pmax": 0.0625
     },
-    "desc": "厚膜电阻｜导入自 yuzuki-v15"
+    "desc": "厚膜电阻｜导入自 yuzuki-v14"
   },
   {
     "id": "IMP-FRC0402F3002TS",
@@ -15878,6 +20580,32 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
+    "id": "IMP-FRC0402F6203TS",
+    "mpn": "FRC0402F6203TS",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "620kΩ",
+    "lcsc": "C2909373",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 620000,
+      "pmax": 0.0625
+    },
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-FRC0402F6803TS",
     "mpn": "FRC0402F6803TS",
     "kind": "resistor",
@@ -15901,7 +20629,7 @@ export const IMPORTED_PARTS: PartDef[] = [
       "resistance": 680000,
       "pmax": 0.0625
     },
-    "desc": "厚膜电阻｜导入自 yuzuki-v15"
+    "desc": "厚膜电阻｜导入自 yuzuki-v14"
   },
   {
     "id": "IMP-FRC0402F7502TS",
@@ -15930,6 +20658,32 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
+    "id": "IMP-FRC0402J202-TS",
+    "mpn": "FRC0402J202 TS",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "2kΩ",
+    "lcsc": "C2906921",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 2000,
+      "pmax": 0.0625
+    },
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-FRC0402J753-TS",
     "mpn": "FRC0402J753 TS",
     "kind": "resistor",
@@ -15953,7 +20707,85 @@ export const IMPORTED_PARTS: PartDef[] = [
       "resistance": 75000,
       "pmax": 0.0625
     },
-    "desc": "厚膜电阻｜导入自 yuzuki-v15"
+    "desc": "厚膜电阻｜导入自 yuzuki-v14"
+  },
+  {
+    "id": "IMP-FRC0603F1001TS",
+    "mpn": "FRC0603F1001TS",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "1kΩ",
+    "lcsc": "C2907002",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 1000,
+      "pmax": 0.1
+    },
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-FRC0603F1002TS",
+    "mpn": "FRC0603F1002TS",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "10kΩ",
+    "lcsc": "C2906982",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 10000,
+      "pmax": 0.1
+    },
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-FRC0603F10R0TS",
+    "mpn": "FRC0603F10R0TS",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "value": "10Ω",
+    "lcsc": "C2906983",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 10,
+      "pmax": 0.1
+    },
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-FRC0603F8202TS",
@@ -16034,6 +20866,84 @@ export const IMPORTED_PARTS: PartDef[] = [
     "desc": "采样电阻；合金电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
   },
   {
+    "id": "IMP-RC0402FR-070RL",
+    "mpn": "RC0402FR-070RL",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "0Ω",
+    "lcsc": "C106231",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 0,
+      "pmax": 0.0625
+    },
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-RC0402FR-07100RL",
+    "mpn": "RC0402FR-07100RL",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "100Ω",
+    "lcsc": "C106232",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 100,
+      "pmax": 0.0625
+    },
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
+    "id": "IMP-RC0402FR-0710KL",
+    "mpn": "RC0402FR-0710KL",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "10kΩ",
+    "lcsc": "C60490",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 10000,
+      "pmax": 0.0625
+    },
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
+  },
+  {
     "id": "IMP-RC0402FR-07220KL",
     "mpn": "RC0402FR-07220KL",
     "kind": "resistor",
@@ -16084,6 +20994,32 @@ export const IMPORTED_PARTS: PartDef[] = [
       "pmax": 0.0625
     },
     "desc": "厚膜电阻｜导入自 ProPrj_SuperHUB-超级拓展坞_2026-12-13"
+  },
+  {
+    "id": "IMP-RC0402FR-075K1L",
+    "mpn": "RC0402FR-075K1L",
+    "kind": "resistor",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "value": "5.1kΩ",
+    "lcsc": "C105872",
+    "lcscVerified": false,
+    "pins": [
+      {
+        "num": "2",
+        "name": "2",
+        "type": "passive"
+      },
+      {
+        "num": "1",
+        "name": "1",
+        "type": "passive"
+      }
+    ],
+    "attrs": {
+      "resistance": 5100,
+      "pmax": 0.0625
+    },
+    "desc": "厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-RC0402JR-072R2L",
@@ -16160,7 +21096,7 @@ export const IMPORTED_PARTS: PartDef[] = [
     "attrs": {
       "resistance": 10000
     },
-    "desc": "导入自 ProPrj_Mocintosh桌面小副屏扩展坞_2026-12-13"
+    "desc": "导入自 Pebby-Player-HW-v1.0-EDA"
   },
   {
     "id": "IMP-Res_0603",
