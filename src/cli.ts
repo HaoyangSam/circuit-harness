@@ -333,7 +333,12 @@ async function main() {
             pcbFailed = true;
             console.log(`   ${C.red}✗${C.reset} ${tag}DFM 红灯：${(ep.dfmBlockers ?? []).join("；")}`);
           }
+          if (ep.ok && ep.geomOk === false) {
+            pcbFailed = true;
+            console.log(`   ${C.red}✗${C.reset} ${tag}几何连通性红灯：${(ep.geomBlockers ?? []).join("；")}`);
+          }
           if (ep.dfmPath) console.log(`   ${C.dim}${tag}DFM 报告: ${ep.dfmPath}${C.reset}`);
+          if (ep.geomPath) console.log(`   ${C.dim}${tag}几何报告: ${ep.geomPath}${C.reset}`);
         }
         if (!pkg.ready) {
           pcbFailed = true;
@@ -497,7 +502,12 @@ async function main() {
             autoFailed = true;
             console.log(`   ${C.red}✗${C.reset} ${tag}DFM 红灯：${(ep.dfmBlockers ?? []).join("；")}`);
           }
+          if (ep.ok && ep.geomOk === false) {
+            autoFailed = true;
+            console.log(`   ${C.red}✗${C.reset} ${tag}几何连通性红灯：${(ep.geomBlockers ?? []).join("；")}`);
+          }
           if (ep.dfmPath) console.log(`   ${C.dim}${tag}DFM 报告 ${ep.dfmPath}${C.reset}`);
+          if (ep.geomPath) console.log(`   ${C.dim}${tag}几何报告 ${ep.geomPath}${C.reset}`);
         }
         if (!pkg.ready) {
           autoFailed = true;

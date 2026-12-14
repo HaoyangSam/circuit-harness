@@ -20,6 +20,7 @@
     "test:pcb": "tsx scripts/pcb-layout-check.ts",
     "test:fab": "tsx scripts/fab-package-check.ts",
     "dfm": "tsx scripts/dfm.ts",
+    "geom": "tsx scripts/geom.ts",
     "test": "tsx scripts/guard-check.ts && tsx scripts/rules-regression.ts && tsx scripts/template-check.ts && tsx scripts/board-isolation-check.ts && tsx scripts/epro2-pages-check.ts && tsx scripts/footprint-check.ts && tsx scripts/pcb-layout-check.ts && tsx scripts/fab-package-check.ts",
     "mock:model": "node scripts/mock-model.cjs",
     "import:parts": "tsx src/library/import-epru.ts",

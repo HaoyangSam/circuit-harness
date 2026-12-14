@@ -22,6 +22,7 @@ contains. Placement/route optimisation belongs in later blocks.
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
 import math
@@ -42,6 +43,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pcb_dfm as dfm  # noqa: E402
 
 MIL_MM = 0.0254
+POUR_FILL_MM = 0.254  # LCEDA POURED paths use 10 mil units
 SCHEMA = "circuit-harness/board-ir@1"
 
 
@@ -144,14 +146,119 @@ def reference_text(fp: Any, ox: float, oy: float, rot: float, bx: float, by: flo
         }
 
 
+def outline_center_bbox(board: Any) -> tuple[float, float, float, float]:
+    """Board outline bounds measured on the *centre line*.
+
+    ``GetBoardEdgesBoundingBox()`` inflates the box by half the outline stroke
+    width, which shifted every exported coordinate by 0.075 mm on the test
+    board. Centre-line geometry is what the ULP/CAM data actually uses, so
+    measure that instead and fall back only when there is no Edge.Cuts item.
+    """
+    xs: list[float] = []
+    ys: list[float] = []
+
+    def add(x: float, y: float) -> None:
+        xs.append(mm(x))
+        ys.append(mm(y))
+
+    try:
+        for item in board.GetDrawings():
+            if item.GetLayer() != pcbnew.Edge_Cuts:
+                continue
+            shape = item.GetShape() if hasattr(item, "GetShape") else None
+            if shape in (pcbnew.SHAPE_T_SEGMENT, pcbnew.SHAPE_T_RECT):
+                s, e = item.GetStart(), item.GetEnd()
+                add(s.x, s.y)
+                add(e.x, e.y)
+                if shape == pcbnew.SHAPE_T_RECT:
+                    add(s.x, e.y)
+                    add(e.x, s.y)
+            elif shape in (pcbnew.SHAPE_T_CIRCLE, pcbnew.SHAPE_T_ARC):
+                c = item.GetCenter()
+                r = item.GetRadius()
+                add(c.x - r, c.y - r)
+                add(c.x + r, c.y + r)
+            elif shape == pcbnew.SHAPE_T_POLY:
+                poly = item.GetPolyShape()
+                for i in range(poly.OutlineCount()):
+                    chain = poly.Outline(i)
+                    for j in range(chain.PointCount()):
+                        p = chain.CPoint(j)
+                        add(p.x, p.y)
+            else:
+                bb = item.GetBoundingBox()
+                add(bb.GetX(), bb.GetY())
+                add(bb.GetRight(), bb.GetBottom())
+    except Exception:
+        xs.clear()
+        ys.clear()
+
+    if len(xs) < 2 or max(xs) - min(xs) <= 0 or max(ys) - min(ys) <= 0:
+        bb = board.GetBoardEdgesBoundingBox()
+        return (mm(bb.GetX()), mm(bb.GetY()), mm(bb.GetWidth()), mm(bb.GetHeight()))
+    return (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
+
+
+def chain_points(chain: Any) -> list[dict[str, float]]:
+    pts: list[dict[str, float]] = []
+    for j in range(chain.PointCount()):
+        p = chain.CPoint(j)
+        pts.append({"x": mm(p.x), "y": mm(p.y)})
+    return pts
+
+
+def polygon_set_to_polys(polyset: Any) -> tuple[list[list[dict[str, float]]], str]:
+    """Flatten a filled SHAPE_POLY_SET into simple polygons (no holes).
+
+    LCEDA stores a pour fill as a list of *single* closed contours, so holes
+    have to be fractured away first; otherwise the copper would be poured
+    straight through pads and clearance gaps.
+    """
+    note = ""
+    try:
+        fracture = getattr(pcbnew.SHAPE_POLY_SET, "FRACTURE_SINGLE_OUTLINE", None)
+        if fracture is not None and polyset.OutlineCount():
+            polyset.Fracture(fracture)
+            note = "fractured"
+    except Exception as exc:  # pragma: no cover - API drift between KiCad versions
+        note = f"fracture failed: {exc}"
+
+    polys: list[list[dict[str, float]]] = []
+    for i in range(polyset.OutlineCount()):
+        pts = chain_points(polyset.Outline(i))
+        if len(pts) >= 3:
+            polys.append(pts)
+    return polys, note
+
+
+def extract_zone_fill(zone: Any, layer: int) -> list[list[dict[str, float]]]:
+    getter = getattr(zone, "GetFilledPolysList", None)
+    if getter is None:
+        return []
+    for args in ((layer,), ()):
+        try:
+            polyset = getter(*args)
+        except Exception:
+            continue
+        if polyset is None:
+            continue
+        try:
+            if not polyset.OutlineCount():
+                continue
+        except Exception:
+            continue
+        polys, _ = polygon_set_to_polys(polyset)
+        if polys:
+            return polys
+    return []
+
+
 def extract_board_ir(pcb_path: Path, corner_radius: float = 0.0) -> dict[str, Any]:
     if pcbnew is None:
         raise RuntimeError(f"无法 import pcbnew：{PCB_NEW_IMPORT_ERROR}")
 
     board = pcbnew.LoadBoard(str(pcb_path))
-    bbox = board.GetBoardEdgesBoundingBox()
-    bx, by = mm(bbox.GetX()), mm(bbox.GetY())
-    bw, bh = mm(bbox.GetWidth()), mm(bbox.GetHeight())
+    bx, by, bw, bh = outline_center_bbox(board)
     if bw <= 0 or bh <= 0:
         raise ValueError("板框为空，无法生成 BoardIR")
 
@@ -193,6 +300,9 @@ def extract_board_ir(pcb_path: Path, corner_radius: float = 0.0) -> dict[str, An
                 "height": mm(size.y),
                 "shape": pad_shape(pad),
                 "layerId": layer_id,
+                # pad rotation relative to its footprint (KiCad stores it
+                # absolute; LCEDA applies component rotation on top)
+                "angle": round(float(pad.GetOrientationDegrees() or 0.0) - rot, 3),
             }
             if is_through_hole(pad):
                 item["drill"] = {"width": mm(drill.x), "height": mm(drill.y)}
@@ -266,12 +376,24 @@ def extract_board_ir(pcb_path: Path, corner_radius: float = 0.0) -> dict[str, An
                 {"x": round(x0 + mm(zbox.GetWidth()), 4), "y": round(y0 + mm(zbox.GetHeight()), 4)},
                 {"x": round(x0, 4), "y": round(y0 + mm(zbox.GetHeight()), 4)},
             ]]
-        # One zone can have holes; keep the outer outline for now. Holes are
-        # a later refinement, not needed for a usable first write-back.
+        # One zone can have holes; the fill polygons below are fractured so
+        # each contour is simple and can be written as one LCEDA path.
+        fill_polys: list[list[dict[str, float]]] = []
+        try:
+            fill_polys = [
+                [{"x": round(p["x"] - bx, 4), "y": round(p["y"] - by, 4)} for p in poly]
+                for poly in extract_zone_fill(zone, zone.GetLayer())
+            ]
+        except Exception as exc:
+            warnings.append(f"铺铜填充读取失败：{exc}")
+        if not fill_polys:
+            warnings.append(f"铺铜 {zone.GetNetname()} 无填充多边形，立创里会显示为空心框")
+
         pours.append({
             "net": str(zone.GetNetname() or ""),
             "layerId": layer_id_from_kicad(zone.GetLayer(), zone.GetLayerName(), copper_layers),
             "outline": outlines[0],
+            "fill": fill_polys,
         })
 
     nets = sorted({str(t["net"]) for t in tracks if t["net"]} |
@@ -496,6 +618,131 @@ def designator_position(comp: dict[str, Any], board_w: float, board_h: float,
     return None
 
 
+def pad_record_payload(pad: dict[str, Any], idx: int) -> dict[str, Any]:
+    hole = pad.get("drill")
+    return {
+        "groupId": 0,
+        "netName": pad.get("net", ""),
+        "layerId": pad.get("layerId", 1),
+        "num": str(pad.get("number", "")),
+        "centerX": round(pad["x"] / MIL_MM, 3),
+        "centerY": round(-pad["y"] / MIL_MM, 3),
+        "padAngle": round(float(pad.get("angle") or 0.0), 3),
+        "hole": {"holeType": "ROUND", "width": round(hole["width"] / MIL_MM, 3), "height": round(hole["height"] / MIL_MM, 3)} if hole else None,
+        "defaultPad": {
+            "padType": "RECT" if pad.get("shape") == "rect" else "ELLIPSE",
+            "width": round(pad["width"] / MIL_MM, 3),
+            "height": round(pad["height"] / MIL_MM, 3),
+            **({"radius": 0} if pad.get("shape") == "rect" else {}),
+        },
+        "specialPad": [], "padOffsetX": 0, "padOffsetY": 0, "relativeAngle": 0,
+        "plated": hole is not None, "padType": "NORMAL",
+        "topSolderExpansion": 2, "bottomSolderExpansion": 2,
+        "topPasteExpansion": 0, "bottomPasteExpansion": 0,
+        "locked": False, "zIndex": idx + 1,
+        "connectMode": None, "spokeSpace": None, "spokeWidth": None,
+        "spokeAngle": None, "padLen": 0,
+    }
+
+
+def pad_layout_key(pads: list[dict[str, Any]]) -> tuple:
+    return tuple(
+        (
+            str(p.get("number") or ""),
+            round(float(p.get("x") or 0.0), 3),
+            round(float(p.get("y") or 0.0), 3),
+            round(float(p.get("width") or 0.0), 3),
+            round(float(p.get("height") or 0.0), 3),
+            str(p.get("shape") or ""),
+            round(float((p.get("drill") or {}).get("width") or 0.0), 3),
+            int(p.get("layerId") or 1),
+            # nets live on the pad record, so two parts may only share one
+            # footprint doc when their pad nets match too
+            str(p.get("net") or ""),
+        )
+        for p in pads
+    )
+
+
+def patch_footprint_pads(doc: dict[str, Any], comp: dict[str, Any]) -> None:
+    """Replace every PAD record in a footprint doc with BoardIR geometry.
+
+    The base ``.epro2`` footprints came from the schematic preview and only
+    approximate the real pads (a 2.54 mm header was centred to ±1.27 mm), so a
+    track that ends on a real pad centre looked disconnected in LCEDA.
+    """
+    pads = comp.get("pads") or []
+    new_rows: list[tuple[dict[str, Any], Any]] = []
+    inserted = False
+    for head, payload in doc["rows"]:
+        if head.get("type") == "PAD":
+            if inserted:
+                continue
+            new_rows.extend(record("PAD", f"p{i}", pad_record_payload(p, i)) for i, p in enumerate(pads))
+            inserted = True
+            continue
+        new_rows.append((head, payload))
+    if not inserted:
+        new_rows.extend(record("PAD", f"p{i}", pad_record_payload(p, i)) for i, p in enumerate(pads))
+    doc["rows"] = new_rows
+
+
+def clone_doc(doc: dict[str, Any], new_uuid: str) -> dict[str, Any]:
+    clone = copy.deepcopy(doc)
+    clone["meta"] = dict(clone.get("meta") or {})
+    clone["meta"]["uuid"] = new_uuid
+    user = clone["meta"].get("user")
+    if isinstance(user, dict):
+        clone["meta"]["user"] = {**user, "uuid": new_uuid}
+    return clone
+
+
+def sync_footprint_pads(docs: list[dict[str, Any]], ir: dict[str, Any],
+                       refs: dict[str, dict[str, str]], fp_by_title: dict[str, str],
+                       warnings: list[str]) -> dict[str, str]:
+    """Return ref -> footprint doc uuid after the pads have been corrected."""
+    doc_by_uuid = {str((d.get("meta") or {}).get("uuid") or ""): d for d in docs}
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for comp in ir.get("components", []):
+        ref = str(comp.get("ref") or "")
+        if not ref:
+            continue
+        uuid = refs.get(ref, {}).get("footprint", "") or fp_by_title.get(str(comp.get("footprint") or ""), "")
+        if not uuid or uuid not in doc_by_uuid:
+            continue
+        groups.setdefault(uuid, []).append(comp)
+
+    override: dict[str, str] = {}
+    for uuid, comps in groups.items():
+        variants: dict[tuple, dict[str, Any]] = {}
+        for comp in comps:
+            variants.setdefault(pad_layout_key(comp.get("pads") or []), comp)
+        if len(variants) <= 1:
+            patch_footprint_pads(doc_by_uuid[uuid], next(iter(variants.values())))
+            for comp in comps:
+                override[str(comp["ref"])] = uuid
+            continue
+        # Same library footprint, several different pad layouts: keep the first
+        # variant in place and clone a dedicated doc for each other one.
+        items = list(variants.items())
+        first_key, first_comp = items[0]
+        patch_footprint_pads(doc_by_uuid[uuid], first_comp)
+        for other in comps:
+            if pad_layout_key(other.get("pads") or []) == first_key:
+                override[str(other["ref"])] = uuid
+        for key, comp in items[1:]:
+            clone_uuid = stable_id(f"fp:{comp['ref']}:{len(docs)}")
+            clone = clone_doc(doc_by_uuid[uuid], clone_uuid)
+            patch_footprint_pads(clone, comp)
+            docs.append(clone)
+            doc_by_uuid[clone_uuid] = clone
+            warnings.append(f"{comp['ref']} 的封装 `{comp.get('footprint')}` 与同封装器件焊盘/网络不同，已拆分独立封装文档")
+            for other in comps:
+                if pad_layout_key(other.get("pads") or []) == key:
+                    override[str(other["ref"])] = clone_uuid
+    return override
+
+
 def write_epro2(base_text: str, ir: dict[str, Any], out_path: Path) -> dict[str, Any]:
     docs, refs = read_base(base_text)
     pcb = next((d for d in docs if dfm.doc_type(d) == "PCB"), None)
@@ -521,8 +768,21 @@ def write_epro2(base_text: str, ir: dict[str, Any], out_path: Path) -> dict[str,
     pad_net_records: list[tuple[dict[str, Any], Any]] = []
     extra_fps: list[dict[str, Any]] = []
 
-    # PAD_NET references the footprint document, the pad number and the PAD
-    # record id inside that document. Build the lookup before writing.
+    # refs map from schematic, fallback to footprint docs by title
+    fp_by_title = {}
+    for doc in docs:
+        if dfm.doc_type(doc) == "FOOTPRINT":
+            title = str((doc.get("meta") or {}).get("uuid") or "")
+            for head, payload in doc["rows"]:
+                if head.get("type") == "META" and isinstance(payload, dict) and payload.get("title"):
+                    fp_by_title[str(payload["title"])] = title
+                    break
+
+    # The base footprint docs came from the schematic preview and only
+    # approximate the real pads; replace them with the routed geometry first,
+    # then rebuild the PAD id lookup that PAD_NET points at.
+    fp_override = sync_footprint_pads(docs, ir, refs, fp_by_title, warnings)
+
     fp_pad_ids: dict[str, dict[str, str]] = {}
     for doc in docs:
         if dfm.doc_type(doc) != "FOOTPRINT":
@@ -534,16 +794,6 @@ def write_epro2(base_text: str, ir: dict[str, Any], out_path: Path) -> dict[str,
             if head.get("type") == "PAD" and isinstance(payload, dict)
         }
 
-    # refs map from schematic, fallback to footprint docs by title
-    fp_by_title = {}
-    for doc in docs:
-        if dfm.doc_type(doc) == "FOOTPRINT":
-            title = str((doc.get("meta") or {}).get("uuid") or "")
-            for head, payload in doc["rows"]:
-                if head.get("type") == "META" and isinstance(payload, dict) and payload.get("title"):
-                    fp_by_title[str(payload["title"])] = title
-                    break
-
     comp_count = 0
     for comp in ir.get("components", []):
         ref = str(comp.get("ref") or "")
@@ -551,7 +801,7 @@ def write_epro2(base_text: str, ir: dict[str, Any], out_path: Path) -> dict[str,
             continue
         comp_count += 1
         mapped = refs.get(ref, {})
-        fp_uuid = mapped.get("footprint", "") or fp_by_title.get(str(comp.get("footprint") or ""), "")
+        fp_uuid = fp_override.get(ref) or mapped.get("footprint", "") or fp_by_title.get(str(comp.get("footprint") or ""), "")
         if not fp_uuid:
             fp_doc = make_footprint_doc(comp, base_layers)
             fp_uuid = fp_doc["meta"]["uuid"]
@@ -661,10 +911,30 @@ def write_epro2(base_text: str, ir: dict[str, Any], out_path: Path) -> dict[str,
             "pourType": {"pourType": "SOLID", "fineness": 5.9843},
             "keepIsland": False, "locked": False, "zIndex": -1,
         }))
-        # Mark the zone as filled. LCEDA keeps the actual filled polygons in
-        # POURED; an empty fill is enough for the first write-back and makes
-        # the DFM gate distinguish "zone exists" from "zone was poured".
-        pour_records.append(record("POURED", f'["POURED",{json.dumps(pour_id)}]', {"pourFill": []}))
+        # LCEDA keeps the real copper islands in POURED. An empty pourFill
+        # leaves the outline hollow in the editor (no copper, ratsnest stays),
+        # so the fill polygons are written for real. Fill coordinates use a
+        # 10 mil unit (verified against the Pebby reference project), while
+        # POUR/LINE/VIA use 1 mil.
+        fill = []
+        for idx_f, poly in enumerate(p.get("fill") or []):
+            if len(poly) < 3:
+                continue
+            tokens: list[Any] = [
+                round(float(poly[0]["x"]) / POUR_FILL_MM, 3),
+                round(-float(poly[0]["y"]) / POUR_FILL_MM, 3),
+                "L",
+            ]
+            for pt in poly[1:]:
+                tokens.append(round(float(pt["x"]) / POUR_FILL_MM, 3))
+                tokens.append(round(-float(pt["y"]) / POUR_FILL_MM, 3))
+            tokens.append(round(float(poly[0]["x"]) / POUR_FILL_MM, 3))
+            tokens.append(round(-float(poly[0]["y"]) / POUR_FILL_MM, 3))
+            fill.append({
+                "strokeWidth": 0, "fill": True, "path": [tokens],
+                "id": stable_id(f"pour-fill:{pour_id}:{idx_f}"),
+            })
+        pour_records.append(record("POURED", f'["POURED",{json.dumps(pour_id)}]', {"pourFill": fill}))
 
     bw = float(ir["board"]["width"])
     bh = float(ir["board"]["height"])

@@ -190,6 +190,9 @@ export interface PcbEpro2Result {
   dfmPath?: string;
   dfmOk?: boolean;
   dfmBlockers?: string[];
+  geomPath?: string;
+  geomOk?: boolean;
+  geomBlockers?: string[];
   log: string[];
 }
 
@@ -261,7 +264,33 @@ export function exportPcbEpro2(model: DesignModel, outDir: string, pcbPath: stri
     dfmBlockers = ["DFM 报告不可读"];
   }
   log.push(dfmOk ? "DFM 通过（无红灯）" : `DFM 未通过：${dfmBlockers.join("；")}`);
-  return { ok: true, path: outPath, irPath, dfmPath, dfmOk, dfmBlockers, log };
+
+  // DFM 只能说明“做出来像不像一块板”，说明不了“连没连上”。坐标写回
+  // 层一旦偏了，板子看着完整、实际是断的，所以再加一道结构级连通性门禁。
+  const geomPath = join(outDir, "geom.json");
+  const geom = spawnSync(
+    py,
+    [resolve("tools", "pcb_geom_check.py"), outPath, "--json", geomPath],
+    { cwd: resolve("."), encoding: "utf8", timeout: 120000 },
+  );
+  for (const line of `${geom.stdout ?? ""}${geom.stderr ?? ""}`.trim().split("\n").filter(Boolean)) {
+    log.push(line);
+  }
+  let geomOk = geom.status === 0;
+  let geomBlockers: string[] = [];
+  try {
+    const report = JSON.parse(readFileSync(geomPath, "utf8")) as {
+      blockers?: Array<{ rule?: string; title?: string }>;
+    };
+    geomBlockers = (report.blockers ?? []).map((b) => `${b.rule ?? "?"} ${b.title ?? ""}`.trim());
+    geomOk = geomBlockers.length === 0;
+  } catch {
+    log.push("几何连通性报告读取失败；按未通过处理");
+    geomOk = false;
+    geomBlockers = ["几何检查报告不可读"];
+  }
+  log.push(geomOk ? "几何连通性通过（无悬空端点/短路/空铺铜）" : `几何连通性未通过：${geomBlockers.join("；")}`);
+  return { ok: true, path: outPath, irPath, dfmPath, dfmOk, dfmBlockers, geomPath, geomOk, geomBlockers, log };
 }
 
 
