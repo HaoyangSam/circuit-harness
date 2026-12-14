@@ -1,0 +1,129 @@
+{
+  "meta": {
+    "name": "模板拼装：USB-C 受电 + 3.3V + STM32 最小系统",
+    "rev": 1,
+    "targets": ["kicad", "lceda", "spice"]
+  },
+  "requirements": {
+    "title": "USB-C 5V 受电，LDO 降到 3.3V 供 STM32F103 最小系统",
+    "summary": "整块板由 7 个子电路模板拼装：USB-C 受电、LDO、晶振、复位、SWD、I2C 接口、指示灯。模板按角色从库里选料并自动编号，手写的只剩 MCU 与它的去耦；两页通过 3V3 / GND 同名网标相连。",
+    "vin": 5,
+    "rails": [
+      { "name": "5V", "voltage": 5, "imax": 1 },
+      { "name": "3V3", "voltage": 3.3, "imax": 0.5 }
+    ],
+    "interfaces": ["USB-C", "SWD", "I2C", "GPIO"],
+    "notes": [
+      "模板展开后就是普通 components / nets，与手写设计产物完全一致",
+      "模板只声明外部网络名（VBUS / 5V / 3V3 / GND / SDA…），与设计里的同名网络自动合并"
+    ]
+  },
+  "templates": [
+    {
+      "id": "usb",
+      "template": "usb-c-sink",
+      "sheet": "power",
+      "refs": { "j": "J1", "rd1": "R5", "rd2": "R6", "d": "D1", "cin": "C11" },
+      "options": { "vbus": "VBUS", "vout": "5V", "vbusVoltage": 5 }
+    },
+    {
+      "id": "power",
+      "template": "ldo",
+      "sheet": "power",
+      "refs": { "u": "U2", "cin": "C1", "cout": "C2" },
+      "options": { "vin": "5V", "vinVoltage": 5, "voutRail": "3V3", "vout": 3.3 }
+    },
+    {
+      "id": "clock",
+      "template": "crystal",
+      "sheet": "mcu",
+      "refs": { "y": "Y1", "c1": "C8", "c2": "C9" },
+      "options": { "mhz": 8, "xin": "OSC_IN", "xout": "OSC_OUT" }
+    },
+    {
+      "id": "reset",
+      "template": "reset",
+      "sheet": "mcu",
+      "refs": { "r": "R1", "c": "C7", "sw": "SW1" },
+      "options": { "net": "NRST", "rail": "3V3" }
+    },
+    {
+      "id": "debug",
+      "template": "swd",
+      "sheet": "mcu",
+      "refs": { "j": "J2" }
+    },
+    {
+      "id": "i2c",
+      "template": "i2c-sensor",
+      "sheet": "mcu",
+      "refs": { "j": "J3", "rp1": "R3", "rp2": "R4", "c": "C3" }
+    },
+    {
+      "id": "indicator",
+      "template": "led",
+      "sheet": "mcu",
+      "refs": { "led": "LED1", "r": "R2" },
+      "options": { "supply": "3V3", "voltage": 3.3, "drive": "LED_N", "current": 5 }
+    }
+  ],
+  "sheets": [
+    {
+      "id": "power",
+      "name": "电源页",
+      "title": "USB-C 受电与 3.3V 稳压"
+    },
+    {
+      "id": "mcu",
+      "name": "主控页",
+      "title": "STM32F103 最小系统与接口",
+      "components": [
+        { "ref": "U1", "part": "STM32F103C8T6" },
+        { "ref": "C4", "part": "C-0402-100N" },
+        { "ref": "C5", "part": "C-0402-100N" },
+        { "ref": "C6", "part": "C-0402-100N" },
+        { "ref": "C10", "part": "C-0402-100N" }
+      ],
+      "nets": [
+        {
+          "name": "3V3",
+          "class": "power",
+          "voltage": 3.3,
+          "nodes": [
+            { "ref": "U1", "pin": "1" },
+            { "ref": "U1", "pin": "9" },
+            { "ref": "U1", "pin": "24" },
+            { "ref": "U1", "pin": "36" },
+            { "ref": "U1", "pin": "48" },
+            { "ref": "C4", "pin": "1" },
+            { "ref": "C5", "pin": "1" },
+            { "ref": "C6", "pin": "1" },
+            { "ref": "C10", "pin": "1" }
+          ]
+        },
+        {
+          "name": "GND",
+          "class": "ground",
+          "nodes": [
+            { "ref": "U1", "pin": "8" },
+            { "ref": "U1", "pin": "23" },
+            { "ref": "U1", "pin": "35" },
+            { "ref": "U1", "pin": "47" },
+            { "ref": "C4", "pin": "2" },
+            { "ref": "C5", "pin": "2" },
+            { "ref": "C6", "pin": "2" },
+            { "ref": "C10", "pin": "2" }
+          ]
+        },
+        { "name": "NRST", "class": "signal", "nodes": [{ "ref": "U1", "pin": "7" }] },
+        { "name": "OSC_IN", "class": "signal", "nodes": [{ "ref": "U1", "pin": "5" }] },
+        { "name": "OSC_OUT", "class": "signal", "nodes": [{ "ref": "U1", "pin": "6" }] },
+        { "name": "SWDIO", "class": "signal", "nodes": [{ "ref": "U1", "pin": "34" }] },
+        { "name": "SWCLK", "class": "signal", "nodes": [{ "ref": "U1", "pin": "37" }] },
+        { "name": "SDA", "class": "signal", "nodes": [{ "ref": "U1", "pin": "43" }] },
+        { "name": "SCL", "class": "signal", "nodes": [{ "ref": "U1", "pin": "42" }] },
+        { "name": "LED_N", "class": "signal", "nodes": [{ "ref": "U1", "pin": "10" }] }
+      ]
+    }
+  ]
+}

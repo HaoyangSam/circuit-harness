@@ -1,5 +1,6 @@
 import { allParts, coreParts } from "../library/parts.js";
-import { DesignSchema, describeParseError } from "../ir/schema.js";
+import { describeParseError, normalizeDesign } from "../ir/schema.js";
+import { templateCatalog } from "../templates/index.js";
 import { buildDesign } from "../pipeline.js";
 import type { Issue } from "../ir/issues.js";
 import { activeProfile, type ModelProfile, type ThinkingLevel } from "./config.js";
@@ -237,9 +238,21 @@ JSON 结构：
     用 sheets 后顶层 components 和 nets 必须留空，器件与网络都写进对应页；
     位号跨页也要全局唯一；同名网络默认跨页合并（3V3 / GND / SDA 这类直接同名即可），
     只在本页使用的网络加 "local": true。
+13. 常用子电路优先用参数化模板，不要手写这段连线（程序按库里真实料号选件、自动分配位号，并与同名网络合并）：
+    "templates": [{ "template": "ldo", "options": { "vin": "5V", "voutRail": "3V3" } },
+                  { "template": "usb-c-sink", "refs": { "j": "J1" }, "options": { "vbus": "5V" } }]
+    - 位号可省略（自动分配），要固定时写 "refs": { "角色": "位号" }；
+    - 多页设计里每条模板必须写 "sheet"；
+    - 模板只声明外部网络名（3V3 / GND / SDA / NRST…），设计里同名网络会自动连上，所以别重复写这些器件；
+    - 可选模板与选项见下方清单，选项名写错会直接报错。
 
 器件库：
 `;
+
+/** 系统提示词 = 规则 + 器件库 + 模板清单，保证三份清单与实际代码一致 */
+function systemPrompt(): string {
+  return `${SYSTEM}${partsCatalog()}\n\n子电路模板（templates）：\n${templateCatalog()}`;
+}
 
 function extractJson(text: string): unknown {
   const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(text);
@@ -263,7 +276,7 @@ export async function generateDesign(userPrompt: string, images?: ImagePart[]): 
   if (!provider) throw new Error(NO_MODEL);
 
   const messages: ChatMessage[] = [
-    { role: "system", content: SYSTEM + partsCatalog() },
+    { role: "system", content: systemPrompt() },
     userMessage(userPrompt, images),
   ];
 
@@ -271,8 +284,7 @@ export async function generateDesign(userPrompt: string, images?: ImagePart[]): 
   for (let attempt = 1; attempt <= 2; attempt++) {
     const raw = await provider.chat(messages);
     try {
-      const design = extractJson(raw);
-      DesignSchema.parse(design);
+      const design = normalizeDesign(extractJson(raw));
       return { design, model: `${provider.name}:${provider.model}`, attempts: attempt, raw };
     } catch (e) {
       lastError = e instanceof Error ? e.message : String(e);
@@ -336,7 +348,7 @@ export async function generateConverged(
 
   const maxRounds = opts.maxRounds ?? 4;
   const messages: ChatMessage[] = [
-    { role: "system", content: SYSTEM + partsCatalog() },
+    { role: "system", content: systemPrompt() },
     userMessage(userPrompt, opts.images),
   ];
   const history: RoundReport[] = [];
@@ -346,8 +358,7 @@ export async function generateConverged(
     const raw = await provider.chat(messages);
     let design: unknown;
     try {
-      design = extractJson(raw);
-      DesignSchema.parse(design);
+      design = normalizeDesign(extractJson(raw));
     } catch (e) {
       schemaError = describeParseError(e);
       messages.push({ role: "assistant", content: raw });

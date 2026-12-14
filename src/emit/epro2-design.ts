@@ -84,6 +84,9 @@ export function buildDesignEpro2(model: DesignModel): DesignEpro2 {
   const nets: NetWire[] = [];
   /** 已占用的竖直干线：不同网络的线不得共线重叠，否则在立创里等于短路 */
   const verticals: Array<{ x: number; y0: number; y1: number }> = [];
+  /** 引脚归属，用于判断竖线是否压在「别的网络」的引脚上（同网络压过去无所谓） */
+  const pinOwner = new Map<string, string>();
+  for (const n of model.nets) for (const nd of n.nodes) pinOwner.set(`${nd.ref}:${nd.pin}`, n.name);
   let corridorIdx = 0;
 
   for (const net of model.nets) {
@@ -118,16 +121,34 @@ export function buildDesignEpro2(model: DesignModel): DesignEpro2 {
       const topY = Math.min(...list.map((d) => d.p.y));
       const y0 = Math.min(topY, corridorY);
       const y1 = Math.max(topY, corridorY);
-      let x = defaultX;
-      // 与别的网络的竖直干线（或别人家的引脚热端）撞上时，往外让一格
-      for (let k = 0; k < 20; k++) {
-        const dir = list[0].dir;
-        x = list[0].p.x + dir * (STUB + k * GRID);
-        const clashLine = verticals.some((v) => Math.abs(v.x - x) < EPS && y0 < v.y1 - EPS && y1 > v.y0 + EPS);
-        const clashPin = allPins.some(
-          (p) => Math.abs(p.x - x) < EPS && p.y > y0 + EPS && p.y < y1 - EPS && !list.some((d) => d.p === p),
+      const base = list[0].p.x;
+      const dir = list[0].dir;
+      let x: number | undefined;
+      // 与别的网络的竖直干线（或别人家的引脚热端）撞上时，左右交替让格子。
+      // 通道是有限的，让不动时必须报错，不能悄悄画一条重叠的线（那就是短路）。
+      for (let k = 0; k < 120 && x === undefined; k++) {
+        for (const sign of [dir, -dir]) {
+          const cand = base + sign * (STUB + k * GRID);
+          const clashLine = verticals.some(
+            (v) => Math.abs(v.x - cand) < EPS && y0 < v.y1 - EPS && y1 > v.y0 + EPS,
+          );
+          const clashPin = allPins.some(
+            (p) =>
+              Math.abs(p.x - cand) < EPS &&
+              p.y > y0 + EPS &&
+              p.y < y1 - EPS &&
+              pinOwner.get(`${p.ref}:${p.pin}`) !== net.name,
+          );
+          if (!clashLine && !clashPin) {
+            x = cand;
+            break;
+          }
+        }
+      }
+      if (x === undefined) {
+        throw new Error(
+          `网络 ${net.name} 在这一页找不到不冲突的竖直通道（${defaultX} 附近 120 格都被占用）；请拆页或减少这一页的器件`,
         );
-        if (!clashLine && !clashPin) break;
       }
       verticals.push({ x, y0, y1 });
       placedGroups.push({ x, list });

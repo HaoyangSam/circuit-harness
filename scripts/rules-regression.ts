@@ -26,6 +26,7 @@ const cases: Case[] = [
   { file: "examples/real/usb-c-sink.json", must: [], forbid: ["ERC025", "ERC027", "ERC028", "ERC029", "ERC030"], clean: true },
   { file: "examples/real/i2c-sensor.json", must: [], forbid: ["ERC025", "ERC027", "ERC028", "ERC029", "ERC030"], clean: true },
   { file: "examples/real/two-sheet.json", must: [], forbid: ["ERC025", "ERC027", "ERC028", "ERC029", "ERC030", "ERC031", "ERC032"], clean: true, sheets: 2 },
+  { file: "examples/templates-stm32.json", must: [], forbid: ["ERC025", "ERC027", "ERC028", "ERC029", "ERC030", "ERC031", "ERC032"], clean: true },
 
   // 反例：每条规则至少一条
   { file: "examples/negative/cc-missing.json", must: ["ERC027"], forbid: [], repairFixes: true },

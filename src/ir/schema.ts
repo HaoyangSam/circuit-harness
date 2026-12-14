@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { TemplateUseSchema } from "./template-use.js";
+import { expandTemplates } from "../templates/expand.js";
 
 /**
  * Design IR —— 整个 harness 的唯一真相源。
@@ -140,6 +142,8 @@ export const DesignSchema = z.object({
     kicadVersion: z.number().int().min(6).max(9).default(8),
   }),
   requirements: RequirementsSchema,
+  /** 参数化子电路：normalizeDesign 会把每条声明展开成下面的 components / nets */
+  templates: z.array(TemplateUseSchema).default([]),
   components: z.array(ComponentSchema).default([]),
   nets: z.array(NetSchema).default([]),
   /** 多页原理图；为空时用顶层 components / nets 视为单页 */
@@ -236,7 +240,7 @@ export function describeParseError(e: unknown): string {
 }
 
 export function normalizeDesign(input: unknown): Design {
-  return DesignSchema.parse(input);
+  return DesignSchema.parse(expandTemplates(input));
 }
 
 /** 展开后的单页视图：单页设计把顶层内容包成默认页 */
