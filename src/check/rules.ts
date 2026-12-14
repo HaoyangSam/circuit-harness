@@ -32,12 +32,17 @@ function makeAllocator(model: DesignModel) {
   };
 }
 
-function groundNet(model: DesignModel): ResolvedNet | undefined {
-  return model.nets.find((n) => n.class === "ground");
+function groundNet(model: DesignModel, board?: string): ResolvedNet | undefined {
+  return model.nets.find((n) => n.class === "ground" && (!board || n.board === board));
 }
 
-function powerNets(model: DesignModel): ResolvedNet[] {
-  return model.nets.filter((n) => n.class === "power" && n.nodes.length > 0);
+function powerNets(model: DesignModel, board?: string): ResolvedNet[] {
+  return model.nets.filter((n) => n.class === "power" && n.nodes.length > 0 && (!board || n.board === board));
+}
+
+/** 某个引脚（ref:pin）实际接到的网络；按 net id 比较，避免多板同名网络互相误判 */
+function netsAtPin(model: DesignModel, ref: string, pin: string): ResolvedNet[] {
+  return model.nets.filter((n) => n.nodes.some((nd) => nd.ref === ref && nd.pin === pin));
 }
 
 /** 找出「该电源轨上是否有一颗电容另一脚接地」 */
@@ -46,8 +51,8 @@ function hasDecoupling(model: DesignModel, rail: ResolvedNet, gnd: ResolvedNet):
     if (node.comp.part.kind !== "capacitor") continue;
     const otherPin = node.comp.part.pins.find((p) => p.num !== node.pin);
     if (!otherPin) continue;
-    const otherNets = model.pinToNets.get(`${node.ref}:${otherPin.num}`) ?? [];
-    if (otherNets.some((n) => n === gnd.name)) {
+    const otherNets = netsAtPin(model, node.ref, otherPin.num);
+    if (otherNets.some((n) => n.id === gnd.id)) {
       return true;
     }
   }
@@ -61,23 +66,24 @@ function capsToGround(model: DesignModel, net: ResolvedNet, gnd: ResolvedNet): n
     if (node.comp.part.kind !== "capacitor" || seen.has(node.ref)) continue;
     const otherPin = node.comp.part.pins.find((p) => p.num !== node.pin);
     if (!otherPin) continue;
-    const otherNets = model.pinToNets.get(`${node.ref}:${otherPin.num}`) ?? [];
-    if (otherNets.some((n) => n === gnd.name)) seen.add(node.ref);
+    const otherNets = netsAtPin(model, node.ref, otherPin.num);
+    if (otherNets.some((n) => n.id === gnd.id)) seen.add(node.ref);
   }
   return seen.size;
 }
 
-function netOf(model: DesignModel, name: string): ResolvedNet | undefined {
-  return model.nets.find((n) => n.name === name);
+/** 按名找网络；多板时必须指定板，否则同名网络会串板 */
+function netOf(model: DesignModel, name: string, board?: string): ResolvedNet | undefined {
+  return model.nets.find((n) => n.name === name && (!board || n.board === board));
 }
 
 /** 电阻另一端接到的网络（电阻按两端器件处理） */
-function otherPinNet(model: DesignModel, ref: string, usedPin: string, netName: string): string | undefined {
+function otherPinNet(model: DesignModel, ref: string, usedPin: string, net: ResolvedNet): ResolvedNet | undefined {
   const comp = model.byRef.get(ref);
   if (!comp) return undefined;
   for (const pin of comp.part.pins) {
     if (pin.num === usedPin) continue;
-    const other = (model.pinToNets.get(`${ref}:${pin.num}`) ?? []).find((n) => n !== netName);
+    const other = netsAtPin(model, ref, pin.num).find((n) => n.id !== net.id);
     if (other) return other;
   }
   return undefined;
@@ -87,7 +93,7 @@ interface Pull {
   ref: string;
   ohm?: number;
   /** 另一端所在网络 */
-  to: string;
+  to: ResolvedNet;
 }
 
 /** 某个网络上所有「另一端接到别处」的电阻 */
@@ -97,7 +103,7 @@ function pullsOnNet(model: DesignModel, net: ResolvedNet | undefined): Pull[] {
   const out: Pull[] = [];
   for (const node of net.nodes) {
     if (node.comp.part.kind !== "resistor" || seen.has(node.ref)) continue;
-    const to = otherPinNet(model, node.ref, node.pin, net.name);
+    const to = otherPinNet(model, node.ref, node.pin, net);
     if (!to) continue;
     seen.add(node.ref);
     out.push({ ref: node.ref, ohm: parseOhm(node.comp.value, node.comp.part.attrs?.resistance), to });
@@ -137,13 +143,15 @@ export function runChecks(model: DesignModel): Issue[] {
       if (model.pinToNets.has(`${comp.ref}:${pin.num}`)) continue;
 
       const isGnd = /^(vss|gnd|vssa)/i.test(pin.name);
-      const target = isGnd ? gnd : powerNets(model).find((n) => (n.voltage ?? 0) <= (comp.part.attrs?.vmax ?? 99));
+      const target = isGnd
+        ? groundNet(model, comp.board)
+        : powerNets(model, comp.board).find((n) => (n.voltage ?? 0) <= (comp.part.attrs?.vmax ?? 99));
       issues.push({
         code: "ERC007",
         severity: "error",
         title: "电源引脚未连接",
         detail: `${comp.ref}(${comp.part.mpn}) 的 ${pin.num} 号脚 ${pin.name} 是电源引脚，但没有接入任何网络`,
-        anchor: { ref: comp.ref, pin: pin.num },
+        anchor: { ref: comp.ref, pin: pin.num, board: comp.board, sheet: comp.sheet },
         hint: target ? `建议接到 ${target.name}` : "需要先定义电源网络再连接",
         repair: target
           ? [{ kind: "connect_node", net: target.name, ref: comp.ref, pin: pin.num }]
@@ -162,9 +170,9 @@ export function runChecks(model: DesignModel): Issue[] {
         severity: "warning",
         title: "空网络",
         detail: `网络 ${net.name} 没有任何连接点`,
-        anchor: { net: net.name },
+        anchor: { net: net.name, board: net.board, sheet: net.sheets[0] },
         hint: "删除这个空网络",
-        repair: [{ kind: "drop_net", name: net.name }],
+        repair: [{ kind: "drop_net", name: net.name, board: net.board }],
         repairLabel: `删除空网络 ${net.name}`,
       });
       continue;
@@ -176,7 +184,7 @@ export function runChecks(model: DesignModel): Issue[] {
         severity: "error",
         title: "引脚悬空（网络只有一端）",
         detail: `${n.ref}.${n.pin} 接在网络 ${net.name} 上，但全网只有这一个连接点，等于没有接`,
-        anchor: { ref: n.ref, pin: n.pin, net: net.name },
+        anchor: { ref: n.ref, pin: n.pin, net: net.name, board: net.board, sheet: n.sheet },
         hint: "把另一端接上（如接到排针/连接器），或去掉这个网络",
       });
     }
@@ -195,68 +203,68 @@ export function runChecks(model: DesignModel): Issue[] {
   }
 
   // --- ERC010 去耦缺失 ---
-  if (gnd) {
-    for (const rail of powerNets(model)) {
-      const consumers = rail.nodes.filter(
-        (n) => n.comp.part.pins.find((p) => p.num === n.pin)?.type === "power_in",
-      );
-      if (consumers.length === 0) continue;
-      if (hasDecoupling(model, rail, gnd)) continue;
+  for (const rail of powerNets(model)) {
+    const railGnd = groundNet(model, rail.board);
+    if (!railGnd) continue;
+    const consumers = rail.nodes.filter(
+      (n) => n.comp.part.pins.find((p) => p.num === n.pin)?.type === "power_in",
+    );
+    if (consumers.length === 0) continue;
+    if (hasDecoupling(model, rail, railGnd)) continue;
 
-      const ref = alloc("C");
-      issues.push({
-        code: "ERC010",
-        severity: "warning",
-        title: "电源轨缺少去耦电容",
-        detail: `电源 ${rail.name} 上有 ${consumers.length} 个器件取电，但没有任何去耦电容接到 ${gnd.name}`,
-        anchor: { net: rail.name },
-        hint: "每个电源引脚附近放一颗 100nF",
-        repair: [
-          { kind: "add_component", ref, part: "C-0402-100N" },
-          { kind: "connect_node", net: rail.name, ref, pin: "1" },
-          { kind: "connect_node", net: gnd.name, ref, pin: "2" },
-        ],
-        repairLabel: `为 ${rail.name} 增加去耦电容 ${ref}`,
-      });
-    }
+    const ref = alloc("C");
+    issues.push({
+      code: "ERC010",
+      severity: "warning",
+      title: "电源轨缺少去耦电容",
+      detail: `电源 ${rail.name} 上有 ${consumers.length} 个器件取电，但没有任何去耦电容接到 ${railGnd.name}`,
+      anchor: { net: rail.name, board: rail.board, sheet: rail.sheets[0] },
+      hint: "每个电源引脚附近放一颗 100nF",
+      repair: [
+        { kind: "add_component", ref, part: "C-0402-100N" },
+        { kind: "connect_node", net: rail.name, ref, pin: "1" },
+        { kind: "connect_node", net: railGnd.name, ref, pin: "2" },
+      ],
+      repairLabel: `为 ${rail.name} 增加去耦电容 ${ref}`,
+    });
   }
 
   // --- ERC029 电源脚去耦不足（每个有源器件的电源脚就近一颗） ---
-  if (gnd) {
-    for (const rail of powerNets(model)) {
-      const active = rail.nodes.filter((n) => {
-        if (n.comp.part.kind !== "ic" && n.comp.part.kind !== "regulator") return false;
-        const pin = n.comp.part.pins.find((p) => p.num === n.pin);
-        return pin?.type === "power_in" && !/^(GND|VSS|VSSA|AGND|DGND|PGND|EP|PAD)/i.test(pin.name);
-      });
-      if (!active.length) continue;
-      const caps = capsToGround(model, rail, gnd);
-      if (caps >= active.length) continue;
+  for (const rail of powerNets(model)) {
+    const railGnd = groundNet(model, rail.board);
+    if (!railGnd) continue;
+    const active = rail.nodes.filter((n) => {
+      if (n.comp.part.kind !== "ic" && n.comp.part.kind !== "regulator") return false;
+      const pin = n.comp.part.pins.find((p) => p.num === n.pin);
+      return pin?.type === "power_in" && !/^(GND|VSS|VSSA|AGND|DGND|PGND|EP|PAD)/i.test(pin.name);
+    });
+    if (!active.length) continue;
+    const caps = capsToGround(model, rail, railGnd);
+    if (caps >= active.length) continue;
 
-      const deficit = active.length - caps;
-      let repair: Issue["repair"];
-      const added: string[] = [];
-      if (deficit <= 3) {
-        repair = [];
-        for (let i = 0; i < deficit; i++) {
-          const ref = alloc("C");
-          added.push(ref);
-          repair.push({ kind: "add_component", ref, part: "C-0402-100N" });
-          repair.push({ kind: "connect_node", net: rail.name, ref, pin: "1" });
-          repair.push({ kind: "connect_node", net: gnd.name, ref, pin: "2" });
-        }
+    const deficit = active.length - caps;
+    let repair: Issue["repair"];
+    const added: string[] = [];
+    if (deficit <= 3) {
+      repair = [];
+      for (let i = 0; i < deficit; i++) {
+        const ref = alloc("C");
+        added.push(ref);
+        repair.push({ kind: "add_component", ref, part: "C-0402-100N" });
+        repair.push({ kind: "connect_node", net: rail.name, ref, pin: "1" });
+        repair.push({ kind: "connect_node", net: railGnd.name, ref, pin: "2" });
       }
-      issues.push({
-        code: "ERC029",
-        severity: "warning",
-        title: "电源脚去耦不足",
-        detail: `${rail.name} 上有 ${active.length} 个有源器件电源脚，但只有 ${caps} 颗对地电容；每个电源脚应就近一颗 100nF`,
-        anchor: { net: rail.name },
-        hint: "每个 VDD/VCC 脚配一颗 100nF，整条轨再并一颗 10uF",
-        repair,
-        repairLabel: repair ? `为 ${rail.name} 补 ${deficit} 颗 100nF（${added.join("、")}）` : undefined,
-      });
     }
+    issues.push({
+      code: "ERC029",
+      severity: "warning",
+      title: "电源脚去耦不足",
+      detail: `${rail.name} 上有 ${active.length} 个有源器件电源脚，但只有 ${caps} 颗对地电容；每个电源脚应就近一颗 100nF`,
+      anchor: { net: rail.name, board: rail.board, sheet: rail.sheets[0] },
+      hint: "每个 VDD/VCC 脚配一颗 100nF，整条轨再并一颗 10uF",
+      repair,
+      repairLabel: repair ? `为 ${rail.name} 补 ${deficit} 颗 100nF（${added.join("、")}）` : undefined,
+    });
   }
 
   // --- ERC012 电压超过器件耐压 ---
@@ -271,7 +279,7 @@ export function runChecks(model: DesignModel): Issue[] {
           severity: "error",
           title: "电压超过器件耐压",
           detail: `网络 ${net.name} 为 ${v}V，但 ${node.comp.ref}(${node.comp.part.mpn}) 耐压仅 ${vmax}V`,
-          anchor: { ref: node.comp.ref, net: net.name },
+          anchor: { ref: node.comp.ref, net: net.name, board: net.board },
           hint: "换用更高耐压的器件，或降低该轨电压",
         });
       }
@@ -287,7 +295,7 @@ export function runChecks(model: DesignModel): Issue[] {
       severity: "warning",
       title: "电源网络缺少电压标注",
       detail: `网络 ${net.name} 是电源轨，但没有电压信息，无法做耐压与电平校验`,
-      anchor: { net: net.name },
+      anchor: { net: net.name, board: net.board },
       hint: "补上 voltage 字段",
     });
   }
@@ -299,7 +307,7 @@ export function runChecks(model: DesignModel): Issue[] {
     const vinPin = comp.part.pins.find((p) => p.name === "VIN");
     if (!vinPin) continue;
     const nets = model.pinToNets.get(`${comp.ref}:${vinPin.num}`) ?? [];
-    const net = model.nets.find((n) => n.name === nets[0]);
+    const net = model.nets.find((n) => n.name === nets[0] && n.board === comp.board);
     const v = net?.voltage ?? (net ? model.railVoltage.get(net.name) : undefined);
     if (v !== undefined && v < vinMin) {
       issues.push({
@@ -307,7 +315,7 @@ export function runChecks(model: DesignModel): Issue[] {
         severity: "warning",
         title: "稳压器输入电压不足",
         detail: `${comp.ref} 需要至少 ${vinMin}V 输入，当前 ${net?.name} 只有 ${v}V，输出会不稳`,
-        anchor: { ref: comp.ref, net: net?.name },
+        anchor: { ref: comp.ref, net: net?.name, board: comp.board, sheet: comp.sheet },
         hint: "提高输入电压或改用低压差 / 升压方案",
       });
     }
@@ -324,16 +332,16 @@ export function runChecks(model: DesignModel): Issue[] {
         severity: "error",
         title: "多个输出直接并联",
         detail: `网络 ${net.name} 上有 ${outputs.length} 个输出脚：${outputs.map((o) => `${o.ref}.${o.pin}`).join(", ")}`,
-        anchor: { net: net.name },
+        anchor: { net: net.name, board: net.board },
         hint: "加隔离电阻 / 二极管，或改成开漏结构",
       });
     }
   }
 
   // --- ERC017 复位 / 启动脚缺少上拉 ---
-  const rail = powerNets(model)[0];
   for (const net of model.nets) {
     if (net.class !== "signal") continue;
+    const rail = powerNets(model, net.board)[0];
     for (const node of net.nodes) {
       const pinDef = node.comp.part.pins.find((p) => p.num === node.pin);
       if (!pinDef || !PULL_REQUIRED.test(pinDef.name)) continue;
@@ -345,7 +353,7 @@ export function runChecks(model: DesignModel): Issue[] {
         severity: "warning",
         title: "复位/启动脚缺少上拉",
         detail: `${node.comp.ref}.${pinDef.name}（${net.name}）没有上拉电阻，上电状态不确定`,
-        anchor: { ref: node.comp.ref, pin: node.pin, net: net.name },
+        anchor: { ref: node.comp.ref, pin: node.pin, net: net.name, board: net.board, sheet: net.sheets[0] },
         hint: `从 ${rail.name} 经 10k 上拉`,
         repair: [
           { kind: "add_component", ref, part: "R-0402", value: "10k" },
@@ -365,6 +373,7 @@ export function runChecks(model: DesignModel): Issue[] {
 
     const ccPins = comp.part.pins.filter((p) => /^CC\d*$/i.test(p.name));
     if (!ccPins.length) continue;
+    const compGnd = groundNet(model, comp.board);
 
     for (const pin of ccPins) {
       const netName = (model.pinToNets.get(`${comp.ref}:${pin.num}`) ?? [])[0];
@@ -374,32 +383,33 @@ export function runChecks(model: DesignModel): Issue[] {
           severity: "error",
           title: "USB-C CC 脚悬空",
           detail: `${comp.ref}(${comp.part.mpn}) 的 ${pin.name}(${pin.num}) 没有接任何网络，Type-C 充电器不会识别到设备`,
-          anchor: { ref: comp.ref, pin: pin.num },
+          anchor: { ref: comp.ref, pin: pin.num, board: comp.board, sheet: comp.sheet },
           hint: "受电设备每个 CC 脚各接一只 5.1kΩ 到 GND（4.7k 也可用）",
         });
         continue;
       }
 
-      const pulls = pullsOnNet(model, netOf(model, netName));
+      const ccNet = netOf(model, netName, comp.board);
+      const pulls = pullsOnNet(model, ccNet);
       // 有电阻上拉到电源轨 → 这是供电端（Rp），不按受电端规则查
-      if (pulls.some((p) => netOf(model, p.to)?.class === "power")) continue;
+      if (pulls.some((p) => p.to.class === "power")) continue;
       // CC 直接接到 PD / CC 控制器（如 LDR6023）时，由芯片负责，不要求分立 Rd
-      const byController = (netOf(model, netName)?.nodes ?? []).some((n) => {
+      const byController = (ccNet?.nodes ?? []).some((n) => {
         if (n.ref === comp.ref) return false;
         return /^CC\d*$/i.test(n.comp.part.pins.find((p) => p.num === n.pin)?.name ?? "");
       });
       if (byController) continue;
 
-      const rd = pulls.find((p) => netOf(model, p.to)?.class === "ground");
+      const rd = pulls.find((p) => p.to.class === "ground");
       if (!rd) {
         let repair: Issue["repair"];
         let ref = "";
-        if (gnd) {
+        if (compGnd) {
           ref = alloc("R");
           repair = [
             { kind: "add_component", ref, part: resistorPart(5_100), value: "5.1k" },
             { kind: "connect_node", net: netName, ref, pin: "1" },
-            { kind: "connect_node", net: gnd.name, ref, pin: "2" },
+            { kind: "connect_node", net: compGnd.name, ref, pin: "2" },
           ];
         }
         issues.push({
@@ -407,7 +417,7 @@ export function runChecks(model: DesignModel): Issue[] {
           severity: "error",
           title: "USB-C 缺少 CC 下拉（5.1k）",
           detail: `${comp.ref} 的 ${pin.name}（网络 ${netName}）没有下拉到地，充电器会认为没有设备，VBUS 不上电`,
-          anchor: { ref: comp.ref, pin: pin.num, net: netName },
+          anchor: { ref: comp.ref, pin: pin.num, net: netName, board: comp.board, sheet: comp.sheet },
           hint: "每个 CC 脚各接一只 5.1kΩ 到 GND，两只不能共用一颗",
           repair,
           repairLabel: repair ? `给 ${netName} 增加 5.1k 下拉 ${ref}` : undefined,
@@ -427,8 +437,6 @@ export function runChecks(model: DesignModel): Issue[] {
   }
 
   // --- ERC028 I2C 总线缺少上拉 ---
-  const rail33 = model.nets.find((n) => n.class === "power" && n.voltage === 3.3);
-  const i2cRail = rail33 ?? powerNets(model)[0];
   // 声明了 pullup:false 的总线，说明上拉在别处（比如总线另一端的板上），不再重复告警
   const noPull = new Set<string>();
   for (const bus of model.design.buses) {
@@ -448,7 +456,12 @@ export function runChecks(model: DesignModel): Issue[] {
     );
     if (!pinNamed && !I2C_NET.test(net.name)) continue;
 
-    const ups = pullsOnNet(model, net).filter((p) => netOf(model, p.to)?.class === "power");
+    // 上拉必须接到本板的电源轨，不能借用别的板的同名网络
+    const i2cRail =
+      model.nets.find((n) => n.class === "power" && n.voltage === 3.3 && n.board === net.board) ??
+      powerNets(model, net.board)[0];
+
+    const ups = pullsOnNet(model, net).filter((p) => p.to.class === "power");
     if (ups.length) {
       const odd = ups.find((p) => p.ohm !== undefined && (p.ohm < 1_000 || p.ohm > 10_000));
       if (odd) {
@@ -458,7 +471,7 @@ export function runChecks(model: DesignModel): Issue[] {
           severity: "warning",
           title: "I2C 上拉阻值不合适",
           detail: `${net.name} 的上拉 ${odd.ref} 为 ${shown}，常规范围 1k~10k（3.3V 总线多用 4.7k）`,
-          anchor: { ref: odd.ref, net: net.name },
+          anchor: { ref: odd.ref, net: net.name, board: net.board },
           hint: "改为 4.7kΩ 左右，兼顾上升沿与灌电流",
         });
       }
@@ -480,7 +493,7 @@ export function runChecks(model: DesignModel): Issue[] {
       severity: "warning",
       title: "I2C 总线缺少上拉",
       detail: `${net.name} 上没有接到电源的电阻，I2C 是开漏输出，缺上拉无法拉高`,
-      anchor: { net: net.name },
+      anchor: { net: net.name, board: net.board, sheet: net.sheets[0] },
       hint: i2cRail ? `从 ${i2cRail.name} 经 4.7k 上拉` : "先定义一个电源轨，再补上拉电阻",
       repair,
       repairLabel: repair ? `给 ${net.name} 增加 4.7k 上拉 ${ref}` : undefined,
@@ -497,7 +510,7 @@ export function runChecks(model: DesignModel): Issue[] {
       for (const netName of model.pinToNets.get(`${comp.ref}:${pin.num}`) ?? []) {
         if (seen.has(netName)) continue;
         seen.add(netName);
-        const net = netOf(model, netName);
+        const net = netOf(model, netName, comp.board);
         if (!net) continue;
         const protectedNet = net.nodes.some((n) => {
           const part = n.comp.part;
@@ -509,7 +522,7 @@ export function runChecks(model: DesignModel): Issue[] {
           severity: "warning",
           title: "USB-C VBUS 缺少保护",
           detail: `${comp.ref} 的 VBUS（${netName}）上没有 TVS/ESD 或防反接二极管，插拔浪涌和静电会直接打到后级`,
-          anchor: { ref: comp.ref, net: netName },
+          anchor: { ref: comp.ref, net: netName, board: comp.board, sheet: comp.sheet },
           hint: "在 VBUS 入口加 TVS（如 SMF5.0A）或肖特基防反接",
         });
       }

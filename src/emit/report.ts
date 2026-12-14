@@ -26,6 +26,8 @@ function mdTableToHtml(md: string): string {
 export interface ReportInput {
   model: DesignModel;
   schematicSvg: string;
+  /** 多页 / 多板时每一页的 SVG；缺省只嵌 schematicSvg */
+  sheets?: Array<{ board: string; name: string; svg: string }>;
   blockSvg: string;
   steps: Record<string, string>;
   issues: Issue[];
@@ -34,7 +36,7 @@ export interface ReportInput {
 
 /** 单文件 HTML 交付物：双击即可看，不依赖 KiCad、不依赖网络 */
 export function buildReportHtml(input: ReportInput): string {
-  const { model, schematicSvg, blockSvg, steps, issues, repairs } = input;
+  const { model, schematicSvg, sheets, blockSvg, steps, issues, repairs } = input;
   const req = model.design.requirements;
   const errors = issues.filter((i) => i.severity === "error");
 
@@ -68,6 +70,19 @@ export function buildReportHtml(input: ReportInput): string {
   const stepHtml = Object.entries(steps)
     .map(([name, svg], i) => `<figure><figcaption>第 ${i + 1} 步</figcaption>${svg}</figure>`)
     .join("");
+
+  // 多页 / 多板：离线报告里也要能看到每一页，而不是只有第 1 页
+  const sheetFigures =
+    sheets && sheets.length > 1
+      ? sheets
+          .map(
+            (s) =>
+              `<figure><figcaption>${esc(
+                s.board && s.board !== "main" ? `${s.board} · ${s.name}` : s.name,
+              )}</figcaption><div class="card">${s.svg}</div></figure>`,
+          )
+          .join("")
+      : `<div class="card">${schematicSvg}</div>`;
 
   return `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"/>
@@ -136,7 +151,7 @@ export function buildReportHtml(input: ReportInput): string {
 
 <section>
   <h2>1. 电路原理图</h2>
-  <div class="card">${schematicSvg}</div>
+  ${sheetFigures}
 </section>
 
 <section>

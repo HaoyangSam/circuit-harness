@@ -2,6 +2,7 @@ import express from "express";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { buildDesign, writeFiles, verifyWithKicad } from "./pipeline.js";
+import { modelForBoard } from "./model.js";
 import { allParts } from "./library/parts.js";
 import { findKicadCli } from "./backends/kicad.js";
 import { readFileSync } from "node:fs";
@@ -48,21 +49,27 @@ app.post("/api/build", async (req, res) => {
     const result = buildDesign(spec, { repair: req.body?.repair !== false });
     writeFiles(OUT, result.files);
 
-    // 顺手产一份立创原生工程，失败只跳过这一份产物
+    // 顺手产一份立创原生工程；多板时按板各出一份到 <board>/ 下，失败只跳过这一份产物
     const files = Object.keys(result.files).map((name) => `/files/${name}`);
     let epro2Note = "";
-    try {
-      const d = buildDesignEpro2(result.model);
-      const epro = writeEpro2(OUT, {
-        title: "lceda-preview",
-        parts: d.parts,
-        placement: d.placement,
-        nets: d.nets,
-        unusedPins: d.unusedPins,
-      });
-      files.push(`/files/${epro.zipPath.split(/[\\/]/).pop()}`);
-    } catch (e) {
-      epro2Note = (e as Error).message.split("\n")[0];
+    const boards = result.model.design.boards;
+    const targets = boards.length
+      ? boards.map((b) => ({ board: b.id, model: modelForBoard(result.model, b.id), dir: join(OUT, b.id) }))
+      : [{ board: "", model: result.model, dir: OUT }];
+    for (const t of targets) {
+      try {
+        const d = buildDesignEpro2(t.model);
+        const epro = writeEpro2(t.dir, {
+          title: t.board ? `lceda-preview-${t.board}` : "lceda-preview",
+          parts: d.parts,
+          placement: d.placement,
+          nets: d.nets,
+          unusedPins: d.unusedPins,
+        });
+        files.push(`/files/${t.board ? `${t.board}/` : ""}${epro.zipPath.split(/[\\/]/).pop()}`);
+      } catch (e) {
+        epro2Note = (e as Error).message.split("\n")[0];
+      }
     }
 
     let kicad = null;
@@ -79,7 +86,7 @@ app.post("/api/build", async (req, res) => {
       },
       issues: result.issuesAfter,
       repairs: result.repairs,
-      sheets: result.sheets.map((s) => ({ id: s.id, name: s.name, title: s.title })),
+      sheets: result.sheets.map((s) => ({ id: s.id, name: s.name, title: s.title, board: s.board })),
       kicad,
       epro2Note,
       files,

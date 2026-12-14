@@ -1,11 +1,13 @@
 import type { Design } from "../ir/schema.js";
 import type { Issue, RepairAction } from "../ir/issues.js";
-import { resolveDesign } from "../model.js";
+import { resolveDesign, type DesignModel } from "../model.js";
 import { getPart } from "../library/parts.js";
 import { runChecks } from "./rules.js";
 
 interface SheetContainer {
   id: string;
+  /** 所属板 id；单板设计固定为 "main" */
+  board: string;
   components: Design["components"];
   nets: Design["nets"];
 }
@@ -14,31 +16,43 @@ interface SheetContainer {
 function containers(design: Design): SheetContainer[] {
   if (design.boards.length) {
     return design.boards.flatMap((b) =>
-      b.sheets.map((s) => ({ id: s.id, components: s.components, nets: s.nets })),
+      b.sheets.map((s) => ({ id: s.id, board: b.id, components: s.components, nets: s.nets })),
     );
   }
   if (design.sheets.length) {
-    return design.sheets.map((s) => ({ id: s.id, components: s.components, nets: s.nets }));
+    return design.sheets.map((s) => ({ id: s.id, board: "main", components: s.components, nets: s.nets }));
   }
-  return [{ id: "root", components: design.components, nets: design.nets }];
+  return [{ id: "root", board: "main", components: design.components, nets: design.nets }];
 }
 
-function allComponents(design: Design): Design["components"] {
-  return containers(design).flatMap((c) => c.components);
-}
-
-function allNets(design: Design): Design["nets"] {
-  return containers(design).flatMap((c) => c.nets);
-}
-
-function containerOf(design: Design, sheetId?: string): SheetContainer {
+/** 指定板（缺省全部）的页容器；多板里同名网络互不相干，修复必须限定在板内 */
+function containersIn(design: Design, board?: string): SheetContainer[] {
   const list = containers(design);
-  return (sheetId && list.find((c) => c.id === sheetId)) || list[0];
+  return board ? list.filter((c) => c.board === board) : list;
+}
+
+function allComponents(design: Design, board?: string): Design["components"] {
+  return containersIn(design, board).flatMap((c) => c.components);
+}
+
+function allNets(design: Design, board?: string): Design["nets"] {
+  return containersIn(design, board).flatMap((c) => c.nets);
+}
+
+function containerOf(design: Design, ctx: RepairContext = {}): SheetContainer {
+  const list = containersIn(design, ctx.board);
+  const pool = list.length ? list : containers(design);
+  if (ctx.sheet) {
+    const hit = pool.find((c) => c.id === ctx.sheet);
+    if (hit) return hit;
+  }
+  return pool[0];
 }
 
 function sheetOfRef(design: Design, ref: string): string | undefined {
   return containers(design).find((c) => c.components.some((x) => x.ref === ref))?.id;
 }
+
 
 export interface RepairLogEntry {
   round: number;
@@ -80,7 +94,7 @@ export function guardRepair(design: Design, a: RepairAction): string | null {
       return null;
     }
     case "add_net": {
-      if (allNets(design).some((n) => n.name === a.name)) return `网络 ${a.name} 已存在`;
+      if (allNets(design, a.board).some((n) => n.name === a.name)) return `网络 ${a.name} 已存在`;
       return null;
     }
     case "connect_node": {
@@ -105,10 +119,11 @@ export function guardRepair(design: Design, a: RepairAction): string | null {
       return null;
     }
     case "drop_net": {
-      const net = allNets(design).find((n) => n.name === a.name);
-      if (!net) return `网络 ${a.name} 不存在`;
-      if (net.nodes.length > 0) {
-        return `网络 ${a.name} 还有 ${net.nodes.length} 个连接点，删除等于把悬空引脚藏起来`;
+      const nets = allNets(design, a.board).filter((n) => n.name === a.name);
+      if (!nets.length) return `网络 ${a.name} 不存在`;
+      const nodes = nets.reduce((sum, n) => sum + n.nodes.length, 0);
+      if (nodes > 0) {
+        return `网络 ${a.name} 还有 ${nodes} 个连接点，删除等于把悬空引脚藏起来`;
       }
       return null;
     }
@@ -116,9 +131,9 @@ export function guardRepair(design: Design, a: RepairAction): string | null {
       // 封装名不影响连通性，允许修正
       return null;
     case "set_net_class": {
-      const net = allNets(design).find((n) => n.name === a.name);
-      if (!net) return `网络 ${a.name} 不存在`;
-      if (allNets(design).some((n) => n.name === a.name && n.nodes.length > 0)) {
+      const nets = allNets(design, a.board).filter((n) => n.name === a.name);
+      if (!nets.length) return `网络 ${a.name} 不存在`;
+      if (nets.some((n) => n.nodes.length > 0)) {
         return `网络 ${a.name} 已有连接，改类别会改变电气规则的判定口径`;
       }
       return null;
@@ -133,6 +148,8 @@ function clone(d: Design): Design {
 export interface RepairContext {
   /** 问题所在页的提示（通常取 anchor.ref 所在页） */
   sheet?: string;
+  /** 问题所在板的提示；多板时决定新增器件/网络落到哪块板 */
+  board?: string;
 }
 
 export function applyRepair(
@@ -150,7 +167,7 @@ export function applyRepair(
     switch (a.kind) {
       case "add_component": {
         if (allComponents(design).some((c) => c.ref === a.ref)) break;
-        const target = containerOf(design, a.sheet ?? ctx.sheet);
+        const target = containerOf(design, { sheet: a.sheet ?? ctx.sheet, board: ctx.board });
         target.components.push({
           ref: a.ref,
           part: a.part,
@@ -160,14 +177,17 @@ export function applyRepair(
         break;
       }
       case "add_net": {
-        if (allNets(design).some((n) => n.name === a.name)) break;
-        const target = containerOf(design, ctx.sheet);
+        if (allNets(design, a.board).some((n) => n.name === a.name)) break;
+        const target = containerOf(design, { sheet: ctx.sheet, board: a.board ?? ctx.board });
         target.nets.push({ name: a.name, class: a.cls, voltage: a.voltage, local: false, nodes: a.nodes });
         break;
       }
       case "connect_node": {
         // 优先接到「器件所在页」的同名网络；该页还没声明就补一份全局网络声明
-        const target = containerOf(design, sheetOfRef(design, a.ref) ?? ctx.sheet);
+        const target = containerOf(design, {
+          sheet: sheetOfRef(design, a.ref) ?? ctx.sheet,
+          board: ctx.board,
+        });
         let net = target.nets.find((n) => n.name === a.net);
         if (!net) {
           const anywhere = allNets(design).find((n) => n.name === a.net);
@@ -198,7 +218,7 @@ export function applyRepair(
         break;
       }
       case "drop_net": {
-        for (const c of containers(design)) c.nets = c.nets.filter((n) => n.name !== a.name);
+        for (const c of containersIn(design, a.board ?? ctx.board)) c.nets = c.nets.filter((n) => n.name !== a.name);
         break;
       }
       case "set_footprint": {
@@ -207,7 +227,7 @@ export function applyRepair(
         break;
       }
       case "set_net_class": {
-        for (const c of containers(design)) {
+        for (const c of containersIn(design, a.board ?? ctx.board)) {
           for (const n of c.nets) {
             if (n.name !== a.name) continue;
             n.class = a.cls;
@@ -240,6 +260,20 @@ function describeAction(a: RepairAction): string {
   }
 }
 
+/** 从 anchor 推断问题所在页/板：优先 anchor 自带，其次按位号或网络在模型里反查 */
+function contextFor(model: DesignModel, issue: Issue): RepairContext {
+  const a = issue.anchor;
+  if (a.ref) {
+    const comp = model.byRef.get(a.ref);
+    if (comp) return { sheet: a.sheet ?? comp.sheet, board: a.board ?? comp.board };
+  }
+  if (a.net) {
+    const net = model.nets.find((n) => n.name === a.net && (!a.board || n.board === a.board));
+    if (net) return { sheet: a.sheet ?? net.sheets[0], board: a.board ?? net.board };
+  }
+  return { sheet: a.sheet, board: a.board };
+}
+
 /**
  * 自动修复闭环：检查 → 应用确定性算子 → 再检查，直到没有可自动修复的问题。
  */
@@ -263,9 +297,7 @@ export function autoRepair(design: Design, maxRounds = 6): RepairResult {
       if (seen.has(sig) || blocked.has(sig)) continue;
       seen.add(sig);
 
-      const violations = applyRepair(current, issue.repair!, {
-        sheet: issue.anchor.ref ? model.byRef.get(issue.anchor.ref)?.sheet : undefined,
-      });
+      const violations = applyRepair(current, issue.repair!, contextFor(model, issue));
       if (violations.length) {
         for (const v of violations) {
           skipped.push({ code: issue.code, label: v.label, reason: v.reason });

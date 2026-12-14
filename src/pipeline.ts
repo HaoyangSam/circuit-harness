@@ -68,7 +68,8 @@ function artifactSet(
       sheets[i].layout,
       multi ? { name: sheets[i].name, index: i + 1, total: sheets.length } : undefined,
     );
-  const schematicSvg = sheetSvg(0);
+  const sheetSvgs = sheets.map((_, i) => sheetSvg(i));
+  const schematicSvg = sheetSvgs[0];
   const blockSvg = renderBlock(model, layoutBlocks(model));
   const guide = buildGuide({ model, layout: sheets[0].layout, fullSvg: schematicSvg, issues });
 
@@ -87,6 +88,7 @@ function artifactSet(
     "report.html": buildReportHtml({
       model,
       schematicSvg,
+      sheets: sheets.map((s, i) => ({ board: s.board, name: s.name, svg: sheetSvgs[i] })),
       blockSvg,
       steps: guide.steps,
       issues,
@@ -133,7 +135,7 @@ function artifactSet(
 
     if (multi) {
       sheets.forEach((s, i) => {
-        files[`schematic-${s.id}.svg`] = sheetSvg(i);
+        files[`schematic-${s.id}.svg`] = sheetSvgs[i];
       });
       Object.assign(files, emitKiCadProject(model, sheets));
     } else {

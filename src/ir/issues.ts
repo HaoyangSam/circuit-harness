@@ -4,17 +4,21 @@ export type Severity = "error" | "warning" | "info";
 
 export type RepairAction =
   | { kind: "add_component"; ref: string; part: string; value?: string; sheet?: string }
-  | { kind: "add_net"; name: string; cls: NetClass; voltage?: number; nodes: NetNode[] }
+  | { kind: "add_net"; name: string; cls: NetClass; voltage?: number; nodes: NetNode[]; board?: string }
   | { kind: "connect_node"; net: string; ref: string; pin: string }
   | { kind: "replace_part"; ref: string; part: string }
-  | { kind: "drop_net"; name: string }
+  | { kind: "drop_net"; name: string; board?: string }
   | { kind: "set_footprint"; ref: string; footprint: string }
-  | { kind: "set_net_class"; name: string; cls: NetClass; voltage?: number };
+  | { kind: "set_net_class"; name: string; cls: NetClass; voltage?: number; board?: string };
 
 export interface IssueAnchor {
   ref?: string;
   pin?: string;
   net?: string;
+  /** 网络/器件所属板；多板设计里把修复定位到正确的板，避免塞进第一块板 */
+  board?: string;
+  /** 问题所在页；多页设计里把修复定位到正确的页 */
+  sheet?: string;
 }
 
 export interface Issue {

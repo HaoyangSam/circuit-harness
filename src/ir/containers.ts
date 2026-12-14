@@ -6,6 +6,8 @@
 
 export interface RawContainer {
   id: string;
+  /** 所属板 id；单板设计固定为 "main" */
+  board: string;
   components: Record<string, unknown>[];
   nets: Record<string, unknown>[];
 }
@@ -35,6 +37,7 @@ export function rawContainers(raw: Record<string, unknown>): {
       for (const s of sheets) {
         containers.push({
           id: String(s.id ?? ""),
+          board: String(b.id ?? ""),
           components: ensureArray(s, "components"),
           nets: ensureArray(s, "nets"),
         });
@@ -48,12 +51,14 @@ export function rawContainers(raw: Record<string, unknown>): {
   const containers: RawContainer[] = multi
     ? sheetList.map((s) => ({
         id: String(s.id ?? ""),
+        board: "main",
         components: ensureArray(s, "components"),
         nets: ensureArray(s, "nets"),
       }))
     : [
         {
           id: "root",
+          board: "main",
           components: ensureArray(raw, "components"),
           nets: ensureArray(raw, "nets"),
         },

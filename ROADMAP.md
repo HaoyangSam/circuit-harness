@@ -55,6 +55,7 @@ M1 已完成：导入器带参数、四条新规则（ERC025/027/028/029/030）�
 
 - [x] Design IR 多页：`sheets[]`、跨页网标（同名默认合并，`local: true` 只在本页）、布局与渲染按页输出、KiCad 多页层级导出。
 - [x] 多板 IR：`boards[]` + `boardLinks[]`；板内同名网络不跨板合并，板间连接只认显式声明；ERC039/040；BOM、网表、KiCad 工程按板拆到各自目录。
+- [x] 多板/多页下游打通：自动修复按 anchor 的 board/sheet 定位（不再塞进第一块板）、总线展开只补在 `bus.sheet` 所属板、规则按板取地网/电源轨/上拉目标；Web 预览路径与离线 `report.html` 覆盖每一页；`epro2` / `pcb` / `auto` 按板各出一份产物；新增 `npm run test:boards` 隔离回归。
 - [x] 复用块：`reuseBlocks` 定义 + `reuseInstances` 实例化；块内局部位号自动换成全局唯一位号，非端口网络加实例前缀并设 `local`，端口映射外部网络；ERC041/042；含 1 正例 + 2 反例回归。
 - [ ] 高速接口约束：差分对、等长、阻抗标注与检查（USB/HDMI 等）。
 - [x] 参数化子电路模板：USB-C 受电、LDO 电源、I2C 接口、晶振、复位、LED 指示、SWD 调试口共 7 个（`src/templates/`），IR 里用 `templates: [{ template, sheet?, refs?, options? }]` 声明，展开后就是普通器件与网络。
@@ -67,6 +68,7 @@ M1 已完成：导入器带参数、四条新规则（ERC025/027/028/029/030）�
 ## 工作流 4：导出与制造（P1）
 
 - [ ] epro2 多页：多 SCH 文档、跨页网标、复用块；继续保证导入回读一致。
+  - 已完成：多板按板拆成独立 `.epro2`（`<board>/` 下各一份，器件/网络互不混入）；多页仍是单文档拍平。
 - [ ] PCB：封装与焊盘映射补全（QFN/DFN/USON/FPC/HDMI），板框与禁布区，基础 DRC。
 - [ ] 制造文件：Gerber、钻孔、坐标文件、立创/JLCPCB 格式 BOM。
 - [ ] 往返测试：`epro2 → 导入 → 再导出`，器件/网络/脚位三方对比。
@@ -88,6 +90,7 @@ M1 已完成：导入器带参数、四条新规则（ERC025/027/028/029/030）�
 - [x] 样本获取：`npm run fetch:samples -- owner/repo` 走 GitHub API 拉取 `.epro2`（支持 `--list / --match / --branch / --max-mb`，并提示仓库许可）。
 - [x] 回归夹具：`examples/real/` 2 个正例（USB-C 受电、I2C 接口）+ `examples/negative/` 5 个反例。
 - [x] 规则回归脚本：`npm run test:rules`，覆盖 6 正例 + 5 反例，含「自动修复后 0 error」校验。
+- [x] 多板隔离回归：`npm run test:boards`，校验修复/总线展开/规则判定不跨板、epro2 与 PCB 规格按板拆分。
 - [ ] 单元测试：规则函数级测试、IR 校验、导入器字段映射、epro2 往返。
 - [ ] CI：`tsc` + 测试 + 全部示例构建 + 规则覆盖度阈值。
 - [ ] 性能：大库加载与 300 器件布局的时间/内存基线。

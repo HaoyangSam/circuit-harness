@@ -173,14 +173,17 @@ export function expandBuses(input: unknown): unknown {
       );
     }
     if (bus.type !== "i2c" || bus.pullup === false) continue;
-    if (!hasNet(containers, bus.rail)) continue;
+    // 多板时同名网络不跨板合并：所有查找都限制在 bus.sheet 所属的板内
+    const sheetContainer = bus.sheet ? containers.find((c) => c.id === bus.sheet) : undefined;
+    const scope = sheetContainer ? containers.filter((c) => c.board === sheetContainer.board) : containers;
+    if (!hasNet(scope, bus.rail)) continue;
 
     for (const line of [bus.sda, bus.scl]) {
       if (line === bus.rail) continue;
-      const holder = findNetContainer(containers, bus.sheet, line);
+      const holder = findNetContainer(scope, bus.sheet, line);
       if (!holder) continue;
-      if (hasPullToPower(containers, line)) continue;
-      addPullup(containers, holder, line, bus.rail, bus.pullup, alloc);
+      if (hasPullToPower(scope, line)) continue;
+      addPullup(scope, holder, line, bus.rail, bus.pullup, alloc);
     }
   }
 

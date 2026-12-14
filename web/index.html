@@ -605,8 +605,10 @@ function showView(view) {
   img.style.display = "block";
   img.style.width = "auto";
   const sheet = lastSheets[activeSheet];
+  // 多板工程的每页 SVG 落在 <board>/schematic-<sheet>.svg，多页单板才在根目录
+  const sheetDir = sheet && sheet.board && sheet.board !== "main" ? `/files/${sheet.board}/` : "/files/";
   const schematicFile =
-    sheet && lastSheets.length > 1 ? `/files/schematic-${sheet.id}.svg` : "/files/schematic.svg";
+    sheet && lastSheets.length > 1 ? `${sheetDir}schematic-${sheet.id}.svg` : "/files/schematic.svg";
   img.src = (view === "block" ? "/files/block.svg" : schematicFile) + "?t=" + Date.now();
   img.onload = () => {
     if (view === "schematic") {

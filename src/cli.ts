@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { buildDesign, verifyWithKicad, writeFiles } from "./pipeline.js";
+import { modelForBoard, type DesignModel } from "./model.js";
 import { describeParseError } from "./ir/schema.js";
 import { allParts, getPart } from "./library/parts.js";
 import { currentBindings, isValidCnum, setBinding } from "./library/lcsc.js";
@@ -52,6 +53,16 @@ function parseArgs(argv: string[]) {
 
 function banner(text: string) {
   console.log(`\n${C.bold}${C.cyan}${text}${C.reset}`);
+}
+
+/** 多板设计按板拆成独立产出：每块板一个子目录与一份 model；单板保持原路径 */
+function boardTargets(
+  model: DesignModel,
+  baseDir: string,
+): Array<{ board: string; model: DesignModel; dir: string }> {
+  const boards = model.design.boards;
+  if (!boards.length) return [{ board: "", model, dir: baseDir }];
+  return boards.map((b) => ({ board: b.id, model: modelForBoard(model, b.id), dir: join(baseDir, b.id) }));
 }
 
 function usage() {
@@ -122,28 +133,33 @@ async function cmdBuild(path: string, flags: Map<string, string | boolean>) {
   const bundle = writeLcedaBundle(outDir);
   if (bundle) console.log(`   ${C.dim}→${C.reset} ${bundle.path} ${C.dim}（立创EDA 导入包：原理图，出板后会自动带上 PCB）${C.reset}`);
 
-  // 顺手产一份立创原生工程；封装表还没覆盖的器件只跳过这一份产物，不影响其它产物
-  try {
-    const d = buildDesignEpro2(result.model);
-    const epro = writeEpro2(outDir, {
-      title: `lceda-${basename(outDir)}`,
-      parts: d.parts,
-      placement: d.placement,
-      nets: d.nets,
-      unusedPins: d.unusedPins,
-    });
-    const check = checkEpru(readFileSync(epro.epruPath, "utf8"), {
-      required: new Set(
-        result.model.nets.flatMap((n) => (n.nodes.length >= 2 ? n.nodes.map((nd) => `${nd.ref}.${nd.pin}`) : [])),
-      ),
-    });
-    if (check.ok) {
-      console.log(`   ${C.dim}→${C.reset} ${epro.zipPath} ${C.dim}（立创EDA 原生工程：${check.stats.components} 器件，结构自检通过）${C.reset}`);
-    } else {
-      console.log(`   ${C.yellow}!${C.reset} 立创原生工程自检未通过：${check.problems[0]}`);
+  // 顺手产一份立创原生工程；多板时按板各出一份。封装表还没覆盖的器件只跳过这一份产物，不影响其它产物
+  for (const target of boardTargets(result.model, outDir)) {
+    const tag = target.board ? `[${target.board}] ` : "";
+    try {
+      const d = buildDesignEpro2(target.model);
+      const epro = writeEpro2(target.dir, {
+        title: `lceda-${basename(target.dir)}`,
+        parts: d.parts,
+        placement: d.placement,
+        nets: d.nets,
+        unusedPins: d.unusedPins,
+      });
+      const check = checkEpru(readFileSync(epro.epruPath, "utf8"), {
+        required: new Set(
+          target.model.nets.flatMap((n) =>
+            n.nodes.length >= 2 ? n.nodes.map((nd) => `${nd.ref}.${nd.pin}`) : [],
+          ),
+        ),
+      });
+      if (check.ok) {
+        console.log(`   ${C.dim}→${C.reset} ${epro.zipPath} ${C.dim}（${tag}立创EDA 原生工程：${check.stats.components} 器件，结构自检通过）${C.reset}`);
+      } else {
+        console.log(`   ${C.yellow}!${C.reset} ${tag}立创原生工程自检未通过：${check.problems[0]}`);
+      }
+    } catch (e) {
+      console.log(`   ${C.yellow}!${C.reset} ${tag}立创原生工程跳过：${(e as Error).message.split("\n")[0]}`);
     }
-  } catch (e) {
-    console.log(`   ${C.yellow}!${C.reset} 立创原生工程跳过：${(e as Error).message.split("\n")[0]}`);
   }
 
   const after = result.issuesAfter;
@@ -248,25 +264,36 @@ async function main() {
         console.log(`   ${C.dim}修好后重跑，或加 --force 强制出板${C.reset}\n`);
         break;
       }
-      const r = buildPcb(built.model, outDir, { route: Boolean(flags.get("route")) });
-      for (const l of r.log) console.log(`   ${l.startsWith("未") || l.includes("失败") ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
-      console.log(`\n   板文件: ${r.pcbPath}`);
-      console.log(`   DSN   : ${r.dsnPath}`);
-      if (r.sesPath) console.log(`   SES   : ${r.sesPath}`);
-      if (!r.ok) {
-        console.log(`\n${C.red}✗ 建板失败，未导出 Gerber / 钻孔${C.reset}\n`);
+      // 多板时每块板独立出板：各自一个目录、一份 design.kicad_pcb
+      const targets = boardTargets(built.model, outDir);
+      let pcbFailed = false;
+      for (const t of targets) {
+        const tag = t.board ? `[${t.board}] ` : "";
+        mkdirSync(t.dir, { recursive: true });
+        const r = buildPcb(t.model, t.dir, { route: Boolean(flags.get("route")) });
+        for (const l of r.log) console.log(`   ${tag}${l.startsWith("未") || l.includes("失败") ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
+        console.log(`\n   ${tag}板文件: ${r.pcbPath}`);
+        console.log(`   DSN   : ${r.dsnPath}`);
+        if (r.sesPath) console.log(`   SES   : ${r.sesPath}`);
+        if (!r.ok) {
+          console.log(`\n${C.red}✗ ${tag}建板失败，未导出 Gerber / 钻孔${C.reset}\n`);
+          pcbFailed = true;
+          break;
+        }
+        if (r.constraintViolations.length) {
+          console.log(`\n${C.red}✗ ${tag}有 ${r.constraintViolations.length} 条布局约束未满足，未导出 Gerber${C.reset}`);
+          for (const v of r.constraintViolations) console.log(`   ${C.red}·${C.reset} ${v}`);
+          console.log(`${C.dim}   调整 layoutHints.constraints 或放宽 maxMm 后重跑${C.reset}\n`);
+          pcbFailed = true;
+          break;
+        }
+        const fab = exportFabrication(r.pcbPath, t.dir);
+        for (const l of fab.log) console.log(`   ${tag}${l.includes("失败") || l.includes("违规") || l.includes("未") ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
+      }
+      if (pcbFailed) {
         process.exitCode = 1;
         break;
       }
-      if (r.constraintViolations.length) {
-        console.log(`\n${C.red}✗ 有 ${r.constraintViolations.length} 条布局约束未满足，未导出 Gerber${C.reset}`);
-        for (const v of r.constraintViolations) console.log(`   ${C.red}·${C.reset} ${v}`);
-        console.log(`${C.dim}   调整 layoutHints.constraints 或放宽 maxMm 后重跑${C.reset}\n`);
-        process.exitCode = 1;
-        break;
-      }
-      const fab = exportFabrication(r.pcbPath, outDir);
-      for (const l of fab.log) console.log(`   ${l.includes("失败") || l.includes("违规") || l.includes("未") ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
       console.log(`   ${C.dim}用 KiCad 打开 design.kicad_pcb 查看${C.reset}\n`);
       break;
     }
@@ -378,28 +405,39 @@ async function main() {
       }
 
       banner("⑥ 出板（pcbnew + Freerouting + Gerber）");
-      const pcb = buildPcb(built.model, outDir, { route: !flags.get("no-route") });
-      for (const l of pcb.log) console.log(`   ${l.includes("失败") || l.includes("未") ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
-      if (!pcb.ok) {
-        console.log(`\n${C.red}✗ 建板失败，未导出 Gerber${C.reset}\n`);
+      let autoFailed = false;
+      const pcbTargets = boardTargets(built.model, outDir);
+      for (const t of pcbTargets) {
+        const tag = t.board ? `[${t.board}] ` : "";
+        const pcb = buildPcb(t.model, t.dir, { route: !flags.get("no-route") });
+        for (const l of pcb.log) console.log(`   ${tag}${l.includes("失败") || l.includes("未") ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
+        if (!pcb.ok) {
+          console.log(`\n${C.red}✗ ${tag}建板失败，未导出 Gerber${C.reset}\n`);
+          autoFailed = true;
+          break;
+        }
+        if (pcb.constraintViolations.length) {
+          console.log(`\n${C.red}✗ ${tag}${pcb.constraintViolations.length} 条布局约束未满足，停止全链路${C.reset}`);
+          for (const v of pcb.constraintViolations) console.log(`   ${C.red}·${C.reset} ${v}`);
+          autoFailed = true;
+          break;
+        }
+        const fab = exportFabrication(pcb.pcbPath, t.dir);
+        for (const l of fab.log) {
+          const bad = l.includes("失败") || l.includes("违规") || l.includes("未");
+          console.log(`   ${tag}${bad ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
+        }
+        console.log(`   ${C.dim}${tag}板文件 ${pcb.pcbPath} · Gerber ${fab.gerberDir ?? "—"}${C.reset}`);
+      }
+      if (autoFailed) {
         process.exitCode = 1;
         break;
-      }
-      if (pcb.constraintViolations.length) {
-        console.log(`\n${C.red}✗ ${pcb.constraintViolations.length} 条布局约束未满足，停止全链路${C.reset}`);
-        for (const v of pcb.constraintViolations) console.log(`   ${C.red}·${C.reset} ${v}`);
-        process.exitCode = 1;
-        break;
-      }
-      const fab = exportFabrication(pcb.pcbPath, outDir);
-      for (const l of fab.log) {
-        const bad = l.includes("失败") || l.includes("违规") || l.includes("未");
-        console.log(`   ${bad ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
       }
       console.log(`\n${C.green}${C.bold}全链路完成${C.reset} → ${outDir}`);
       console.log(`  原理图 ${C.cyan}${join(outDir, "report.html")}${C.reset}`);
-      console.log(`  板文件 ${C.cyan}${pcb.pcbPath}${C.reset}`);
-      console.log(`  Gerber ${C.cyan}${fab.gerberDir}${C.reset}\n`);
+      console.log(
+        `  板文件 ${C.cyan}${pcbTargets.map((t) => join(t.dir, "design.kicad_pcb")).join(" / ")}${C.reset}\n`,
+      );
       break;
     }
     case "epru": {
@@ -441,50 +479,55 @@ async function main() {
         break;
       }
 
-      const d = buildDesignEpro2(built.model);
-      const result = writeEpro2(outDir, {
-        title: name,
-        parts: d.parts,
-        placement: d.placement,
-        nets: d.nets,
-        unusedPins: d.unusedPins,
-      });
-      console.log(`   ${C.dim}→${C.reset} ${result.zipPath}`);
-      console.log(`   ${C.dim}→${C.reset} ${result.epruPath}`);
+      // 多板时每块板各出一份 .epro2（各自独立 PCB，不能拍扁成一张原理图）
+      for (const t of boardTargets(built.model, outDir)) {
+        const tag = t.board ? `[${t.board}] ` : "";
+        const title = t.board ? `${name}-${t.board}` : name;
+        const d = buildDesignEpro2(t.model);
+        const result = writeEpro2(t.dir, {
+          title,
+          parts: d.parts,
+          placement: d.placement,
+          nets: d.nets,
+          unusedPins: d.unusedPins,
+        });
+        console.log(`   ${C.dim}→${C.reset} ${result.zipPath}`);
+        console.log(`   ${C.dim}→${C.reset} ${result.epruPath}`);
 
-      const check = checkEpru(readFileSync(result.epruPath, "utf8"), {
-        required: new Set(
-          built.model.nets.flatMap((n) => (n.nodes.length >= 2 ? n.nodes.map((nd) => `${nd.ref}.${nd.pin}`) : [])),
-        ),
-      });
-      const s = check.stats;
-      console.log(
-        `   文档 ${s.docs}（符号 ${s.symbols} / 封装 ${s.footprints} / 器件 ${s.devices}）· 组件 ${s.components} · 导线 ${s.nets} · 引脚 ${s.pins}`,
-      );
-
-      const bySource = new Map<string, string[]>();
-      for (const c of d.coverage) {
-        const key = `${c.source}|${c.footprint}`;
-        const list = bySource.get(key) ?? [];
-        list.push(c.ref);
-        bySource.set(key, list);
-      }
-      for (const [key, refs] of bySource) {
-        const [source, footprint] = key.split("|");
-        const mark = source === "verified" || source === "lceda-sample" ? C.green + "✓" : C.yellow + "·";
-        console.log(`   ${mark}${C.reset} ${footprint.padEnd(18)} ${C.dim}${source}${C.reset}  ${refs.join(" ")}`);
-      }
-
-      if (check.ok) {
-        const un = check.unconnected.length;
+        const check = checkEpru(readFileSync(result.epruPath, "utf8"), {
+          required: new Set(
+            t.model.nets.flatMap((n) => (n.nodes.length >= 2 ? n.nodes.map((nd) => `${nd.ref}.${nd.pin}`) : [])),
+          ),
+        });
+        const s = check.stats;
         console.log(
-          `   ${C.green}✓ 结构自检通过${C.reset}：${s.pins} 个引脚中 ${s.pins - un} 个按设计连到导线${
-            un ? `，${un} 个本来就没接网络（已放 ${d.unusedPins.length} 个非连接标识）` : ""
-          }`,
+          `   ${tag}文档 ${s.docs}（符号 ${s.symbols} / 封装 ${s.footprints} / 器件 ${s.devices}）· 组件 ${s.components} · 导线 ${s.nets} · 引脚 ${s.pins}`,
         );
-      } else {
-        for (const p of check.problems) console.log(`   ${C.red}✗${C.reset} ${p}`);
-        process.exitCode = 1;
+
+        const bySource = new Map<string, string[]>();
+        for (const c of d.coverage) {
+          const key = `${c.source}|${c.footprint}`;
+          const list = bySource.get(key) ?? [];
+          list.push(c.ref);
+          bySource.set(key, list);
+        }
+        for (const [key, refs] of bySource) {
+          const [source, footprint] = key.split("|");
+          const mark = source === "verified" || source === "lceda-sample" ? C.green + "✓" : C.yellow + "·";
+          console.log(`   ${tag}${mark}${C.reset} ${footprint.padEnd(18)} ${C.dim}${source}${C.reset}  ${refs.join(" ")}`);
+        }
+
+        if (check.ok) {
+          const un = check.unconnected.length;
+          console.log(
+            `   ${tag}${C.green}✓ 结构自检通过${C.reset}：${s.pins} 个引脚中 ${s.pins - un} 个按设计连到导线${
+              un ? `，${un} 个本来就没接网络（已放 ${d.unusedPins.length} 个非连接标识）` : ""
+            }`,
+          );
+        } else {
+          for (const p of check.problems) console.log(`   ${tag}${C.red}✗${C.reset} ${p}`);
+          process.exitCode = 1;
+        }
       }
       console.log(
         `\n   ${C.dim}导入立创EDA 专业版后用新工程名打开，再点「原理图 → 转 PCB」；标 · 的封装尺寸还没在立创核对${C.reset}\n`,
