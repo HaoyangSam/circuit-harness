@@ -81,6 +81,7 @@ M1 已完成：导入器带参数、四条新规则（ERC025/027/028/029/030）�
 
 ## 工作流 6：工程与质量（持续）
 
+- [x] 样本获取：`npm run fetch:samples -- owner/repo` 走 GitHub API 拉取 `.epro2`（支持 `--list / --match / --branch / --max-mb`，并提示仓库许可）。
 - [x] 回归夹具：`examples/real/` 2 个正例（USB-C 受电、I2C 接口）+ `examples/negative/` 5 个反例。
 - [x] 规则回归脚本：`npm run test:rules`，覆盖 6 正例 + 5 反例，含「自动修复后 0 error」校验。
 - [ ] 单元测试：规则函数级测试、IR 校验、导入器字段映射、epro2 往返。

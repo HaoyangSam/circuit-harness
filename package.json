@@ -16,6 +16,7 @@
     "test": "tsx scripts/guard-check.ts && tsx scripts/rules-regression.ts",
     "mock:model": "node scripts/mock-model.cjs",
     "import:parts": "tsx src/library/import-epru.ts",
+    "fetch:samples": "tsx scripts/fetch-samples.ts",
     "start": "tsx src/server.ts",
     "serve": "tsx src/server.ts"
   },
