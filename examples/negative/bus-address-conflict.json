@@ -1,0 +1,54 @@
+{
+  "meta": { "name": "反例：I2C 地址冲突", "rev": 1 },
+  "requirements": {
+    "title": "同一条 I2C 总线上两个成员用了同一个地址",
+    "rails": [{ "name": "3V3", "voltage": 3.3 }],
+    "interfaces": ["I2C"]
+  },
+  "components": [
+    { "ref": "U1", "part": "STM32F103C8T6" },
+    { "ref": "J3", "part": "HDR-1X04", "value": "I2C-A" },
+    { "ref": "J4", "part": "HDR-1X04", "value": "I2C-B" }
+  ],
+  "nets": [
+    {
+      "name": "3V3",
+      "class": "power",
+      "voltage": 3.3,
+      "nodes": [
+        { "ref": "U1", "pin": "1" },
+        { "ref": "U1", "pin": "9" },
+        { "ref": "U1", "pin": "24" },
+        { "ref": "U1", "pin": "36" },
+        { "ref": "U1", "pin": "48" },
+        { "ref": "J3", "pin": "1" },
+        { "ref": "J4", "pin": "1" }
+      ]
+    },
+    {
+      "name": "GND",
+      "class": "ground",
+      "nodes": [
+        { "ref": "U1", "pin": "8" },
+        { "ref": "U1", "pin": "23" },
+        { "ref": "U1", "pin": "35" },
+        { "ref": "U1", "pin": "47" },
+        { "ref": "J3", "pin": "4" },
+        { "ref": "J4", "pin": "4" }
+      ]
+    },
+    { "name": "SDA", "class": "signal", "nodes": [{ "ref": "U1", "pin": "43" }, { "ref": "J3", "pin": "2" }, { "ref": "J4", "pin": "2" }] },
+    { "name": "SCL", "class": "signal", "nodes": [{ "ref": "U1", "pin": "42" }, { "ref": "J3", "pin": "3" }, { "ref": "J4", "pin": "3" }] }
+  ],
+  "buses": [
+    {
+      "type": "i2c",
+      "id": "i2c1",
+      "rail": "3V3",
+      "members": [
+        { "ref": "J3", "address": "0x3C" },
+        { "ref": "J4", "address": "0x3C" }
+      ]
+    }
+  ]
+}

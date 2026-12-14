@@ -1,0 +1,116 @@
+{
+  "meta": {
+    "name": "总线对象：I2C + SPI + UART",
+    "rev": 1,
+    "targets": ["kicad", "lceda", "spice"]
+  },
+  "requirements": {
+    "title": "STM32F103 最小系统 + I2C / SPI / UART 三条总线",
+    "summary": "三条总线都用 buses 声明：I2C 的 4.7k 上拉由程序自动补（设计里没有手写上拉电阻），SPI / UART 只做接线检查；地址、电平与上升时间由 ERC035~038 校验。",
+    "vin": 3.3,
+    "rails": [{ "name": "3V3", "voltage": 3.3, "imax": 0.5 }],
+    "interfaces": ["I2C", "SPI", "UART"],
+    "notes": [
+      "buses 是声明式语义层：成员必须真实存在并接到对应信号线",
+      "I2C 上拉由 expandBuses 自动补一颗 4.7k，已有上拉不会重复加"
+    ]
+  },
+  "components": [
+    { "ref": "U1", "part": "STM32F103C8T6" },
+    { "ref": "J1", "part": "HDR-1X02", "value": "3V3 IN" },
+    { "ref": "J3", "part": "HDR-1X04", "value": "I2C" },
+    { "ref": "J4", "part": "HDR-1X04", "value": "UART" },
+    { "ref": "J5", "part": "HDR-1X04", "value": "SPI" },
+    { "ref": "C1", "part": "C-0402-100N" },
+    { "ref": "C2", "part": "C-0402-100N" },
+    { "ref": "C3", "part": "C-0402-100N" },
+    { "ref": "C4", "part": "C-0402-100N" },
+    { "ref": "C5", "part": "C-0402-100N" },
+    { "ref": "C6", "part": "C-0603-10U" },
+    { "ref": "R1", "part": "R-0402-10K", "value": "10k" },
+    { "ref": "R2", "part": "R-0402-10K", "value": "10k" }
+  ],
+  "nets": [
+    {
+      "name": "3V3",
+      "class": "power",
+      "voltage": 3.3,
+      "nodes": [
+        { "ref": "J1", "pin": "1" },
+        { "ref": "U1", "pin": "1" },
+        { "ref": "U1", "pin": "9" },
+        { "ref": "U1", "pin": "24" },
+        { "ref": "U1", "pin": "36" },
+        { "ref": "U1", "pin": "48" },
+        { "ref": "C1", "pin": "1" },
+        { "ref": "C2", "pin": "1" },
+        { "ref": "C3", "pin": "1" },
+        { "ref": "C4", "pin": "1" },
+        { "ref": "C5", "pin": "1" },
+        { "ref": "C6", "pin": "1" },
+        { "ref": "R2", "pin": "1" },
+        { "ref": "J3", "pin": "1" },
+        { "ref": "J4", "pin": "1" }
+      ]
+    },
+    {
+      "name": "GND",
+      "class": "ground",
+      "nodes": [
+        { "ref": "J1", "pin": "2" },
+        { "ref": "U1", "pin": "8" },
+        { "ref": "U1", "pin": "23" },
+        { "ref": "U1", "pin": "35" },
+        { "ref": "U1", "pin": "47" },
+        { "ref": "C1", "pin": "2" },
+        { "ref": "C2", "pin": "2" },
+        { "ref": "C3", "pin": "2" },
+        { "ref": "C4", "pin": "2" },
+        { "ref": "C5", "pin": "2" },
+        { "ref": "C6", "pin": "2" },
+        { "ref": "R1", "pin": "2" },
+        { "ref": "J3", "pin": "4" },
+        { "ref": "J4", "pin": "4" },
+        { "ref": "J5", "pin": "1" }
+      ]
+    },
+    { "name": "NRST", "class": "signal", "nodes": [{ "ref": "U1", "pin": "7" }, { "ref": "R2", "pin": "2" }] },
+    { "name": "BOOT0", "class": "signal", "nodes": [{ "ref": "U1", "pin": "44" }, { "ref": "R1", "pin": "1" }] },
+    { "name": "SDA", "class": "signal", "nodes": [{ "ref": "U1", "pin": "43" }, { "ref": "J3", "pin": "2" }] },
+    { "name": "SCL", "class": "signal", "nodes": [{ "ref": "U1", "pin": "42" }, { "ref": "J3", "pin": "3" }] },
+    { "name": "UART_TX", "class": "signal", "nodes": [{ "ref": "U1", "pin": "30" }, { "ref": "J4", "pin": "2" }] },
+    { "name": "UART_RX", "class": "signal", "nodes": [{ "ref": "U1", "pin": "31" }, { "ref": "J4", "pin": "3" }] },
+    { "name": "SPI_SCK", "class": "signal", "nodes": [{ "ref": "U1", "pin": "15" }, { "ref": "J5", "pin": "2" }] },
+    { "name": "SPI_MOSI", "class": "signal", "nodes": [{ "ref": "U1", "pin": "17" }, { "ref": "J5", "pin": "3" }] },
+    { "name": "SPI_MISO", "class": "signal", "nodes": [{ "ref": "U1", "pin": "16" }, { "ref": "J5", "pin": "4" }] }
+  ],
+  "buses": [
+    {
+      "type": "i2c",
+      "id": "i2c1",
+      "sda": "SDA",
+      "scl": "SCL",
+      "rail": "3V3",
+      "speed": 400000,
+      "members": [
+        { "ref": "U1" },
+        { "ref": "J3", "address": "0x3C", "vdd": "3V3" }
+      ]
+    },
+    {
+      "type": "spi",
+      "id": "spi1",
+      "sck": "SPI_SCK",
+      "mosi": "SPI_MOSI",
+      "miso": "SPI_MISO",
+      "members": [{ "ref": "U1" }, { "ref": "J5" }]
+    },
+    {
+      "type": "uart",
+      "id": "uart1",
+      "tx": "UART_TX",
+      "rx": "UART_RX",
+      "members": [{ "ref": "U1" }, { "ref": "J4" }]
+    }
+  ]
+}

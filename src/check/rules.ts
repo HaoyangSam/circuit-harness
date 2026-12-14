@@ -2,6 +2,7 @@ import type { Issue } from "../ir/issues.js";
 import type { DesignModel, ResolvedNet } from "../model.js";
 import { allParts, getPart } from "../library/parts.js";
 import { checkParams, parseOhm } from "./params.js";
+import { checkBuses } from "../bus/check.js";
 
 /** 复位 / 使能类输入脚，浮空会导致上电行为不确定 */
 const PULL_REQUIRED = /^(NRST|RESET|RST|BOOT0|BOOT1|EN|SHDN)$/i;
@@ -502,6 +503,9 @@ export function runChecks(model: DesignModel): Issue[] {
       }
     }
   }
+
+  // --- ERC035~038 总线对象（I2C / SPI / UART）---
+  issues.push(...checkBuses(model));
 
   // --- INFO 料号未核验 ---
   const unverified = model.components.filter((c) => !c.lcscVerified);

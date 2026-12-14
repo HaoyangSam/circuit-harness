@@ -27,6 +27,7 @@ const cases: Case[] = [
   { file: "examples/real/i2c-sensor.json", must: [], forbid: ["ERC025", "ERC027", "ERC028", "ERC029", "ERC030"], clean: true },
   { file: "examples/real/two-sheet.json", must: [], forbid: ["ERC025", "ERC027", "ERC028", "ERC029", "ERC030", "ERC031", "ERC032"], clean: true, sheets: 2 },
   { file: "examples/templates-stm32.json", must: [], forbid: ["ERC025", "ERC027", "ERC028", "ERC029", "ERC030", "ERC031", "ERC032"], clean: true },
+  { file: "examples/bus-i2c-spi.json", must: [], forbid: ["ERC035", "ERC036", "ERC037", "ERC038"], clean: true },
 
   // 反例：每条规则至少一条
   { file: "examples/negative/cc-missing.json", must: ["ERC027"], forbid: [], repairFixes: true },
@@ -36,6 +37,10 @@ const cases: Case[] = [
   { file: "examples/negative/vbus-unprotected.json", must: ["ERC030"], forbid: [] },
   { file: "examples/negative/sheet-class-conflict.json", must: ["ERC031"], forbid: [] },
   { file: "examples/negative/sheet-cross-ref.json", must: ["ERC032"], forbid: [] },
+  { file: "examples/negative/bus-address-conflict.json", must: ["ERC035"], forbid: [] },
+  { file: "examples/negative/bus-member-missing.json", must: ["ERC036"], forbid: [] },
+  { file: "examples/negative/bus-level-mismatch.json", must: ["ERC037"], forbid: [] },
+  { file: "examples/negative/bus-slow-pullup.json", must: ["ERC038"], forbid: [] },
 ];
 
 let failed = 0;

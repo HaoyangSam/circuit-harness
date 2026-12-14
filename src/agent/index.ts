@@ -211,6 +211,8 @@ JSON 结构：
              "nodes":[{ "ref":"U1", "pin":"24" }] }],
   "sheets": [{ "id":"power", "name":"电源页", "title":"可选副标题",
                "components":[...], "nets":[...] }],
+  "buses": [{ "type":"i2c", "sda":"SDA", "scl":"SCL", "rail":"3V3",
+              "members":[{ "ref":"U1" }, { "ref":"J3", "address":"0x3C" }] }],
   "blocks": [{ "id":"mcu", "label":"主控", "kind":"mcu", "refs":["U1"] }],
   "links": [{ "from":"power", "to":"mcu", "label":"3V3", "arrow":"to" }]
 }
@@ -245,6 +247,18 @@ JSON 结构：
     - 多页设计里每条模板必须写 "sheet"；
     - 模板只声明外部网络名（3V3 / GND / SDA / NRST…），设计里同名网络会自动连上，所以别重复写这些器件；
     - 可选模板与选项见下方清单，选项名写错会直接报错。
+14. I2C / SPI / UART 用 buses 声明总线，程序会自动补 I2C 上拉并做地址、接线、电平与上升时间检查：
+    "buses": [{ "type": "i2c", "sda": "SDA", "scl": "SCL", "rail": "3V3", "speed": 400000,
+                "members": [{ "ref": "U1" }, { "ref": "J3", "address": "0x3C", "vdd": "3V3" }] },
+               { "type": "spi", "sck": "SPI_SCK", "mosi": "SPI_MOSI", "miso": "SPI_MISO",
+                 "members": [{ "ref": "U1" }, { "ref": "J5" }] },
+               { "type": "uart", "tx": "UART_TX", "rx": "UART_RX",
+                 "members": [{ "ref": "U1" }, { "ref": "J4" }] }]
+    - members 里的 ref 必须是设计里真实存在的位号，且该器件要接到对应信号线；
+    - i2c 默认从 rail 经 4.7k 自动补上拉（已有上拉不会重复加），"pullup" 可改阻值或写 false 关闭；
+    - 地址写 7 位（"0x3C" 或 60），同一总线地址不能重复；
+    - 多页设计里 "sheet" 只是标注，总线跨页仍靠同名网络合并；
+    - SPI / UART 不自动加串联电阻（串阻要拆网络，属于设计决策），只做接线检查。
 
 器件库：
 `;

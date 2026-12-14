@@ -1,4 +1,5 @@
 import { TemplateUseSchema, type TemplateUse } from "../ir/template-use.js";
+import { makeRefAllocator, rawContainers, type RawContainer } from "../ir/containers.js";
 import { getTemplateDef, TEMPLATES, templateIds } from "./builtin.js";
 import { BuildContext, TemplateError } from "./lib.js";
 
@@ -11,23 +12,6 @@ import { BuildContext, TemplateError } from "./lib.js";
  * - 网络按名字合并：模板只声明外部网名（3V3 / GND / SDA…），设计里同名网络自动连上；
  * - 展开完把 templates 清空，产物与手写设计完全一致，重复调用不会翻倍。
  */
-
-interface Container {
-  id: string;
-  components: Record<string, unknown>[];
-  nets: Record<string, unknown>[];
-}
-
-function ensureArray(obj: Record<string, unknown>, key: string): Record<string, unknown>[] {
-  const value = obj[key];
-  if (Array.isArray(value)) return value as Record<string, unknown>[];
-  if (value === undefined || value === null) {
-    obj[key] = [];
-    return obj[key] as Record<string, unknown>[];
-  }
-  // 类型不对就原样留给 zod 去报错
-  return value as Record<string, unknown>[];
-}
 
 /** 提示词里的模板清单 */
 export function templateCatalog(): string {
@@ -53,41 +37,8 @@ export function expandTemplates(input: unknown): unknown {
     return parsed.data;
   });
 
-  const sheetList = Array.isArray(raw.sheets) ? (raw.sheets as Record<string, unknown>[]) : [];
-  const multi = sheetList.length > 0;
-
-  const containers: Container[] = multi
-    ? sheetList.map((s) => ({
-        id: String(s.id ?? ""),
-        components: ensureArray(s, "components"),
-        nets: ensureArray(s, "nets"),
-      }))
-    : [
-        {
-          id: "root",
-          components: ensureArray(raw, "components"),
-          nets: ensureArray(raw, "nets"),
-        },
-      ];
-
-  // 位号分配：先扫已用最大值，再往后加
-  const counters = new Map<string, number>();
-  const used = new Set<string>();
-  for (const c of containers) {
-    for (const comp of c.components) {
-      const ref = String(comp.ref ?? "");
-      used.add(ref);
-      const m = /^([A-Z]{1,3})(\d+)$/.exec(ref);
-      if (m) counters.set(m[1], Math.max(counters.get(m[1]) ?? 0, Number(m[2])));
-    }
-  }
-  const alloc = (prefix: string): string => {
-    let n = (counters.get(prefix) ?? 0) + 1;
-    while (used.has(`${prefix}${n}`)) n++;
-    counters.set(prefix, n);
-    used.add(`${prefix}${n}`);
-    return `${prefix}${n}`;
-  };
+  const { containers, multi } = rawContainers(raw);
+  const { alloc, used } = makeRefAllocator(containers);
 
   const labelOf = (use: TemplateUse) => `模板 ${use.id ?? use.template}`;
   const sheetHint = () => containers.map((c) => c.id).join(" / ");
@@ -99,7 +50,7 @@ export function expandTemplates(input: unknown): unknown {
       throw new TemplateError(`未知模板 "${use.template}"，可用模板：${templateIds().join(" / ")}`);
     }
 
-    let container: Container;
+    let container: RawContainer;
     if (!multi) {
       container = containers[0];
     } else if (use.sheet) {

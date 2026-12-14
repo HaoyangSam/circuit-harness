@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { TemplateUseSchema } from "./template-use.js";
+import { BusSchema } from "./bus.js";
 import { expandTemplates } from "../templates/expand.js";
+import { expandBuses } from "../bus/expand.js";
 
 /**
  * Design IR —— 整个 harness 的唯一真相源。
@@ -144,6 +146,8 @@ export const DesignSchema = z.object({
   requirements: RequirementsSchema,
   /** 参数化子电路：normalizeDesign 会把每条声明展开成下面的 components / nets */
   templates: z.array(TemplateUseSchema).default([]),
+  /** 总线对象：I2C / SPI / UART。声明式保留在 IR 里，展开时只补 I2C 上拉 */
+  buses: z.array(BusSchema).default([]),
   components: z.array(ComponentSchema).default([]),
   nets: z.array(NetSchema).default([]),
   /** 多页原理图；为空时用顶层 components / nets 视为单页 */
@@ -240,7 +244,8 @@ export function describeParseError(e: unknown): string {
 }
 
 export function normalizeDesign(input: unknown): Design {
-  return DesignSchema.parse(expandTemplates(input));
+  // 先展开模板（模板会生成 SDA/SCL 等网络），再处理总线（补上拉要看到这些网络）
+  return DesignSchema.parse(expandBuses(expandTemplates(input)));
 }
 
 /** 展开后的单页视图：单页设计把顶层内容包成默认页 */
