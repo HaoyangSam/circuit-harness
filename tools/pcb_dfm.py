@@ -703,13 +703,22 @@ def run_rules(board: Board, rule_meta: dict[str, dict[str, Any]]) -> list[dict[s
             details=thin_power,
         ))
 
-    # LAYER-001: named but empty layers
-    expected = {3: "TOP_SILK", 4: "BOT_SILK", 9: "TOP_ASSEMBLY", 10: "BOT_ASSEMBLY", 14: "MECHANICAL", 47: "HOLE", 56: "DRILL_DRAWING", 50: "PIN_SOLDERING", 51: "PIN_FLOATING"}
+    # LAYER-001: named but empty manufacturing layers.
+    # Only judge layers that must carry data for the actual assembly:
+    #  - top silk always (designators / outlines);
+    #  - bottom silk only when there is at least one bottom-side part;
+    # Mechanical / hole / drill-drawing / pin-solder / pin-floating are
+    # viewer or CAM-derived layers; an empty record set there is normal and
+    # must not make a good board look broken.
+    has_bottom = any(c.layer == 2 for c in board.components)
+    expected = {3: "TOP_SILK"}
+    if has_bottom:
+        expected[4] = "BOT_SILK"
     missing = [name for lid, name in expected.items() if lid not in board.layer_content]
     if missing:
         findings.append(build_finding(
             rule_meta["DFM-LAYER-001"],
-            f"{len(missing)} 个已定义的层没有实际图元：{', '.join(missing)}。",
+            f"{len(missing)} 个必用层没有实际图元：{', '.join(missing)}。",
             details={"missing": missing},
         ))
 

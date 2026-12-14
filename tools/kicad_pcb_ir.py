@@ -75,6 +75,22 @@ def layer_id_from_name(name: str, copper_layers: int = 2) -> int:
     return 1
 
 
+def layer_id_from_kicad(layer: int, fallback_name: str = "", copper_layers: int = 2) -> int:
+    """Map KiCad's numeric copper layer to LCEDA's 1/2/N ids.
+
+    KiCad uses 0=F.Cu, 2=B.Cu, 4=In1.Cu, 6=In2.Cu... and its
+    ``GetLayerName()`` on a ZONE can return ``F.Cu`` even for a B.Cu zone in
+    some versions. The numeric id is the reliable source.
+    """
+    if layer == 0:
+        return 1
+    if layer == 2:
+        return 2
+    if layer >= 4 and layer % 2 == 0:
+        return 3 + (layer - 4) // 2
+    return layer_id_from_name(fallback_name, copper_layers)
+
+
 def pad_shape(pad: Any) -> str:
     try:
         shape = pad.GetShape()
@@ -219,7 +235,7 @@ def extract_board_ir(pcb_path: Path, corner_radius: float = 0.0) -> dict[str, An
         start, end = item.GetStart(), item.GetEnd()
         tracks.append({
             "net": str(item.GetNetname() or ""),
-            "layerId": layer_id_from_name(item.GetLayerName(), copper_layers),
+            "layerId": layer_id_from_kicad(item.GetLayer(), item.GetLayerName(), copper_layers),
             "width": mm(item.GetWidth()),
             "start": pt(start),
             "end": pt(end),
@@ -254,7 +270,7 @@ def extract_board_ir(pcb_path: Path, corner_radius: float = 0.0) -> dict[str, An
         # a later refinement, not needed for a usable first write-back.
         pours.append({
             "net": str(zone.GetNetname() or ""),
-            "layerId": layer_id_from_name(zone.GetLayerName(), copper_layers),
+            "layerId": layer_id_from_kicad(zone.GetLayer(), zone.GetLayerName(), copper_layers),
             "outline": outlines[0],
         })
 

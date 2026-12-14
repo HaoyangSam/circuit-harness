@@ -16,7 +16,7 @@
     {"id":"DFM-MH-001","title":"安装孔","severity":"warning","status":"implemented","fixable":true,"why":"没有螺丝孔，外壳/测试台无法固定","fix":"四角加 M2/M3 孔，留≥3mm 边距"},
     {"id":"DFM-TRACK-001","title":"锐角/直角走线","severity":"warning","status":"implemented","fixable":true,"why":"锐角易蚀刻过度，直角不美观","fix":"统一 45° 或圆弧"},
     {"id":"DFM-PWR-001","title":"电源线宽","severity":"warning","status":"implemented","fixable":true,"why":"载流不足、发热、压降大","fix":"按电流定线宽，整条网络一致"},
-    {"id":"DFM-LAYER-001","title":"分层完整性","severity":"warning","status":"implemented","fixable":false,"why":"只有层名没有内容，导出后是空层","fix":"补底层丝印/装配/机械/钻孔等"},
+    {"id":"DFM-LAYER-001","title":"分层完整性","severity":"warning","status":"implemented","fixable":false,"why":"顶层丝印必须有；有背面器件时底层丝印必须有。机械/钻孔/装配/引脚层属于查看或 CAM 派生层，空着不算缺陷","fix":"补对应装配面的丝印，或确认该面没有器件"},
     {"id":"DFM-DENSITY-001","title":"布局密度","severity":"warning","status":"implemented","fixable":false,"why":"板子大、信息量少，走线反而绕远","fix":"收板或把空白用于安装/分区"},
     {"id":"DFM-PAD-001","title":"焊盘到板边","severity":"warning","status":"planned","fixable":true,"why":"太近会被铣边切到，焊接也难","fix":"焊盘距板边≥0.3mm"},
     {"id":"DFM-DRILL-001","title":"孔径与环宽","severity":"warning","status":"planned","fixable":true,"why":"孔太小/环太窄，板厂做不出或易断","fix":"按板厂工艺下限设规则"},
