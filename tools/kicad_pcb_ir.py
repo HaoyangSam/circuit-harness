@@ -442,15 +442,16 @@ def designator_position(comp: dict[str, Any], board_w: float, board_h: float,
     """
     rt = comp.get("refText") or {}
     font_h = max(0.6, float(rt.get("height", 0.8)))
+    text_w = font_h * 0.62 * max(1, len(str(comp.get("ref") or "")))
     x0 = float(rt.get("x", comp.get("x", 0.0)))
     y0 = float(rt.get("y", comp.get("y", 0.0) - font_h))
-    half_w = font_h * 0.38 * max(1, len(str(comp.get("ref") or "")))
     own = component_pad_boxes(comp)
     others = all_pad_boxes if all_pad_boxes is not None else own
 
-    def free(cx: float, cy: float) -> bool:
-        left, right = cx - half_w, cx + half_w
-        top, bottom = cy - font_h, cy
+    # .epro2 ATTR uses LEFT_BOTTOM origin: (x, y) is the text's left-bottom.
+    def free(left: float, bottom: float) -> bool:
+        right = left + text_w
+        top = bottom - font_h
         if left < 0.3 or right > board_w - 0.3 or top < 0.3 or bottom > board_h - 0.3:
             return False
         for x1, y1, x2, y2 in others:
@@ -466,11 +467,12 @@ def designator_position(comp: dict[str, Any], board_w: float, board_h: float,
     top = min(p[1] for p in own)
     bottom = max(p[3] for p in own)
     cx, cy = (left + right) / 2, (top + bottom) / 2
+    gap = 0.4
     candidates = [
-        (cx, bottom + font_h + 0.5),
-        (cx, top - font_h - 0.5),
-        (left - half_w - 0.5, cy + font_h / 2),
-        (right + half_w + 0.5, cy + font_h / 2),
+        (cx - text_w / 2, bottom + gap + font_h),  # below
+        (cx - text_w / 2, top - gap),              # above
+        (left - gap - text_w, cy + font_h / 2),    # left
+        (right + gap, cy + font_h / 2),            # right
     ]
     for x, y in candidates:
         if free(x, y):
