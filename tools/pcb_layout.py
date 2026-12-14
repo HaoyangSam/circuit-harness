@@ -12,9 +12,11 @@ spec.json: {
   ]
 }
 """
+import csv
 import json
 import math
 import os
+import re
 import sys
 
 import pcbnew
@@ -181,7 +183,12 @@ def review_layout(board, rect_of, board_w, board_h, power_nets):
 
     return {
         "ok": not violations,
-        "board": {"widthMm": round(board_w, 3), "heightMm": round(board_h, 3)},
+        "board": {
+            "widthMm": round(board_w, 3),
+            "heightMm": round(board_h, 3),
+            "copperLayers": board.GetCopperLayerCount(),
+            "thicknessMm": round(pcbnew.ToMM(board.GetDesignSettings().GetBoardThickness()), 3),
+        },
         "minClearanceMm": 0.8,
         "components": comps,
         "overlaps": overlaps,
@@ -192,6 +199,55 @@ def review_layout(board, rect_of, board_w, board_h, power_nets):
         "violations": violations,
         "warnings": warnings,
     }
+
+
+def write_cpl(board, path):
+    """导出 JLCPCB CPL：只放 SMD 器件，坐标沿用 KiCad 的 Y 负向约定。
+
+    JLCPCB 官方 KiCad 教程只要求把 PosX/PosY/Rot/Side 改名为
+    Mid X/Mid Y/Rotation/Layer，因此这里不做额外的 Y 翻转或 180° 旋转。
+    THT 器件仍保留在 BOM 里，但不进 CPL（SMT 贴片机不贴通孔件）。
+    """
+    def ref_key(ref):
+        m = re.match(r"^([A-Za-z]+)(\d+)$", ref)
+        return (m.group(1), int(m.group(2))) if m else (ref, 0)
+
+    rows = []
+    smd = 0
+    tht = 0
+    for fp in board.GetFootprints():
+        ref = fp.GetReference()
+        if not ref or ref.startswith("#"):
+            continue
+        pads = list(fp.Pads())
+        has_smd = any(p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD for p in pads)
+        has_tht = any(
+            p.GetAttribute() in (pcbnew.PAD_ATTRIB_PTH, pcbnew.PAD_ATTRIB_NPTH)
+            for p in pads
+        )
+        if not has_smd:
+            if has_tht:
+                tht += 1
+            continue
+        smd += 1
+        pos = fp.GetPosition()
+        rot = round(fp.GetOrientationDegrees() % 360.0, 3)
+        layer = "Top" if fp.GetLayer() == pcbnew.F_Cu else "Bottom"
+        rows.append((
+            ref,
+            round(pos.x / 1e6, 3),
+            round(-pos.y / 1e6, 3),
+            layer,
+            rot,
+        ))
+
+    rows.sort(key=lambda r: ref_key(r[0]))
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
+        for r in rows:
+            w.writerow(r)
+    return {"smd": smd, "tht": tht, "rows": len(rows)}
 
 
 def add_outline(board, w_mm, h_mm):
@@ -601,10 +657,14 @@ def main():
     with open(report_path, "w", encoding="utf-8") as f:
         json.dump(layout, f, ensure_ascii=False, indent=2)
 
+    cpl_path = os.path.join(os.path.dirname(pcb_path), "cpl-jlcpcb.csv")
+    cpl = write_cpl(board, cpl_path)
+
     pcbnew.ExportSpecctraDSN(board, dsn_path)
 
     print("components:", len(placed))
     print("board_mm:", round(board_w, 1), "x", round(board_h, 1))
+    print("cpl_smd:", cpl["smd"], "cpl_tht:", cpl["tht"])
     print("layout_ok:", layout["ok"])
     print("layout_violations:", len(layout["violations"]))
     for v in layout["violations"]:

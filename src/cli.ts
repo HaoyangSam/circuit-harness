@@ -12,6 +12,7 @@ import { writeLcedaBundle } from "./emit/lceda.js";
 import { checkEpru, sliceParts, writeEpro2 } from "./emit/epru.js";
 import { buildDesignEpro2 } from "./emit/epro2-design.js";
 import { buildPcb, exportFabrication } from "./backends/pcb.js";
+import { writeFabPackage } from "./emit/fab.js";
 
 const C = {
   reset: "\x1b[0m",
@@ -74,14 +75,14 @@ ${C.bold}用法${C.reset}
   circuit gen "<需求描述>" [--out DIR] [--kicad]
   circuit check <spec.json|spec.yaml>
   circuit parts [关键字]
-  circuit pcb <设计文件> [--out 目录] [--route]   生成 PCB（--route 调 Freerouting 布线）
+  circuit pcb <设计文件> [--out 目录] [--route]   生成 PCB + Gerber/钻孔/BOM/CPL 制造包
   circuit lcsc                      查看料号绑定状态
   circuit epru [--out DIR] [--name 工程名]  生成立创EDA 原生工程最小切片并自检
   circuit epro2 <设计文件> [--out DIR] [--name 工程名]  按真实设计生成立创EDA 原生工程并自检
   circuit lcsc set <器件id> <C编号>  记录立创编号（--price / --stock 可选）
   circuit doctor
   circuit serve [--port 5178]
-  circuit auto  "<需求>" [--out 目录] [--no-route]   # 需求一路做到 Gerber
+  circuit auto  "<需求>" [--out 目录] [--no-route]   # 需求一路做到制造包
 
 ${C.bold}说明${C.reset}
   build   生成 SVG 原理图 / 框图 / KiCad 文件 / BOM / 引脚表 / 复刻手册
@@ -285,7 +286,16 @@ async function main() {
           break;
         }
         const fab = exportFabrication(r.pcbPath, t.dir);
-        for (const l of fab.log) console.log(`   ${tag}${l.includes("失败") || l.includes("违规") || l.includes("未") ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
+        for (const l of fab.log) console.log(`   ${tag}${l.includes("失败") || l.includes("违规") || l.includes("未通过") || l.includes("缺失") ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
+        const pkg = writeFabPackage({ model: t.model, pcb: r, fab, outDir: t.dir, board: t.board });
+        for (const l of pkg.log) console.log(`   ${tag}${l.includes("缺失") || l.includes("未") || l.includes("缺") ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
+        console.log(`   ${tag}制造包: ${pkg.zipPath}`);
+        if (!pkg.ready) {
+          pcbFailed = true;
+          console.log(`   ${C.yellow}!${C.reset} ${tag}制造包未就绪：${pkg.missingLcsc.length ? `缺料号 ${pkg.missingLcsc.join(", ")}` : "检查 DRC / 布局 / Gerber / CPL"}`);
+        } else if (!pkg.assemblyReady) {
+          console.log(`   ${C.yellow}!${C.reset} ${tag}裸板文件已就绪；SMT 未就绪（${fab.unconnected ?? "?"} 个未连接焊盘），加 --route 布线`);
+        }
       }
       if (pcbFailed) {
         process.exitCode = 1;
@@ -421,10 +431,21 @@ async function main() {
         }
         const fab = exportFabrication(pcb.pcbPath, t.dir);
         for (const l of fab.log) {
-          const bad = l.includes("失败") || l.includes("违规") || l.includes("未");
+          const bad = l.includes("失败") || l.includes("违规") || l.includes("未通过") || l.includes("缺失");
           console.log(`   ${tag}${bad ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
         }
-        console.log(`   ${C.dim}${tag}板文件 ${pcb.pcbPath} · Gerber ${fab.gerberDir ?? "—"}${C.reset}`);
+        const pkg = writeFabPackage({ model: t.model, pcb, fab, outDir: t.dir, board: t.board });
+        for (const l of pkg.log) {
+          const bad = l.includes("缺失") || l.includes("未") || l.includes("缺");
+          console.log(`   ${tag}${bad ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
+        }
+        console.log(`   ${C.dim}${tag}板文件 ${pcb.pcbPath} · 制造包 ${pkg.zipPath}${C.reset}`);
+        if (!pkg.ready) {
+          autoFailed = true;
+          console.log(`   ${C.yellow}!${C.reset} ${tag}制造包未就绪：${pkg.missingLcsc.length ? `缺料号 ${pkg.missingLcsc.join(", ")}` : "检查 DRC / 布局 / Gerber / CPL"}`);
+        } else if (!pkg.assemblyReady) {
+          console.log(`   ${C.yellow}!${C.reset} ${tag}裸板文件已就绪；SMT 未就绪（${fab.unconnected ?? "?"} 个未连接焊盘）`);
+        }
       }
       if (autoFailed) {
         process.exitCode = 1;

@@ -51,8 +51,35 @@ function run(cmd: string, args: string[], timeoutMs = 120000) {
 export interface FabResult {
   drcPath?: string;
   drcOk?: boolean;
+  /** DRC 规则错误数（不含未连接焊盘） */
+  drcErrors?: number;
+  /** DRC 警告数（丝印压焊盘等，不阻断下单） */
+  drcWarnings?: number;
+  /** 未连接焊盘数；布线后应为 0 */
+  unconnected?: number;
   gerberDir?: string;
   log: string[];
+}
+
+function parseDrcReport(path: string): {
+  errors?: number;
+  warnings?: number;
+  unconnected?: number;
+  footprintErrors?: number;
+} {
+  if (!existsSync(path)) return {};
+  const text = readFileSync(path, "utf8");
+  const count = (re: RegExp) => (text.match(re) ?? []).length;
+  const num = (re: RegExp) => {
+    const m = re.exec(text);
+    return m ? Number(m[1]) : undefined;
+  };
+  return {
+    errors: count(/;\s*error\s*$/gm),
+    warnings: count(/;\s*warning\s*$/gm),
+    unconnected: num(/^\*\* Found (\d+) unconnected pads \*\*$/m),
+    footprintErrors: num(/^\*\* Found (\d+) Footprint errors \*\*$/m),
+  };
 }
 
 /** 出板文件：DRC + Gerber + 钻孔，全部调用 kicad-cli */
@@ -66,7 +93,20 @@ export function exportFabrication(pcbPath: string, outDir: string): FabResult {
 
   const drcPath = join(outDir, "drc.rpt");
   const drc = run(cli, ["pcb", "drc", "--severity-all", "--output", drcPath, pcbPath], 180000);
-  log.push(drc.ok ? "PCB DRC 通过" : "PCB DRC 有违规（见 drc.rpt）");
+  const report = parseDrcReport(drcPath);
+  const footprintErrors = report.footprintErrors ?? 0;
+  const unconnected = report.unconnected ?? 0;
+  const ruleErrors = Math.max(0, (report.errors ?? 0) - unconnected);
+  const drcOk = drc.ok && ruleErrors === 0 && footprintErrors === 0;
+  if (drcOk) {
+    log.push(
+      `PCB DRC：规则错误 0，警告 ${report.warnings ?? 0}，未连接 ${unconnected}`,
+    );
+  } else {
+    log.push(
+      `PCB DRC 未通过：规则错误 ${ruleErrors}，警告 ${report.warnings ?? "?"}，未连接 ${unconnected}（见 drc.rpt）`,
+    );
+  }
 
   const gerberDir = join(outDir, "gerbers");
   mkdirSync(gerberDir, { recursive: true });
@@ -76,7 +116,15 @@ export function exportFabrication(pcbPath: string, outDir: string): FabResult {
   const d = run(cli, ["pcb", "export", "drill", "--output", gerberDir + "\\\\", pcbPath], 180000);
   log.push(d.ok ? "钻孔文件已导出" : `钻孔导出失败：${d.out.split("\n").slice(-2).join(" | ")}`);
 
-  return { drcPath, drcOk: drc.ok, gerberDir, log };
+  return {
+    drcPath,
+    drcOk,
+    drcErrors: ruleErrors,
+    drcWarnings: report.warnings,
+    unconnected: report.unconnected,
+    gerberDir,
+    log,
+  };
 }
 
 export interface PcbLayoutIssue {
@@ -98,7 +146,7 @@ export interface PcbDecapCheck {
 
 export interface PcbLayoutReport {
   ok: boolean;
-  board: { widthMm: number; heightMm: number };
+  board: { widthMm: number; heightMm: number; copperLayers?: number; thicknessMm?: number };
   minClearanceMm: number;
   components: Array<{ ref: string; x: number; y: number; w: number; h: number; edgeMm: number }>;
   overlaps: PcbLayoutIssue[];
