@@ -5,7 +5,7 @@ import { buildSymbol, PIN_LEN, type SymbolGeom } from "../library/symbols.js";
  * A4 横向原理图排版。
  *
  * 立创的 A4 图框是 1170×825（10mil）：左侧留 24 给图框，右下留 110 给标题栏。
- * 这里不追求“每个器件都摊开”，而是按功能块分组、块内双列、块间 2×2 / 3×2 网格，
+ * 这里不追求“每个器件都摊开”，而是按功能块分组、块内双列、块间按真实宽高打包，
  * 让一张 A4 能装下参考工程那种密度的电路；块标题放在框下方，看图时先看标题再看线。
  */
 
@@ -266,31 +266,53 @@ export function layoutA4Sheet(sheet: SheetModel): A4Layout {
   const byRef = new Map(sheet.model.components.map((c) => [c.ref, c]));
   const groups = groupsFor(sheet);
   const n = groups.length;
-  const cols = n <= 1 ? 1 : n <= 3 ? 3 : n <= 4 ? 2 : 3;
-  const rows = Math.ceil(n / cols);
-  const cellW = (CONTENT_W - BLOCK_GAP * (cols - 1)) / cols;
-  const cellH = (CONTENT_H - BLOCK_GAP * (rows - 1)) / rows;
+  const measured = groups.map((g) => measure(g, byRef, CONTENT_W));
 
-  const measured = groups.map((g) => measure(g, byRef, cellW - BLOCK_GAP));
-  for (const m of measured) {
-    if (m.w > cellW || m.h > cellH) {
-      throw new Error(
-        `页「${sheet.title || sheet.name}」的功能块「${m.group.label}」需要 ${Math.round(m.w)}×${Math.round(m.h)}，` +
-          `超过 A4 单元 ${Math.round(cellW)}×${Math.round(cellH)}；请拆分该页或减少这一块的器件（${m.group.refs.join("、")}）`,
-      );
-    }
+  // 不按固定 2×2/3×2 单元格居中，而是按块的真实宽高打包：
+  // 列宽取该列最宽块，行高取该行最高块，整组网格再整体居中。
+  // 这样小页不会出现“一块占一个象限、四周全是空白”的占地。
+  let best:
+    | { cols: number; colW: number[]; rowH: number[]; totalW: number; totalH: number; score: number }
+    | undefined;
+  for (let cols = 1; cols <= Math.min(3, n); cols++) {
+    const rows = Math.ceil(n / cols);
+    const colW = Array.from({ length: cols }, () => 0);
+    const rowH = Array.from({ length: rows }, () => 0);
+    measured.forEach((m, i) => {
+      const c = i % cols;
+      const r = Math.floor(i / cols);
+      colW[c] = Math.max(colW[c], m.w);
+      rowH[r] = Math.max(rowH[r], m.h);
+    });
+    const totalW = colW.reduce((a, b) => a + b, 0) + BLOCK_GAP * (cols - 1);
+    const totalH = rowH.reduce((a, b) => a + b, 0) + BLOCK_GAP * (rows - 1);
+    if (totalW > CONTENT_W || totalH > CONTENT_H) continue;
+    const score = totalW / CONTENT_W + totalH / CONTENT_H;
+    if (!best || score < best.score) best = { cols, colW, rowH, totalW, totalH, score };
   }
+  if (!best) {
+    const worst = measured
+      .filter((m) => m.w > CONTENT_W || m.h > CONTENT_H)
+      .map((m) => `「${m.group.label}」${Math.round(m.w)}×${Math.round(m.h)}（${m.group.refs.join("、")}）`);
+    throw new Error(
+      `页「${sheet.title || sheet.name}」即使按 1 列也放不进 A4（内容区 ${CONTENT_W}×${CONTENT_H}）：` +
+        (worst.length ? worst.join("；") : `共 ${n} 个功能块总高/总宽超限`),
+    );
+  }
+
+  const pack = best;
+  const startX = CONTENT_X0 + (CONTENT_W - pack.totalW) / 2;
+  const startY = CONTENT_Y0 + Math.max(0, (CONTENT_H - pack.totalH) * 0.15);
+  const colX = pack.colW.map((_, c) => startX + pack.colW.slice(0, c).reduce((a, b) => a + b, 0) + BLOCK_GAP * c);
+  const rowY = pack.rowH.map((_, r) => startY + pack.rowH.slice(0, r).reduce((a, b) => a + b, 0) + BLOCK_GAP * r);
 
   const components: A4PlacedComponent[] = [];
   const blocks: A4Block[] = [];
   measured.forEach((m, i) => {
-    const col = i % cols;
-    const row = Math.floor(i / cols);
-    const cellX = CONTENT_X0 + col * (cellW + BLOCK_GAP);
-    const cellY = CONTENT_Y0 + row * (cellH + BLOCK_GAP);
-    const blockX = cellX + (cellW - m.w) / 2;
-    const blockY = cellY + (cellH - m.h) / 2;
-
+    const c = i % pack.cols;
+    const r = Math.floor(i / pack.cols);
+    const blockX = colX[c];
+    const blockY = rowY[r];
     for (const item of m.items) {
       components.push({
         ref: item.comp.ref,
