@@ -79,6 +79,7 @@ app.post("/api/build", async (req, res) => {
       },
       issues: result.issuesAfter,
       repairs: result.repairs,
+      sheets: result.sheets.map((s) => ({ id: s.id, name: s.name, title: s.title })),
       kicad,
       epro2Note,
       files,

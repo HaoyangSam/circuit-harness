@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { DesignModel } from "../model.js";
-import type { SchematicLayout } from "../layout/schematic.js";
+import type { SchematicLayout, SheetLayout } from "../layout/schematic.js";
 import { STUB } from "../layout/schematic.js";
 import { PIN_LEN } from "../library/symbols.js";
 
@@ -27,11 +27,12 @@ function libKey(lc: { comp: DesignModel["components"][number]; geom: { w: number
   return vertical ? `${lc.comp.part.id}_V` : lc.comp.part.id;
 }
 
-function libSymbol(layout: SchematicLayout, prefix = "harness:"): string {
+function libSymbol(layouts: SchematicLayout[], prefix = "harness:"): string {
   const seen = new Set<string>();
   const out: string[] = [];
 
-  for (const lc of layout.components) {
+  for (const layout of layouts) {
+    for (const lc of layout.components) {
     const key = libKey(lc);
     if (seen.has(key)) continue;
     seen.add(key);
@@ -75,6 +76,7 @@ function libSymbol(layout: SchematicLayout, prefix = "harness:"): string {
 ${pins}
       )
     )`);
+    }
   }
   return out.join("\n");
 }
@@ -100,13 +102,35 @@ const KICAD_FORMAT: Record<number, string> = {
   9: "20250114",
 };
 
+/** 多页导出时传给单页生成器的上下文 */
+export interface KiCadSheetOptions {
+  /** 根图 uuid，多页共用，用于实例路径 */
+  rootUuid?: string;
+  /** 本文件的 uuid（多页时每页必须不同） */
+  fileUuid?: string;
+  /** 符号实例路径，缺省 /<rootUuid>（单页） */
+  instancePath?: string;
+  /** 本页信息，用于图框与页码 */
+  sheet?: { id: string; name: string; index: number; total: number };
+  /** 跨页网络的显示名集合，这些网用 global_label 导出 */
+  crossSheet?: Set<string>;
+  /** 本页需要打 PWR_FLAG 的网络名（多页时由工程级统一分配） */
+  flagNets?: Set<string>;
+}
+
 /**
  * 生成 KiCad 原理图。
  * 连通性策略：每个网络节点都在引脚端点放一个同名 label，
  * 即使走线被用户手动调整，网络关系也不会丢。
+ * 多页时跨页网络改用 global_label，页内网络仍是局部 label。
  */
-export function emitKiCadSch(model: DesignModel, layout: SchematicLayout): string {
-  const rootUuid = uid();
+export function emitKiCadSch(
+  model: DesignModel,
+  layout: SchematicLayout,
+  opts: KiCadSheetOptions = {},
+): string {
+  const fileUuid = opts.fileUuid ?? uid();
+  const instancePath = opts.instancePath ?? `/${opts.rootUuid ?? fileUuid}`;
   const refX = (ref: string) => layout.components.find((c) => c.ref === ref)!;
 
   // 布局里的导线从「引脚外挪 STUB 的桩点」起画，导出时必须接回真实引脚，
@@ -153,14 +177,15 @@ export function emitKiCadSch(model: DesignModel, layout: SchematicLayout): strin
     (property "Datasheet" "~" (at ${mm(lc.x)} ${mm(lc.y)} 0) ${effects(1.27, " hide")})
     (property "LCSC" "${lc.comp.lcsc ?? ""}" (at ${mm(lc.x)} ${mm(lc.y)} 0) ${effects(1.27, " hide")})
     (property "MPN" "${lc.comp.part.mpn}" (at ${mm(lc.x)} ${mm(lc.y)} 0) ${effects(1.27, " hide")})
-    (instances (project "circuit-harness" (path "/${rootUuid}" (reference "${lc.ref}") (unit 1))))
+    (instances (project "circuit-harness" (path "${instancePath}" (reference "${lc.ref}") (unit 1))))
   )`;
     })
     .join("\n");
 
-  // 每个引脚端点放网络标签，保证网表正确
+  // 每个引脚端点放网络标签，保证网表正确；跨页网络用全局标签
   const labels: string[] = [];
   const labelSeen = new Set<string>();
+  const isCross = (name: string) => opts.crossSheet?.has(name) === true;
   for (const net of model.nets) {
     for (const node of net.nodes) {
       const lc = refX(node.ref);
@@ -172,7 +197,9 @@ export function emitKiCadSch(model: DesignModel, layout: SchematicLayout): strin
       if (labelSeen.has(key)) continue;
       labelSeen.add(key);
       labels.push(
-        `  (label "${net.name}" (at ${x} ${y} 0) ${effects(1.0, " (justify left bottom)")} (uuid "${uid()}"))`,
+        isCross(net.name)
+          ? `  (global_label "${net.name}" (shape bidirectional) (at ${x} ${y} 0) (fields_autoplaced) ${effects(1.0, " (justify left)")} (uuid "${uid()}"))`
+          : `  (label "${net.name}" (at ${x} ${y} 0) ${effects(1.0, " (justify left bottom)")} (uuid "${uid()}"))`,
       );
     }
   }
@@ -189,7 +216,8 @@ export function emitKiCadSch(model: DesignModel, layout: SchematicLayout): strin
     )
     .join("\n");
 
-  // 电源网络如果没有 power_out 引脚驱动，就补一个 PWR_FLAG，否则 ERC 会报 power_pin_not_driven
+  // 电源网络如果没有 power_out 引脚驱动，就补一个 PWR_FLAG，否则 ERC 会报 power_pin_not_driven。
+  // 多页时由上层统一决定「哪个网在哪一页打 flag」，避免每页各打一个变成 power_out 对顶。
   const driven = new Set(
     model.nets
       .filter((n) =>
@@ -199,22 +227,27 @@ export function emitKiCadSch(model: DesignModel, layout: SchematicLayout): strin
       )
       .map((n) => n.name),
   );
-  const needFlag = model.nets.filter(
-    (n) => (n.class === "power" || n.class === "ground") && n.nodes.length > 0 && !driven.has(n.name),
-  );
+  const needFlag = opts.flagNets
+    ? model.nets.filter((n) => opts.flagNets!.has(n.name) && n.nodes.length > 0)
+    : model.nets.filter(
+        (n) => (n.class === "power" || n.class === "ground") && n.nodes.length > 0 && !driven.has(n.name),
+      );
   const flagBlocks = needFlag
     .map((n, i) => {
       // 位置吸附到 1.27mm 栅格
       const fx = Number((1.27 * 4).toFixed(3));
       const fy = Number((1.27 * (11 + i * 8)).toFixed(3));
       const ref = `#FLG0${i + 1}`;
+      const flagLabel = isCross(n.name)
+        ? `  (global_label "${n.name}" (shape bidirectional) (at ${fx} ${fy} 0) (fields_autoplaced) ${effects(1.0, " (justify left)")} (uuid "${uid()}"))`
+        : `  (label "${n.name}" (at ${fx} ${fy} 0) ${effects(1.0, " (justify left bottom)")} (uuid "${uid()}"))`;
       return `  (symbol (lib_id "harness:PWR_FLAG") (at ${fx} ${fy} 0) (unit 1)
     (in_bom no) (on_board no) (dnp no) (uuid "${uid()}")
     (property "Reference" "${ref}" (at ${fx} ${fy - 2} 0) ${effects(1.27, " hide")})
     (property "Value" "PWR_FLAG" (at ${fx} ${fy - 4} 0) ${effects(1.27, " hide")})
-    (instances (project "circuit-harness" (path "/${rootUuid}" (reference "${ref}") (unit 1))))
+    (instances (project "circuit-harness" (path "${instancePath}" (reference "${ref}") (unit 1))))
   )
-  (label "${n.name}" (at ${fx} ${fy} 0) ${effects(1.0, " (justify left bottom)")} (uuid "${uid()}"))`;
+${flagLabel}`;
     })
     .join("\n");
 
@@ -222,18 +255,22 @@ export function emitKiCadSch(model: DesignModel, layout: SchematicLayout): strin
     layout.width * MM_PER_PX > 400 ? "A3" : layout.width * MM_PER_PX > 280 ? "A4" : "A4";
 
   const ver = model.design.meta.kicadVersion ?? 8;
+  const page = opts.sheet?.index ?? 1;
+  const sheetComment = opts.sheet
+    ? `\n    (comment 3 "Sheet: ${opts.sheet.name.replace(/"/g, "'")} (${opts.sheet.index}/${opts.sheet.total})")`
+    : "";
   return `(kicad_sch (version ${KICAD_FORMAT[ver] ?? KICAD_FORMAT[8]}) (generator "eeschema") (generator_version "${ver}.0")
-  (uuid "${rootUuid}")
+  (uuid "${fileUuid}")
   (paper "${paper}")
   (title_block
     (title "${model.design.meta.name.replace(/"/g, "'")}")
     (date "${new Date().toISOString().slice(0, 10)}")
     (rev "${model.design.meta.rev}")
     (comment 1 "${model.design.requirements.title.replace(/"/g, "'")}")
-    (comment 2 "Generated by circuit-harness")
+    (comment 2 "Generated by circuit-harness")${sheetComment}
   )
   (lib_symbols
-${libSymbol(layout)}
+${libSymbol([layout])}
 ${PWR_FLAG_LIB}
   )
 ${junctionBlocks}
@@ -243,16 +280,115 @@ ${noConnects}
 ${flagBlocks}
 ${symbols}
   (sheet_instances
-    (path "/" (page "1"))
+    (path "/" (page "${page}"))
+  )
+)
+`;
+}
+
+/**
+ * 多页 KiCad 工程：每页一个 .kicad_sch，根图 design.kicad_sch 用层级图框挂起，
+ * 跨页网络在子页里用 global_label 保持连通。
+ */
+export function emitKiCadProject(model: DesignModel, sheets: SheetLayout[]): Record<string, string> {
+  const rootUuid = uid();
+  const sheetUuids = sheets.map(() => uid());
+  const cross = new Set(
+    model.nets.filter((n) => n.sheets.length > 1).map((n) => n.name),
+  );
+  const files: Record<string, string> = {};
+
+  // PWR_FLAG 只能打一次：按「全局是否有 power_out 驱动」判断，并落在该网第一次出现的页
+  const driven = new Set(
+    model.nets
+      .filter((n) =>
+        n.nodes.some(
+          (nd) => nd.comp.part.pins.find((p) => p.num === nd.pin)?.type === "power_out",
+        ),
+      )
+      .map((n) => n.name),
+  );
+  const flagOnPage = new Map<string, Set<string>>();
+  for (const n of model.nets) {
+    if (n.nodes.length === 0) continue;
+    if (n.class !== "power" && n.class !== "ground") continue;
+    if (driven.has(n.name)) continue;
+    const page = n.sheets[0];
+    const set = flagOnPage.get(page) ?? new Set<string>();
+    set.add(n.name);
+    flagOnPage.set(page, set);
+  }
+
+  sheets.forEach((s, i) => {
+    files[`design.${s.id}.kicad_sch`] = emitKiCadSch(s.model, s.layout, {
+      rootUuid,
+      fileUuid: sheetUuids[i],
+      instancePath: `/${rootUuid}/${sheetUuids[i]}`,
+      sheet: { id: s.id, name: s.name, index: i + 1, total: sheets.length },
+      crossSheet: cross,
+      flagNets: flagOnPage.get(s.id) ?? new Set<string>(),
+    });
+  });
+
+  files["design.kicad_sch"] = rootSheetShell(model, sheets, rootUuid, sheetUuids);
+  return files;
+}
+
+/** 根图：只放层级图框，具体内容在各子页文件里 */
+function rootSheetShell(
+  model: DesignModel,
+  sheets: SheetLayout[],
+  rootUuid: string,
+  sheetUuids: string[],
+): string {
+  const ver = model.design.meta.kicadVersion ?? 8;
+  const quote = (s: string) => s.replace(/"/g, "'");
+  const w = 100;
+  const h = 45;
+  const blocks = sheets
+    .map((s, i) => {
+      const x = 25.4 + (i % 2) * 120;
+      const y = 25.4 + Math.floor(i / 2) * 70;
+      return `  (sheet (at ${x} ${y}) (size ${w} ${h}) (fields_autoplaced)
+    (stroke (width 0.1524) (type solid))
+    (fill (color 0 0 0 0.0000))
+    (uuid "${sheetUuids[i]}")
+    (property "Sheetname" "${quote(s.name)}" (at ${x} ${y - 0.7} 0) ${effects(1.27, " (justify left bottom)")})
+    (property "Sheetfile" "design.${s.id}.kicad_sch" (at ${x} ${Number((y + h + 0.7).toFixed(3))} 0) ${effects(1.27, " (justify left top)")})
+    (instances (project "circuit-harness" (path "/${rootUuid}" (page "${i + 2}"))))
+  )`;
+    })
+    .join("\n");
+
+  const instances = [
+    `    (path "/" (page "1"))`,
+    ...sheetUuids.map((u, i) => `    (path "/${u}" (page "${i + 2}"))`),
+  ].join("\n");
+
+  return `(kicad_sch (version ${KICAD_FORMAT[ver] ?? KICAD_FORMAT[8]}) (generator "eeschema") (generator_version "${ver}.0")
+  (uuid "${rootUuid}")
+  (paper "A3")
+  (title_block
+    (title "${quote(model.design.meta.name)}")
+    (date "${new Date().toISOString().slice(0, 10)}")
+    (rev "${model.design.meta.rev}")
+    (comment 1 "${quote(model.design.requirements.title)}")
+    (comment 2 "Generated by circuit-harness · ${sheets.length} pages")
+  )
+  (lib_symbols)
+${blocks}
+  (sheet_instances
+${instances}
   )
 )
 `;
 }
 
 /** 独立符号库文件 + 工程库表，避免 KiCad ERC 报「未配置符号库」 */
-export function emitKiCadSymLib(layout: SchematicLayout): string {
+export function emitKiCadSymLib(layouts: SchematicLayout | SchematicLayout[]): string {
+  const list = Array.isArray(layouts) ? layouts : [layouts];
   return `(kicad_symbol_lib (version 20231120) (generator "circuit-harness")
-${libSymbol(layout, "")}
+${libSymbol(list, "")}
   (symbol "PWR_FLAG" (power) (pin_numbers hide) (pin_names (offset 0) hide) (in_bom no) (on_board no)
     (property "Reference" "#FLG" (at 0 1.905 0) ${effects(1.27, " hide")})
     (property "Value" "PWR_FLAG" (at 0 3.81 0) ${effects(1.27)})

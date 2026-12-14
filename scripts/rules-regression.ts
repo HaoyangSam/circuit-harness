@@ -13,6 +13,8 @@ interface Case {
   clean?: boolean;
   /** 反例修复后应回到 0 error */
   repairFixes?: boolean;
+  /** 期望的页数（多页设计） */
+  sheets?: number;
 }
 
 const cases: Case[] = [
@@ -23,6 +25,7 @@ const cases: Case[] = [
   { file: "examples/usb-c-24p.json", must: [], forbid: ["ERC027", "ERC028", "ERC029", "ERC030"], clean: true },
   { file: "examples/real/usb-c-sink.json", must: [], forbid: ["ERC025", "ERC027", "ERC028", "ERC029", "ERC030"], clean: true },
   { file: "examples/real/i2c-sensor.json", must: [], forbid: ["ERC025", "ERC027", "ERC028", "ERC029", "ERC030"], clean: true },
+  { file: "examples/real/two-sheet.json", must: [], forbid: ["ERC025", "ERC027", "ERC028", "ERC029", "ERC030", "ERC031", "ERC032"], clean: true, sheets: 2 },
 
   // 反例：每条规则至少一条
   { file: "examples/negative/cc-missing.json", must: ["ERC027"], forbid: [], repairFixes: true },
@@ -30,6 +33,8 @@ const cases: Case[] = [
   { file: "examples/negative/decoupling.json", must: ["ERC029"], forbid: [], repairFixes: true },
   { file: "examples/negative/crystal-mismatch.json", must: ["ERC025"], forbid: [] },
   { file: "examples/negative/vbus-unprotected.json", must: ["ERC030"], forbid: [] },
+  { file: "examples/negative/sheet-class-conflict.json", must: ["ERC031"], forbid: [] },
+  { file: "examples/negative/sheet-cross-ref.json", must: ["ERC032"], forbid: [] },
 ];
 
 let failed = 0;
@@ -43,6 +48,9 @@ for (const c of cases) {
   for (const code of c.must) if (!codes.has(code)) problems.push(`缺少 ${code}`);
   for (const code of c.forbid) if (codes.has(code)) problems.push(`误报 ${code}`);
   if (c.clean && errors > 0) problems.push(`${errors} 个 error`);
+  if (c.sheets !== undefined && result.sheets.length !== c.sheets) {
+    problems.push(`页数 ${result.sheets.length}，期望 ${c.sheets}`);
+  }
   if (c.repairFixes) {
     const fixed = buildDesign(spec, { repair: true });
     if (!fixed.repairs.length) problems.push("没有产生修复动作");

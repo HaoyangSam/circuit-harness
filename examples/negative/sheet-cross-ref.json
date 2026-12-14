@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "name": "反例：跨页引用了别页的器件",
+    "rev": 1
+  },
+  "requirements": {
+    "title": "第二页的网络直接引用了第一页的 R1",
+    "summary": "用来验证 ERC032：连接必须写在器件所在页，跨页只能靠同名全局网络。",
+    "rails": []
+  },
+  "sheets": [
+    {
+      "id": "a",
+      "name": "第一页",
+      "components": [{ "ref": "R1", "part": "R-0402", "value": "1k" }],
+      "nets": [
+        {
+          "name": "SIG",
+          "class": "signal",
+          "nodes": [{ "ref": "R1", "pin": "1" }]
+        },
+        {
+          "name": "GND",
+          "class": "ground",
+          "nodes": [{ "ref": "R1", "pin": "2" }]
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "name": "第二页",
+      "components": [{ "ref": "C1", "part": "C-0402-100N" }],
+      "nets": [
+        {
+          "name": "SIG",
+          "class": "signal",
+          "nodes": [
+            { "ref": "C1", "pin": "1" },
+            { "ref": "R1", "pin": "1" }
+          ]
+        },
+        {
+          "name": "GND",
+          "class": "ground",
+          "nodes": [{ "ref": "C1", "pin": "2" }]
+        }
+      ]
+    }
+  ]
+}

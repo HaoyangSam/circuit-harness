@@ -208,6 +208,8 @@ JSON 结构：
   "components": [{ "ref":"U1", "part":"库里存在的 id", "value":"可选" }],
   "nets": [{ "name":"3V3", "class":"power|ground|signal|analog|diff", "voltage":3.3,
              "nodes":[{ "ref":"U1", "pin":"24" }] }],
+  "sheets": [{ "id":"power", "name":"电源页", "title":"可选副标题",
+               "components":[...], "nets":[...] }],
   "blocks": [{ "id":"mcu", "label":"主控", "kind":"mcu", "refs":["U1"] }],
   "links": [{ "from":"power", "to":"mcu", "label":"3V3", "arrow":"to" }]
 }
@@ -231,6 +233,10 @@ JSON 结构：
     {"kind":"near","a":"Y1","b":"U1","maxMm":6} 表示两者包围盒间距不超过 6mm；
     {"kind":"edge","ref":"J1"} 表示该器件必须贴板边。
     只写确有必要的（晶振、去耦、连接器），宁少勿多，写多了会互相挤占导致无解。
+12. 器件较多或明显分成电源 / 主控 / 接口等子系统时可以用 sheets 分页：
+    用 sheets 后顶层 components 和 nets 必须留空，器件与网络都写进对应页；
+    位号跨页也要全局唯一；同名网络默认跨页合并（3V3 / GND / SDA 这类直接同名即可），
+    只在本页使用的网络加 "local": true。
 
 器件库：
 `;

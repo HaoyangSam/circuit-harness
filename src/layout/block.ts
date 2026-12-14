@@ -1,4 +1,4 @@
-import type { Design } from "../ir/schema.js";
+import { designSheets, type Design } from "../ir/schema.js";
 import type { DesignModel } from "../model.js";
 
 export const BW = 190;
@@ -35,12 +35,20 @@ export interface BlockLayout {
 
 const KIND_ORDER = ["power", "connector", "mcu", "interface", "sensor", "driver", "other"];
 
+/** 多页设计按页展开成一套扁平器件 / 网络，框图仍是一张总图 */
+function flatComponents(design: Design) {
+  return designSheets(design).flatMap((s) => s.components);
+}
+function flatNets(design: Design) {
+  return designSheets(design).flatMap((s) => s.nets);
+}
+
 /** 没显式给 blocks 时，按器件类型自动聚合成模块 */
 function deriveBlocks(design: Design): { id: string; label: string; kind: string; refs: string[] }[] {
   if (design.blocks.length) return design.blocks.map((b) => ({ ...b }));
 
   const groups = new Map<string, { id: string; label: string; kind: string; refs: string[] }>();
-  for (const c of design.components) {
+  for (const c of flatComponents(design)) {
     const part = c.part;
     let kind = "other";
     let label = part;
@@ -73,7 +81,7 @@ function deriveEdges(
 
   const seen = new Set<string>();
   const edges: BlockEdge[] = [];
-  for (const net of design.nets) {
+  for (const net of flatNets(design)) {
     if (net.class === "power" || net.class === "ground") continue;
     const ids = [...new Set(net.nodes.map((n) => refToBlock.get(n.ref)).filter(Boolean) as string[])];
     for (let i = 0; i < ids.length; i++) {

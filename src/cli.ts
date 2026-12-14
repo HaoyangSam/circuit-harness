@@ -111,7 +111,9 @@ async function cmdBuild(path: string, flags: Map<string, string | boolean>) {
 
   banner("③ 排版与渲染");
   console.log(
-    `  画布 ${Math.round(result.layout.width)} × ${Math.round(result.layout.height)} · ${result.layout.components.length} 器件 · ${result.layout.wires.length} 条走线`,
+    `  画布 ${Math.round(result.layout.width)} × ${Math.round(result.layout.height)} · ${result.layout.components.length} 器件 · ${result.layout.wires.length} 条走线${
+      result.sheets.length > 1 ? ` · ${result.sheets.length} 页（${result.sheets.map((s) => s.name).join(" / ")}）` : ""
+    }`,
   );
 
   banner("④ 写出产物");

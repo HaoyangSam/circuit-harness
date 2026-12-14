@@ -2,15 +2,21 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Design } from "./ir/schema.js";
 import { normalizeDesign } from "./ir/schema.js";
-import { resolveDesign, type DesignModel } from "./model.js";
+import { resolveDesign, buildSheetModels, type DesignModel } from "./model.js";
 import { runChecks, summarize } from "./check/rules.js";
 import { checkLayout } from "./check/layout.js";
 import { autoRepair, type RepairLogEntry, type RepairViolation } from "./check/repair.js";
-import { layoutSchematic, type SchematicLayout } from "./layout/schematic.js";
+import { layoutSheets, type SchematicLayout, type SheetLayout } from "./layout/schematic.js";
 import { layoutBlocks } from "./layout/block.js";
 import { renderSchematic } from "./render/schematic.js";
 import { renderBlock } from "./render/block.js";
-import { emitKiCadNetlist, emitKiCadSch, emitKiCadSymLib, SYM_LIB_TABLE } from "./emit/kicad.js";
+import {
+  emitKiCadNetlist,
+  emitKiCadProject,
+  emitKiCadSch,
+  emitKiCadSymLib,
+  SYM_LIB_TABLE,
+} from "./emit/kicad.js";
 import { emitSpiceNetlist } from "./emit/spice.js";
 import {
   bomCsv,
@@ -33,7 +39,10 @@ export interface BuildOptions {
 export interface BuildResult {
   design: Design;
   model: DesignModel;
+  /** 第 1 页的布局（单页兼容） */
   layout: SchematicLayout;
+  /** 按页布局，多页时每页一份 */
+  sheets: SheetLayout[];
   issuesBefore: Issue[];
   issuesAfter: Issue[];
   repairs: RepairLogEntry[];
@@ -44,24 +53,30 @@ export interface BuildResult {
 
 function artifactSet(
   model: DesignModel,
-  layout: SchematicLayout,
+  sheets: SheetLayout[],
   issues: Issue[],
   before: Issue[],
   repairs: RepairLogEntry[],
   skipped: RepairViolation[],
 ) {
-  const schematicSvg = renderSchematic(model, layout);
+  const multi = sheets.length > 1;
+  const sheetSvg = (i: number) =>
+    renderSchematic(
+      sheets[i].model,
+      sheets[i].layout,
+      multi ? { name: sheets[i].name, index: i + 1, total: sheets.length } : undefined,
+    );
+  const schematicSvg = sheetSvg(0);
   const blockSvg = renderBlock(model, layoutBlocks(model));
-  const guide = buildGuide({ model, layout, fullSvg: schematicSvg, issues });
+  const guide = buildGuide({ model, layout: sheets[0].layout, fullSvg: schematicSvg, issues });
 
   const files: Record<string, string> = {
     "schematic.svg": schematicSvg,
     "block.svg": blockSvg,
     "design.json": JSON.stringify(model.design, null, 2),
-    "design.kicad_sch": emitKiCadSch(model, layout),
     "design.net": emitKiCadNetlist(model),
     "design.cir": emitSpiceNetlist(model).netlist,
-    "harness.kicad_sym": emitKiCadSymLib(layout),
+    "harness.kicad_sym": emitKiCadSymLib(sheets.map((s) => s.layout)),
     "sym-lib-table": SYM_LIB_TABLE,
     "design.kicad_pro": `{\n  "meta": { "filename": "design.kicad_pro", "version": 1 }\n}\n`,
     "bom.csv": bomCsv(model),
@@ -81,6 +96,16 @@ function artifactSet(
       repairs,
     }),
   };
+
+  if (multi) {
+    sheets.forEach((s, i) => {
+      files[`schematic-${s.id}.svg`] = sheetSvg(i);
+    });
+    Object.assign(files, emitKiCadProject(model, sheets));
+  } else {
+    files["design.kicad_sch"] = emitKiCadSch(model, sheets[0].layout);
+  }
+
   for (const [name, svg] of Object.entries(guide.steps)) files[name] = svg;
 
   if (repairs.length || skipped.length) {
@@ -120,11 +145,11 @@ export function buildDesign(input: unknown, opts: BuildOptions = {}): BuildResul
   }
 
   const model = resolveDesign(design);
-  const layout = layoutSchematic(model);
-  const issuesAfter = [...runChecks(model), ...checkLayout(layout).slice(0, 12)];
-  const files = artifactSet(model, layout, issuesAfter, issuesBefore, repairs, skippedRepairs);
+  const sheets = layoutSheets(buildSheetModels(model));
+  const issuesAfter = [...runChecks(model), ...sheets.flatMap((s) => checkLayout(s.layout)).slice(0, 12)];
+  const files = artifactSet(model, sheets, issuesAfter, issuesBefore, repairs, skippedRepairs);
 
-  return { design, model, layout, issuesBefore, issuesAfter, repairs, skippedRepairs, files };
+  return { design, model, layout: sheets[0].layout, sheets, issuesBefore, issuesAfter, repairs, skippedRepairs, files };
 }
 
 export function writeFiles(dir: string, files: Record<string, string>): string[] {

@@ -1,4 +1,4 @@
-import type { DesignModel, ResolvedComponent, ResolvedNet } from "../model.js";
+import type { DesignModel, ResolvedComponent, ResolvedNet, SheetModel } from "../model.js";
 import { GRID, PIN_LEN, type PinGeom, type SymbolGeom } from "../library/symbols.js";
 import type { NetClass } from "../ir/schema.js";
 
@@ -67,6 +67,15 @@ export interface SchematicLayout {
   labels: NetLabel[];
   width: number;
   height: number;
+}
+
+/** 一页的原理图布局 */
+export interface SheetLayout {
+  id: string;
+  name: string;
+  title?: string;
+  model: DesignModel;
+  layout: SchematicLayout;
 }
 
 /** 2 脚直插式元件在「两端都是电源/地」时竖放，符合工程习惯 */
@@ -369,6 +378,17 @@ export function layoutSchematic(model: DesignModel, opts: LayoutOptions = {}): S
     width: Math.max(pageW, 600),
     height: Math.max(pageH, 400),
   };
+}
+
+/** 按页布局：每页独立网格，互不影响 */
+export function layoutSheets(sheets: SheetModel[], opts: LayoutOptions = {}): SheetLayout[] {
+  return sheets.map((s) => ({
+    id: s.id,
+    name: s.name,
+    title: s.title,
+    model: s.model,
+    layout: layoutSchematic(s.model, opts),
+  }));
 }
 
 export { GRID, PIN_LEN };

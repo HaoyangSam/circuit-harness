@@ -60,9 +60,27 @@ export const NetSchema = z.object({
   name: z.string().min(1),
   class: NetClassSchema.default("signal"),
   voltage: z.number().optional(),
+  /**
+   * true 表示这个网名只在本页内有效。
+   * 默认 false：同名网络跨页合并，相当于全局网标（VCC/GND/SDA/SCL 这类）。
+   */
+  local: z.boolean().default(false),
   nodes: z.array(NetNodeSchema).default([]),
 });
 export type IRNet = z.infer<typeof NetSchema>;
+
+/** 原理图分页。多页时顶层 components / nets 必须留空，内容放进各页。 */
+export const SheetSchema = z.object({
+  id: z
+    .string()
+    .regex(/^[A-Za-z][A-Za-z0-9_-]*$/, "页 id 需以字母开头，只能含字母、数字、_ 和 -"),
+  name: z.string().min(1),
+  /** 页面副标题，渲染在图框里；缺省用 requirements.title */
+  title: z.string().optional(),
+  components: z.array(ComponentSchema).default([]),
+  nets: z.array(NetSchema).default([]),
+});
+export type IRSheet = z.infer<typeof SheetSchema>;
 
 export const BlockKindSchema = z.enum([
   "power",
@@ -122,33 +140,87 @@ export const DesignSchema = z.object({
     kicadVersion: z.number().int().min(6).max(9).default(8),
   }),
   requirements: RequirementsSchema,
-  components: z.array(ComponentSchema).min(1),
+  components: z.array(ComponentSchema).default([]),
   nets: z.array(NetSchema).default([]),
+  /** 多页原理图；为空时用顶层 components / nets 视为单页 */
+  sheets: z.array(SheetSchema).default([]),
   blocks: z.array(BlockSchema).default([]),
   links: z.array(LinkSchema).default([]),
   layoutHints: LayoutHintsSchema.default({ flow: "left_to_right", zones: [] }),
 }).superRefine((d, ctx) => {
-  // 结构性防御：一个引脚只能属于一个网络。
-  // 靠提示词约束模型并不可靠，这里直接拒绝，让它必须改。
-  const owners = new Map<string, string[]>();
-  for (const net of d.nets) {
-    for (const node of net.nodes) {
-      const key = `${node.ref}.${node.pin}`;
-      const list = owners.get(key) ?? [];
-      list.push(net.name);
-      owners.set(key, list);
-    }
-  }
-  const dups = [...owners.entries()].filter(([, nets]) => nets.length > 1);
-  if (dups.length) {
+  if (d.sheets.length && (d.components.length || d.nets.length)) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      path: ["nets"],
-      message: `引脚被重复连接到多个网络（每个引脚只能属于一个网络）：${dups
-        .slice(0, 6)
-        .map(([pin, nets]) => `${pin} 同时在 ${nets.join(" / ")}`)
-        .join("；")}`,
+      path: ["sheets"],
+      message: "用了 sheets 分页后，顶层 components / nets 必须留空（把内容放进对应页）",
     });
+  }
+
+  const containers = d.sheets.length
+    ? d.sheets.map((s) => ({ label: `页 ${s.id}`, components: s.components, nets: s.nets }))
+    : [{ label: "根页", components: d.components, nets: d.nets }];
+
+  const total = containers.reduce((n, c) => n + c.components.length, 0);
+  if (total === 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["components"],
+      message: "至少需要一个元器件",
+    });
+  }
+
+  const seenIds = new Set<string>();
+  for (const s of d.sheets) {
+    if (seenIds.has(s.id)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["sheets"],
+        message: `页 id 重复：${s.id}`,
+      });
+    }
+    seenIds.add(s.id);
+  }
+
+  // 位号跨页也必须全局唯一，否则网表 / 封装会撞车
+  const refSheet = new Map<string, string>();
+  for (const c of containers) {
+    for (const comp of c.components) {
+      const prev = refSheet.get(comp.ref);
+      if (prev) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["components"],
+          message: `位号 ${comp.ref} 在 ${prev} 和 ${c.label} 重复定义`,
+        });
+      } else {
+        refSheet.set(comp.ref, c.label);
+      }
+    }
+  }
+
+  // 结构性防御：同一页内一个引脚只能属于一个网络。
+  // 靠提示词约束模型并不可靠，这里直接拒绝，让它必须改。
+  for (const c of containers) {
+    const owners = new Map<string, string[]>();
+    for (const net of c.nets) {
+      for (const node of net.nodes) {
+        const key = `${node.ref}.${node.pin}`;
+        const list = owners.get(key) ?? [];
+        list.push(net.name);
+        owners.set(key, list);
+      }
+    }
+    const dups = [...owners.entries()].filter(([, nets]) => nets.length > 1);
+    if (dups.length) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["nets"],
+        message: `${c.label}里引脚被重复连接到多个网络（每个引脚只能属于一个网络）：${dups
+          .slice(0, 6)
+          .map(([pin, nets]) => `${pin} 同时在 ${nets.join(" / ")}`)
+          .join("；")}`,
+      });
+    }
   }
 });
 export type Design = z.infer<typeof DesignSchema>;
@@ -165,4 +237,39 @@ export function describeParseError(e: unknown): string {
 
 export function normalizeDesign(input: unknown): Design {
   return DesignSchema.parse(input);
+}
+
+/** 展开后的单页视图：单页设计把顶层内容包成默认页 */
+export interface DesignSheetView {
+  id: string;
+  name: string;
+  title?: string;
+  components: IRComponent[];
+  nets: IRNet[];
+}
+
+/** 统一读取页结构：多页用 sheets；单页把顶层 components / nets 视为第 1 页 */
+export function designSheets(design: Design): DesignSheetView[] {
+  if (design.sheets.length) {
+    return design.sheets.map((s) => ({
+      id: s.id,
+      name: s.name,
+      title: s.title,
+      components: s.components,
+      nets: s.nets,
+    }));
+  }
+  return [
+    {
+      id: "root",
+      name: "Main",
+      title: design.requirements.title,
+      components: design.components,
+      nets: design.nets,
+    },
+  ];
+}
+
+export function isMultiSheet(design: Design): boolean {
+  return design.sheets.length > 1;
 }

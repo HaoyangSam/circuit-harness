@@ -1,0 +1,48 @@
+{
+  "meta": {
+    "name": "反例：跨页同名网络类别冲突",
+    "rev": 1
+  },
+  "requirements": {
+    "title": "同名网络在两页分别标成 signal / power",
+    "summary": "用来验证 ERC031：跨页同名网络会自动合并，类别或电压必须一致。",
+    "rails": []
+  },
+  "sheets": [
+    {
+      "id": "a",
+      "name": "第一页",
+      "components": [{ "ref": "R1", "part": "R-0402", "value": "1k" }],
+      "nets": [
+        {
+          "name": "SIG",
+          "class": "signal",
+          "nodes": [{ "ref": "R1", "pin": "1" }]
+        },
+        {
+          "name": "GND",
+          "class": "ground",
+          "nodes": [{ "ref": "R1", "pin": "2" }]
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "name": "第二页",
+      "components": [{ "ref": "C1", "part": "C-0402-100N" }],
+      "nets": [
+        {
+          "name": "SIG",
+          "class": "power",
+          "voltage": 3.3,
+          "nodes": [{ "ref": "C1", "pin": "1" }]
+        },
+        {
+          "name": "GND",
+          "class": "ground",
+          "nodes": [{ "ref": "C1", "pin": "2" }]
+        }
+      ]
+    }
+  ]
+}

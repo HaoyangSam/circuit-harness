@@ -180,7 +180,17 @@ function drawFlag(f: SchematicLayout["flags"][number]): string {
   return g.join("");
 }
 
-export function renderSchematic(model: DesignModel, layout: SchematicLayout): string {
+export interface SheetCaption {
+  name: string;
+  index: number;
+  total: number;
+}
+
+export function renderSchematic(
+  model: DesignModel,
+  layout: SchematicLayout,
+  sheet?: SheetCaption,
+): string {
   const { width: W, height: H } = layout;
 
   const wires = layout.wires
@@ -239,7 +249,9 @@ ${labels}
   <rect x="0" y="0" width="${titleBlockW}" height="${titleBlockH}" class="tbline"/>
   <text class="title" x="10" y="20">${esc(model.design.meta.name)}</text>
   <text class="sub" x="10" y="38">${esc(model.design.requirements.title)}</text>
-  <text class="sub" x="10" y="54">Rev ${model.design.meta.rev} · ${model.components.length} 器件 · ${model.nets.length} 网络</text>
+  <text class="sub" x="10" y="54">Rev ${model.design.meta.rev} · ${model.components.length} 器件 · ${model.nets.length} 网络${
+    sheet && sheet.total > 1 ? ` · 第 ${sheet.index}/${sheet.total} 页 ${esc(sheet.name)}` : ""
+  }</text>
   <text class="sub" x="10" y="69">${today} · circuit-harness</text>
 </g>
 </svg>`;

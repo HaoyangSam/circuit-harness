@@ -4,6 +4,37 @@ import { resolveDesign } from "../model.js";
 import { getPart } from "../library/parts.js";
 import { runChecks } from "./rules.js";
 
+interface SheetContainer {
+  id: string;
+  components: Design["components"];
+  nets: Design["nets"];
+}
+
+/** 单页设计把顶层内容当成一页；多页按 sheets 分容器 */
+function containers(design: Design): SheetContainer[] {
+  if (design.sheets.length) {
+    return design.sheets.map((s) => ({ id: s.id, components: s.components, nets: s.nets }));
+  }
+  return [{ id: "root", components: design.components, nets: design.nets }];
+}
+
+function allComponents(design: Design): Design["components"] {
+  return containers(design).flatMap((c) => c.components);
+}
+
+function allNets(design: Design): Design["nets"] {
+  return containers(design).flatMap((c) => c.nets);
+}
+
+function containerOf(design: Design, sheetId?: string): SheetContainer {
+  const list = containers(design);
+  return (sheetId && list.find((c) => c.id === sheetId)) || list[0];
+}
+
+function sheetOfRef(design: Design, ref: string): string | undefined {
+  return containers(design).find((c) => c.components.some((x) => x.ref === ref))?.id;
+}
+
 export interface RepairLogEntry {
   round: number;
   code: string;
@@ -39,16 +70,16 @@ export interface RepairResult {
 export function guardRepair(design: Design, a: RepairAction): string | null {
   switch (a.kind) {
     case "add_component": {
-      if (design.components.some((c) => c.ref === a.ref)) return `${a.ref} 已存在，不能重复添加`;
+      if (allComponents(design).some((c) => c.ref === a.ref)) return `${a.ref} 已存在，不能重复添加`;
       if (!getPart(a.part)) return `器件库没有 ${a.part}`;
       return null;
     }
     case "add_net": {
-      if (design.nets.some((n) => n.name === a.name)) return `网络 ${a.name} 已存在`;
+      if (allNets(design).some((n) => n.name === a.name)) return `网络 ${a.name} 已存在`;
       return null;
     }
     case "connect_node": {
-      const owner = design.nets.find((n) => n.nodes.some((x) => x.ref === a.ref && x.pin === a.pin));
+      const owner = allNets(design).find((n) => n.nodes.some((x) => x.ref === a.ref && x.pin === a.pin));
       if (owner && owner.name !== a.net) {
         return `${a.ref}.${a.pin} 已属于 ${owner.name}，改接到 ${a.net} 会破坏既有连接`;
       }
@@ -59,7 +90,7 @@ export function guardRepair(design: Design, a: RepairAction): string | null {
     case "replace_part": {
       const part = getPart(a.part);
       if (!part) return `器件库没有 ${a.part}`;
-      const used = design.nets.flatMap((n) =>
+      const used = allNets(design).flatMap((n) =>
         n.nodes.filter((x) => x.ref === a.ref).map((x) => x.pin),
       );
       const missing = used.filter((p) => !part.pins.some((pp) => pp.num === p));
@@ -69,7 +100,7 @@ export function guardRepair(design: Design, a: RepairAction): string | null {
       return null;
     }
     case "drop_net": {
-      const net = design.nets.find((n) => n.name === a.name);
+      const net = allNets(design).find((n) => n.name === a.name);
       if (!net) return `网络 ${a.name} 不存在`;
       if (net.nodes.length > 0) {
         return `网络 ${a.name} 还有 ${net.nodes.length} 个连接点，删除等于把悬空引脚藏起来`;
@@ -80,9 +111,9 @@ export function guardRepair(design: Design, a: RepairAction): string | null {
       // 封装名不影响连通性，允许修正
       return null;
     case "set_net_class": {
-      const net = design.nets.find((n) => n.name === a.name);
+      const net = allNets(design).find((n) => n.name === a.name);
       if (!net) return `网络 ${a.name} 不存在`;
-      if (net.nodes.length > 0) {
+      if (allNets(design).some((n) => n.name === a.name && n.nodes.length > 0)) {
         return `网络 ${a.name} 已有连接，改类别会改变电气规则的判定口径`;
       }
       return null;
@@ -94,7 +125,16 @@ function clone(d: Design): Design {
   return JSON.parse(JSON.stringify(d)) as Design;
 }
 
-export function applyRepair(design: Design, actions: RepairAction[]): RepairViolation[] {
+export interface RepairContext {
+  /** 问题所在页的提示（通常取 anchor.ref 所在页） */
+  sheet?: string;
+}
+
+export function applyRepair(
+  design: Design,
+  actions: RepairAction[],
+  ctx: RepairContext = {},
+): RepairViolation[] {
   const violations: RepairViolation[] = [];
   for (const a of actions) {
     const reason = guardRepair(design, a);
@@ -104,30 +144,43 @@ export function applyRepair(design: Design, actions: RepairAction[]): RepairViol
     }
     switch (a.kind) {
       case "add_component": {
-        if (design.components.some((c) => c.ref === a.ref)) break;
-        design.components.push({
+        if (allComponents(design).some((c) => c.ref === a.ref)) break;
+        const target = containerOf(design, a.sheet ?? ctx.sheet);
+        target.components.push({
           ref: a.ref,
           part: a.part,
           value: a.value,
-          sheet: a.sheet ?? "root",
+          sheet: target.id,
         });
         break;
       }
       case "add_net": {
-        if (design.nets.some((n) => n.name === a.name)) break;
-        design.nets.push({ name: a.name, class: a.cls, voltage: a.voltage, nodes: a.nodes });
+        if (allNets(design).some((n) => n.name === a.name)) break;
+        const target = containerOf(design, ctx.sheet);
+        target.nets.push({ name: a.name, class: a.cls, voltage: a.voltage, local: false, nodes: a.nodes });
         break;
       }
       case "connect_node": {
-        let net = design.nets.find((n) => n.name === a.net);
+        // 优先接到「器件所在页」的同名网络；该页还没声明就补一份全局网络声明
+        const target = containerOf(design, sheetOfRef(design, a.ref) ?? ctx.sheet);
+        let net = target.nets.find((n) => n.name === a.net);
         if (!net) {
-          net = { name: a.net, class: "signal", nodes: [] };
-          design.nets.push(net);
+          const anywhere = allNets(design).find((n) => n.name === a.net);
+          net = {
+            name: a.net,
+            class: anywhere?.class ?? "signal",
+            voltage: anywhere?.voltage,
+            local: false,
+            nodes: [],
+          };
+          target.nets.push(net);
         }
         // 同一引脚只能属于一个网络：先从其他网络里摘掉
-        for (const other of design.nets) {
-          if (other.name === a.net) continue;
-          other.nodes = other.nodes.filter((n) => !(n.ref === a.ref && n.pin === a.pin));
+        for (const c of containers(design)) {
+          for (const other of c.nets) {
+            if (other === net) continue;
+            other.nodes = other.nodes.filter((n) => !(n.ref === a.ref && n.pin === a.pin));
+          }
         }
         if (!net.nodes.some((n) => n.ref === a.ref && n.pin === a.pin)) {
           net.nodes.push({ ref: a.ref, pin: a.pin });
@@ -135,24 +188,26 @@ export function applyRepair(design: Design, actions: RepairAction[]): RepairViol
         break;
       }
       case "replace_part": {
-        const c = design.components.find((x) => x.ref === a.ref);
+        const c = allComponents(design).find((x) => x.ref === a.ref);
         if (c) c.part = a.part;
         break;
       }
       case "drop_net": {
-        design.nets = design.nets.filter((n) => n.name !== a.name);
+        for (const c of containers(design)) c.nets = c.nets.filter((n) => n.name !== a.name);
         break;
       }
       case "set_footprint": {
-        const c = design.components.find((x) => x.ref === a.ref);
+        const c = allComponents(design).find((x) => x.ref === a.ref);
         if (c) c.footprint = a.footprint;
         break;
       }
       case "set_net_class": {
-        const n = design.nets.find((x) => x.name === a.name);
-        if (n) {
-          n.class = a.cls;
-          if (a.voltage !== undefined) n.voltage = a.voltage;
+        for (const c of containers(design)) {
+          for (const n of c.nets) {
+            if (n.name !== a.name) continue;
+            n.class = a.cls;
+            if (a.voltage !== undefined) n.voltage = a.voltage;
+          }
         }
         break;
       }
@@ -203,7 +258,9 @@ export function autoRepair(design: Design, maxRounds = 6): RepairResult {
       if (seen.has(sig) || blocked.has(sig)) continue;
       seen.add(sig);
 
-      const violations = applyRepair(current, issue.repair!);
+      const violations = applyRepair(current, issue.repair!, {
+        sheet: issue.anchor.ref ? model.byRef.get(issue.anchor.ref)?.sheet : undefined,
+      });
       if (violations.length) {
         for (const v of violations) {
           skipped.push({ code: issue.code, label: v.label, reason: v.reason });

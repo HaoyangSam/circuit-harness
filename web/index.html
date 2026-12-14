@@ -117,6 +117,8 @@
   .tabs{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line);background:#FAFAFB;flex:none}
   .tab{padding:5px 11px;border-radius:7px;font-size:12.5px;color:var(--muted);cursor:pointer;border:1px solid transparent}
   .tab.active{background:#fff;border-color:var(--line);color:var(--ink);font-weight:600}
+  .sheet-sel{margin-left:auto;padding:4px 8px;border-radius:7px;border:1px solid var(--line);background:#fff;
+             font-size:12px;color:var(--ink);max-width:180px}
   .stage{position:relative;flex:1;min-height:0;overflow:hidden;background:
          radial-gradient(circle at 1px 1px,#E9EBEF 1px,transparent 0) 0 0/18px 18px,#FCFCFD}
   .stage img{transform-origin:0 0;position:absolute;top:0;left:0;cursor:grab;background:#fff;
@@ -223,6 +225,7 @@
       <div class="tab" data-view="block">系统框图</div>
       <div class="tab" data-view="guide">复刻手册</div>
       <div class="tab" data-view="ir">Design IR</div>
+      <select id="sheetSel" class="sheet-sel" hidden title="切换原理图页"></select>
     </div>
     <div class="stage" id="stage">
       <div class="empty" id="empty">还没有产物<br/>发送需求或点「Design IR → 重新出图」</div>
@@ -278,6 +281,8 @@ let presets = [];
 let scale = 1, tx = 0, ty = 0, dragging = false, lastX = 0, lastY = 0;
 let currentView = "schematic";
 let lastDesign = null;
+let lastSheets = [];
+let activeSheet = 0;
 let running = false;
 
 /* ---------------- 通用 ---------------- */
@@ -552,6 +557,19 @@ function applyTransform() {
   document.querySelector('[data-z="reset"]').textContent = Math.round(scale * 100) + "%";
 }
 
+function syncSheetOptions() {
+  const sel = $("sheetSel");
+  if (!sel) return;
+  sel.innerHTML = lastSheets.map((s, i) => `<option value="${i}">${s.name}</option>`).join("");
+  sel.hidden = lastSheets.length < 2;
+  if (activeSheet >= lastSheets.length) activeSheet = 0;
+  sel.value = String(activeSheet);
+  sel.onchange = () => {
+    activeSheet = Number(sel.value);
+    if (currentView === "schematic") showView("schematic");
+  };
+}
+
 function showView(view) {
   currentView = view;
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.view === view));
@@ -586,7 +604,10 @@ function showView(view) {
   empty.style.display = "none";
   img.style.display = "block";
   img.style.width = "auto";
-  img.src = (view === "block" ? "/files/block.svg" : "/files/schematic.svg") + "?t=" + Date.now();
+  const sheet = lastSheets[activeSheet];
+  const schematicFile =
+    sheet && lastSheets.length > 1 ? `/files/schematic-${sheet.id}.svg` : "/files/schematic.svg";
+  img.src = (view === "block" ? "/files/block.svg" : schematicFile) + "?t=" + Date.now();
   img.onload = () => {
     if (view === "schematic") {
       const box = stage.getBoundingClientRect();
@@ -902,6 +923,8 @@ async function build(bubble) {
     if (!data.ok) throw new Error(data.error || "生成失败");
     lastDesign = data.design;
     $("spec").value = JSON.stringify(data.design, null, 2);
+    lastSheets = data.sheets || [];
+    syncSheetOptions();
     renderFiles(data.files || []);
     setChip("chipParts", "器件", data.summary.components);
     setChip("chipErr", "错误", data.summary.errors, data.summary.errors ? "err" : "ok");
