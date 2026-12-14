@@ -1,5 +1,6 @@
 import { buildSheetModels, type DesignModel, type SheetModel } from "../model.js";
 import { layoutSchematic, GRID, type PinPt } from "../layout/schematic.js";
+import { layoutA4Sheet } from "../layout/a4.js";
 import { PIN_LEN } from "../library/symbols.js";
 import { footprintFor, type FootprintSource } from "./footprints.js";
 import type { EpruPart, NetWire } from "./epru.js";
@@ -24,6 +25,8 @@ export interface DesignEpro2Page {
   parts: EpruPart[];
   placement: Array<{ name: string; x: number; y: number }>;
   nets: NetWire[];
+  /** 功能块外框与块标题，画在原理图页上 */
+  blocks?: Array<{ label: string; x0: number; y0: number; x1: number; y1: number }>;
   /** 没接任何网络的引脚（"U1.2"），导出时会挂非连接标识 */
   unusedPins: string[];
 }
@@ -67,7 +70,7 @@ export function buildDesignEpro2(model: DesignModel): DesignEpro2 {
   const built = sheets.map((sheet, i) => {
     // 隐式单页仍叫 P1；显式多页优先用页标题，其次页名
     const raw = sheet.id === "root" ? "P1" : sheet.title || sheet.name || `P${i + 1}`;
-    return buildPage(sheet, uniqueTitle(raw, seenTitles));
+    return buildPageA4(sheet, uniqueTitle(raw, seenTitles));
   });
 
   const pages = built.map((b) => b.page);
@@ -253,6 +256,148 @@ function buildPage(sheet: SheetModel, title: string): BuiltPage {
     page: { id: sheet.id, title, parts, placement, nets, unusedPins },
     coverage,
   };
+}
+
+/**
+ * A4 版排版：功能块 2×2 / 3×2 网格，块内双列，块标题画在框下方。
+ * 线只画「同块、同高、中间没有器件」的两脚网络，其余全部用网标连接 ——
+ * 这是参考工程的做法，也是 A4 上唯一能同时保证密度和可读性的做法。
+ */
+function buildPageA4(sheet: SheetModel, title: string): BuiltPage {
+  const model = sheet.model;
+  const layout = layoutA4Sheet(sheet);
+
+  const parts: EpruPart[] = [];
+  const placement: DesignEpro2Page["placement"] = [];
+  const coverage: DesignEpro2["coverage"] = [];
+
+  for (const lc of layout.components) {
+    const comp = lc.comp;
+    const fp = footprintFor(comp.footprint, {
+      pins: comp.part.pins.map((p) => p.num),
+      sourceName: comp.part.footprintSource,
+    });
+    coverage.push({ ref: comp.ref, footprint: fp.name, source: fp.source });
+
+    const pins = lc.geom.pins.map((pin) => {
+      if (pin.dy !== 0) throw new Error(`${comp.ref} 的引脚 ${pin.num} 不是水平朝向，暂不支持竖放符号`);
+      return {
+        number: pin.num,
+        name: pin.name,
+        x: pin.x,
+        y: pin.y,
+        length: PIN_LEN,
+        rotation: (pin.dx < 0 ? 0 : 180) as 0 | 180,
+      };
+    });
+
+    parts.push({
+      name: comp.ref,
+      designator: comp.ref,
+      value: comp.value || comp.part.value || comp.part.mpn,
+      supplier:
+        comp.lcscVerified && comp.lcsc
+          ? { lcsc: comp.lcsc, mpn: comp.part.mpn, footprint: comp.lcscFootprint, manufacturer: comp.lcscManufacturer }
+          : undefined,
+      footprintName: fp.name,
+      pins,
+      pads: fp.pads,
+      body: [-lc.geom.w / 2, -lc.geom.h / 2, lc.geom.w / 2, lc.geom.h / 2],
+    });
+    placement.push({ name: comp.ref, x: lc.x, y: lc.y });
+  }
+
+  const pinPts = new Map<string, { ref: string; pin: string; x: number; y: number; dx: number; dy: number }>();
+  for (const lc of layout.components) {
+    for (const pin of lc.geom.pins) {
+      pinPts.set(`${lc.ref}:${pin.num}`, {
+        ref: lc.ref,
+        pin: pin.num,
+        x: lc.x + pin.x,
+        y: lc.y + pin.y,
+        dx: pin.dx,
+        dy: pin.dy,
+      });
+    }
+  }
+
+  const blockOf = new Map(layout.components.map((c) => [c.ref, c.blockId]));
+  const bodies = layout.components.map((c) => ({
+    ref: c.ref,
+    x0: c.x - c.w / 2,
+    x1: c.x + c.w / 2,
+    y0: c.y - c.h / 2,
+    y1: c.y + c.h / 2,
+  }));
+
+  const nets: NetWire[] = [];
+  const label = (name: string, p: { x: number; y: number; dx: number }) => {
+    const dir = p.dx >= 0 ? 1 : -1;
+    let endX = p.x + dir * GRID * 2;
+    if (endX < 44 || endX > 1130) endX = p.x - dir * GRID * 2;
+    nets.push({ net: name, segments: [[[p.x, p.y], [endX, p.y]]] });
+  };
+
+  for (const net of model.nets) {
+    const pts = net.nodes
+      .map((n) => pinPts.get(`${n.ref}:${n.pin}`))
+      .filter((p): p is NonNullable<typeof p> => Boolean(p));
+    if (!pts.length) continue;
+
+    if (pts.length === 1) {
+      if (net.local || net.sheets.length < 2) {
+        throw new Error(`网络 ${net.name} 只有 1 个引脚，其余引脚会悬空；先补全连接再导出`);
+      }
+      label(net.name, pts[0]);
+      continue;
+    }
+
+    if (pts.length === 2 && blockOf.get(pts[0].ref) === blockOf.get(pts[1].ref) && straightOkA4(pts[0], pts[1], bodies)) {
+      nets.push({ net: net.name, segments: [[[pts[0].x, pts[0].y], [pts[1].x, pts[1].y]]] });
+      continue;
+    }
+
+    for (const p of pts) label(net.name, p);
+  }
+
+  const used = new Set<string>();
+  for (const net of model.nets) for (const n of net.nodes) used.add(`${n.ref}.${n.pin}`);
+  const unusedPins: string[] = [];
+  for (const part of parts) {
+    for (const pin of part.pins) {
+      const label = `${part.name}.${pin.number}`;
+      if (!used.has(label)) unusedPins.push(label);
+    }
+  }
+
+  return {
+    page: {
+      id: sheet.id,
+      title,
+      parts,
+      placement,
+      nets,
+      blocks: layout.blocks.map((b) => ({ label: b.label, x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 })),
+      unusedPins,
+    },
+    coverage,
+  };
+}
+
+/** 同块两脚、同高、中间没有别的器件本体时，直接拉一条水平线 */
+function straightOkA4(
+  a: { ref: string; x: number; y: number },
+  b: { ref: string; x: number; y: number },
+  bodies: Array<{ ref: string; x0: number; x1: number; y0: number; y1: number }>,
+): boolean {
+  if (Math.abs(a.y - b.y) > 0.5) return false;
+  const lo = Math.min(a.x, b.x);
+  const hi = Math.max(a.x, b.x);
+  for (const body of bodies) {
+    if (body.ref === a.ref || body.ref === b.ref) continue;
+    if (a.y > body.y0 && a.y < body.y1 && hi > body.x0 && lo < body.x1) return false;
+  }
+  return true;
 }
 
 function clean(segments: Segment[]): Segment[] {

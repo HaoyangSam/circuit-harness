@@ -112,8 +112,8 @@ run("单页剩一个引脚的跨页网络：每页拉网标短线", () => {
   if (pages.length !== 2) problems.push(`页数 ${pages.length}`);
   for (const p of pages) {
     if (!p.nets.includes("SIG")) problems.push(`页 ${p.title} 缺 SIG`);
-    const sigWires = p.wires; // 每页只有 5V/GND/SIG 三条网络
-    if (sigWires !== 3) problems.push(`页 ${p.title} 有 ${sigWires} 条导线，期望 3`);
+    const sigWires = p.wires; // 每条网络在每个引脚处拉一段网标短线
+    if (sigWires < 3) problems.push(`页 ${p.title} 只有 ${sigWires} 条导线，至少要有 5V/GND/SIG 三条`);
   }
   const check = checkEpru(out.text, { expectedPages: 2, required: requiredOf(built.model) });
   if (!check.ok) problems.push(...check.problems);
@@ -152,6 +152,41 @@ run("四脚轻触开关：封装焊盘号必须能对上符号引脚", () => {
     }
   }
   if (!found) problems.push("templates-stm32 里没有找到 SW 器件，用例失去意义");
+  return problems;
+});
+
+run("PCB 层栈：顶/底层、丝印、阻焊、锡膏、装配、外形、焊接悬空", () => {
+  const built = buildFrom("examples/stm32-min.json");
+  const d = buildDesignEpro2(built.model);
+  const out = writeEpro2("out/_check-multipage/regression-pcb-layers", { title: "pcb-layers", pages: d.pages });
+  const docs = parseEpru(out.text);
+  const problems: string[] = [];
+  const pcb = docs.find((x) => x.docType === "PCB");
+  if (!pcb) return ["没有生成 PCB 文档"];
+  const layers = pcb.records.filter((r) => r.type === "LAYER");
+  if (layers.length !== 60) problems.push(`PCB 层数 ${layers.length}，期望 60`);
+  const names = new Set(layers.map((r) => r.payload?.layerName));
+  for (const name of [
+    "Top Layer",
+    "Bottom Layer",
+    "Top Silkscreen Layer",
+    "Bottom Silkscreen Layer",
+    "Top Solder Mask Layer",
+    "Bottom Solder Mask Layer",
+    "Top Paste Mask Layer",
+    "Bottom Paste Mask Layer",
+    "Top Assembly Layer",
+    "Bottom Assembly Layer",
+    "Board Outline Layer",
+    "Component Shape Layer",
+    "Component Marking Layer",
+    "Pin Soldering Layer",
+    "Pin Floating Layer",
+    "Hole Layer",
+    "Ratline Layer",
+  ]) {
+    if (!names.has(name)) problems.push(`缺层 ${name}`);
+  }
   return problems;
 });
 

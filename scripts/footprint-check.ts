@@ -64,6 +64,11 @@ for (const r of resolved) {
   const pads = (mod.match(/\(pad /g) ?? []).length;
   if (pads !== r.geom.pads.length) fail(`${r.geom.name} 生成的 .kicad_mod 焊盘数 ${pads} ≠ ${r.geom.pads.length}`);
   if (/NaN|undefined/.test(mod)) fail(`${r.geom.name} 生成的 .kicad_mod 含非法数值`);
+  for (const layer of ["F.SilkS", "F.Fab", "F.CrtYd"]) {
+    if (!new RegExp(`\\(fp_rect[^\\n]*\\(layer "${layer.replace(".", "\\.")}"\\)`).test(mod)) {
+      fail(`${r.geom.name} 生成的 .kicad_mod 缺少 ${layer} 外框`);
+    }
+  }
   modChecked++;
 }
 pass(`生成 .kicad_mod 抽查 ${modChecked} 个`);

@@ -61,6 +61,10 @@ function padToKicad(pad: EpruPad): string {
   return `  (pad ${JSON.stringify(pad.number)} smd ${shape} ${at} ${size} (layers ${layers}))`;
 }
 
+function rect(layer: string, x0: number, y0: number, x1: number, y1: number, width: number): string {
+  return `  (fp_rect (start ${mm(x0)} ${mm(y0)}) (end ${mm(x1)} ${mm(y1)}) (stroke (width ${width}) (type solid)) (fill none) (layer "${layer}"))`;
+}
+
 /** 单个封装 → .kicad_mod 文本（KiCad 8 起的 s-expression 格式，新版本可直接读） */
 export function footprintToKicadMod(geom: FootprintGeom): string {
   if (!geom.pads.length) throw new Error(`封装 ${geom.name} 没有任何焊盘，无法生成 .kicad_mod`);
@@ -68,6 +72,21 @@ export function footprintToKicadMod(geom: FootprintGeom): string {
     if (!(p.w > 0) || !(p.h > 0)) throw new Error(`封装 ${geom.name} 的焊盘 ${p.number} 尺寸非法（${p.w}×${p.h} mil）`);
   }
   const pads = geom.pads.map(padToKicad).join("\n");
+
+  // 封装外形：丝印框、装配框（F.Fab）、 courtyard（F.CrtYd）各自留不同余量。
+  // KiCad 的 y 轴向下，所以这里统一用 -y 后的坐标算包围盒。
+  const xs = geom.pads.flatMap((p) => [p.x - p.w / 2, p.x + p.w / 2]);
+  const ys = geom.pads.flatMap((p) => [-p.y - p.h / 2, -p.y + p.h / 2]);
+  const x0 = Math.min(...xs);
+  const x1 = Math.max(...xs);
+  const y0 = Math.min(...ys);
+  const y1 = Math.max(...ys);
+  const outline = [
+    rect("F.SilkS", x0 - 0.15, y0 - 0.15, x1 + 0.15, y1 + 0.15, 0.12),
+    rect("F.Fab", x0, y0, x1, y1, 0.1),
+    rect("F.CrtYd", x0 - 0.25, y0 - 0.25, x1 + 0.25, y1 + 0.25, 0.05),
+  ].join("\n");
+
   return [
     `(footprint ${JSON.stringify(geom.name)}`,
     "  (version 20240108)",
@@ -75,6 +94,7 @@ export function footprintToKicadMod(geom: FootprintGeom): string {
     '  (layer "F.Cu")',
     '  (fp_text reference "REF**" (at 0 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))',
     '  (fp_text value "VAL" (at 0 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))',
+    outline,
     pads,
     ")",
     "",

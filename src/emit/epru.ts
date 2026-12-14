@@ -134,6 +134,96 @@ const deviceUuidOf = (part: EpruPart) => uuidOf(`${part.name}:DEVICE`);
 /** 符号里第 index 个引脚的记录 id：每个脚占 4 个 z（PIN + 引脚名/引脚号/引脚类型） */
 const pinRecordId = (index: number) => `e${3 + index * 4}`;
 
+/* ---------------- PCB 文档的层栈 ---------------- */
+
+/**
+ * 立创 PCB 的完整层栈（与参考工程 `Pebby-Player` 的 60 条 LAYER 对齐）。
+ * 先建一个只有层、没有器件的 PCB 文档：转 PCB 时层管理器里就能看到
+ * 顶/底层、丝印、阻焊、锡膏、装配、板框、机械、钻孔、飞线、元件外形/标识、
+ * 引脚焊接/悬空、3D 等层，而不是只剩默认的两层铜。
+ */
+const PCB_LAYERS: Array<[number, string, string, boolean, boolean, string, string]> = [
+  [1, "TOP", "Top Layer", true, true, "#FF0000", "#7F0000"],
+  [2, "BOTTOM", "Bottom Layer", true, true, "#0000FF", "#00007F"],
+  [3, "TOP_SILK", "Top Silkscreen Layer", true, true, "#FFCC00", "#7F6600"],
+  [4, "BOT_SILK", "Bottom Silkscreen Layer", true, true, "#66CC33", "#336619"],
+  [5, "TOP_SOLDER_MASK", "Top Solder Mask Layer", true, true, "#800080", "#400040"],
+  [6, "BOT_SOLDER_MASK", "Bottom Solder Mask Layer", true, true, "#AA00FF", "#55007F"],
+  [7, "TOP_PASTE_MASK", "Top Paste Mask Layer", true, true, "#808080", "#404040"],
+  [8, "BOT_PASTE_MASK", "Bottom Paste Mask Layer", true, true, "#800000", "#400000"],
+  [9, "TOP_ASSEMBLY", "Top Assembly Layer", true, true, "#33CC99", "#19664C"],
+  [10, "BOT_ASSEMBLY", "Bottom Assembly Layer", true, true, "#5555FF", "#2A2A7F"],
+  [11, "OUTLINE", "Board Outline Layer", true, true, "#FF00FF", "#7F007F"],
+  [12, "MULTI", "Multi-Layer", true, true, "#C0C0C0", "#606060"],
+  [13, "DOCUMENT", "Document Layer", true, true, "#FFFFFF", "#7F7F7F"],
+  [14, "MECHANICAL", "Mechanical Layer", true, true, "#F022F0", "#781178"],
+  ...Array.from({ length: 32 }, (_, i) => [15 + i, "SIGNAL", `Inner${i + 1}`, false, false, "#999966", "#4C4C33"] as [number, string, string, boolean, boolean, string, string]),
+  [47, "HOLE", "Hole Layer", true, true, "#FFFFFF", "#7F7F7F"],
+  [48, "COMPONENT_SHAPE", "Component Shape Layer", true, true, "#00CCCC", "#006666"],
+  [49, "COMPONENT_MARKING", "Component Marking Layer", true, true, "#66FFCC", "#337F66"],
+  [50, "PIN_SOLDERING", "Pin Soldering Layer", true, true, "#CC9999", "#664C4C"],
+  [51, "PIN_FLOATING", "Pin Floating Layer", true, true, "#FF99FF", "#7F4C7F"],
+  [52, "COMPONENT_MODEL", "Component Model Layer", false, false, "#FFFFFF", "#7F7F7F"],
+  [53, "3D_SHELL_OUTLINE", "3D Shell Outline Layer", true, true, "#FFFFFF", "#7F7F7F"],
+  [54, "3D_SHELL_TOP", "3D Top Layer", true, true, "#FFFFFF", "#7F7F7F"],
+  [55, "3D_SHELL_BOTTOM", "3D Bottom Layer", true, true, "#FFFFFF", "#7F7F7F"],
+  [56, "DRILL_DRAWING", "Drill Drawing Layer", true, true, "#FFFFFF", "#7F7F7F"],
+  [57, "OTHER", "Ratline Layer", true, true, "#FFFFFF", "#7F7F7F"],
+  [58, "TOP_STIFFENER", "Top Stiffener Layer", false, false, "#FFFFFF", "#7F7F7F"],
+  [59, "BOTTOM_STIFFENER", "Bottom Stiffener Layer", false, false, "#FFFFFF", "#7F7F7F"],
+  [361, "SUBSTRATE", "Dielectric1", false, false, "#FFFFFF", "#7F7F7F"],
+];
+
+function pcbDoc(boardUuid: string): Doc {
+  return {
+    docType: "PCB",
+    uuid: uuidOf("pcb:1"),
+    records: [
+      {
+        type: "META",
+        id: "META",
+        payload: { title: "PCB1", parent: "", source: "", board: boardUuid, zIndex: null },
+      },
+      {
+        type: "CANVAS",
+        id: "CANVAS",
+        payload: {
+          originX: 0,
+          originY: 0,
+          unit: "mm",
+          gridXSize: 5,
+          gridYSize: 5,
+          snapXSize: 5,
+          snapYSize: 5,
+          altSnapXSize: 0.001,
+          altSnapYSize: 0.001,
+          gridType: "OUTLETS",
+          multiGridType: "NONE",
+          multiGridRatio: 5,
+          highlightValue: 0.5,
+          layerBrightness: "NORMAL",
+        },
+      },
+      { type: "ACTIVE_LAYER", id: "ACTIVE_LAYER", payload: { layerId: 1 } },
+      ...PCB_LAYERS.map(([layerId, layerType, layerName, use, show, activeColor, inactiveColor]) => ({
+        type: "LAYER",
+        id: `[\"LAYER\",${layerId}]`,
+        payload: {
+          layerType,
+          layerName,
+          use,
+          show,
+          locked: false,
+          activeColor,
+          activateTransparency: 1,
+          inactiveColor,
+          inactiveTransparency: 0.5,
+        },
+      })),
+    ],
+  };
+}
+
 /* ---------------- 封装文档 ---------------- */
 
 const LAYERS: Array<[number, string, string, string, string]> = [
@@ -235,6 +325,20 @@ function footprintDoc(part: EpruPart): Doc {
     toBuf(y1 + 2),
     toBuf(x0 - 2),
     toBuf(y0 - 2),
+  ]);
+  // 装配层（Top Assembly）：与器件外形分开，方便装配图只显示本体和位号
+  poly(9, 1, [
+    toBuf(x0 - 4),
+    toBuf(y0 - 4),
+    "L",
+    toBuf(x1 + 4),
+    toBuf(y0 - 4),
+    toBuf(x1 + 4),
+    toBuf(y1 + 4),
+    toBuf(x0 - 4),
+    toBuf(y1 + 4),
+    toBuf(x0 - 4),
+    toBuf(y0 - 4),
   ]);
 
   for (const [padIdx, pad] of part.pads.entries()) {
@@ -526,6 +630,8 @@ export interface Epro2Page {
   placement?: Array<{ name: string; x: number; y: number }>;
   wires?: Array<{ from: [string, string]; to: [string, string]; net: string }>;
   nets?: NetWire[];
+  /** 功能块外框与块标题；坐标是 10mil 单位 */
+  blocks?: Array<{ label: string; x0: number; y0: number; x1: number; y1: number }>;
   unusedPins?: string[];
 }
 
@@ -545,6 +651,8 @@ function schPageDoc(
   nets: NetWire[],
   schUuid: string,
   pageIndex: number,
+  pageCount: number,
+  projectTitle: string,
 ): Doc {
   const unusedPins = page.unusedPins ?? [];
   const records: Rec[] = [
@@ -555,6 +663,80 @@ function schPageDoc(
     },
     { type: "CANVAS", id: "CANVAS", payload: { originX: 0, originY: 0 } },
   ];
+
+  // 图框与标题栏：A4 横向 1170×825；内容区 44..1126 × 44..690，标题栏压在右下
+  const frameLine = (x1: number, y1: number, x2: number, y2: number, group: string) => {
+    records.push({
+      type: "LINE",
+      id: uuidOf(`frame:${pageIndex}:${group}:${records.length}`),
+      payload: {
+        fillColor: null,
+        fillStyle: null,
+        strokeColor: null,
+        strokeStyle: null,
+        strokeWidth: null,
+        startX: x1,
+        startY: y1,
+        endX: x2,
+        endY: y2,
+        lineGroup: uuidOf(`frame-group:${pageIndex}:${group}`),
+      },
+    });
+  };
+  const frameText = (x: number, y: number, value: string, size: number, align = "LEFT_BOTTOM") => {
+    records.push({
+      type: "TEXT",
+      id: uuidOf(`frame-text:${pageIndex}:${value}:${x}:${y}`),
+      payload: {
+        x,
+        y,
+        rotation: 0,
+        color: null,
+        fontFamily: null,
+        fontSize: size,
+        fontWeight: null,
+        italic: null,
+        underline: null,
+        align,
+        value,
+        fillColor: null,
+        zIndex: 1,
+        locked: false,
+      },
+    });
+  };
+
+  frameLine(24, 24, 1146, 24, "outer");
+  frameLine(1146, 24, 1146, 801, "outer");
+  frameLine(1146, 801, 24, 801, "outer");
+  frameLine(24, 801, 24, 24, "outer");
+  frameLine(36, 36, 1134, 36, "inner");
+  frameLine(1134, 36, 1134, 789, "inner");
+  frameLine(1134, 789, 36, 789, "inner");
+  frameLine(36, 789, 36, 36, "inner");
+
+  // 右下标题栏
+  frameLine(620, 700, 1134, 700, "title");
+  frameLine(620, 700, 620, 789, "title");
+  frameLine(620, 730, 1134, 730, "title");
+  frameLine(620, 760, 1134, 760, "title");
+  frameLine(780, 700, 780, 789, "title");
+  frameLine(980, 700, 980, 789, "title");
+  frameText(630, 720, projectTitle, 16);
+  frameText(630, 750, page.title, 11);
+  frameText(790, 720, "原理图", 11);
+  frameText(790, 750, "A4", 11);
+  frameText(990, 720, `第 ${pageIndex + 1} 页 / 共 ${pageCount} 页`, 10);
+  frameText(990, 750, new Date().toISOString().slice(0, 10), 9);
+
+  // 功能块框 + 块标题
+  for (const b of page.blocks ?? []) {
+    frameLine(b.x0, b.y0, b.x1, b.y0, "block");
+    frameLine(b.x1, b.y0, b.x1, b.y1, "block");
+    frameLine(b.x1, b.y1, b.x0, b.y1, "block");
+    frameLine(b.x0, b.y1, b.x0, b.y0, "block");
+    frameText(b.x0 + 5, b.y1 - 5, b.label, 11);
+  }
 
   const compAttr = (key: string, value: string, extra: Record<string, unknown> = {}) => ({
     x: null,
@@ -776,12 +958,15 @@ export function writeEpro2(outDir: string, opts: Epro2Options): Epro2Result {
 
   const docs: Doc[] = [
     { docType: "BOARD", uuid: boardUuid, records: [{ type: "META", id: "META", payload: { title: "Board1", zIndex: 1 } }] },
+    pcbDoc(boardUuid),
     {
       docType: "SCH",
       uuid: schUuid,
       records: [{ type: "META", id: "META", payload: { title: "Schematic1", source: "", board: boardUuid, zIndex: null } }],
     },
-    ...resolved.map(({ page, placed, wires }, i) => schPageDoc(page, placed, wires, page.nets ?? [], schUuid, i)),
+    ...resolved.map(({ page, placed, wires }, i) =>
+      schPageDoc(page, placed, wires, page.nets ?? [], schUuid, i, pages.length, opts.title),
+    ),
     // 符号按实例、封装按封装名去重；器件放最后，引用前面的符号与封装
     ...allParts.map(symbolDoc),
     ...[...new Map(allParts.map((p) => [p.footprintName, p])).values()].map(footprintDoc),
