@@ -19,10 +19,25 @@ export interface PcbSpec {
   constraints: LayoutConstraint[];
   /** 电源/地网络名：pcb_layout.py 用来区分去耦电容和普通信号电容 */
   powerNets?: string[];
+  /** 出板收尾：安装孔、圆角、GND 铺铜、丝印整理；不写则全部默认开启 */
+  finish?: PcbFinishOptions;
   /** 本地生成的封装库（lib 名 → 目录），由 buildPcb 写盘后填入 */
   footprintLibs?: Record<string, string>;
   /** 需要生成 .kicad_mod 的封装；只在本进程内用，不写进 pcb-spec.json */
   generated?: FootprintGeom[];
+}
+
+export interface PcbFinishOptions {
+  /** 四角 M2 安装孔；板小于 25×25mm 时自动跳过 */
+  mountingHoles: boolean;
+  /** 板框圆角半径（mm）；0 表示直角 */
+  cornerRadiusMm: number;
+  /** 顶层/底层 GND 铺铜 */
+  gndPour: boolean;
+  /** 铺铜后打 GND 缝合过孔 */
+  stitchVias: boolean;
+  /** 位号移出焊盘/过孔并水平摆放 */
+  silkCleanup: boolean;
 }
 
 /** 粗略估算板宽：按器件数量扩容，避免一列排到底 */
@@ -79,6 +94,13 @@ export function buildPcbSpec(model: DesignModel): PcbSpec {
     powerNets: model.nets
       .filter((n) => n.class === "power" || n.class === "ground")
       .map((n) => n.name),
+    finish: {
+      mountingHoles: true,
+      cornerRadiusMm: 2.0,
+      gndPour: true,
+      stitchVias: true,
+      silkCleanup: true,
+    },
     generated: [...generated.values()],
   };
 }

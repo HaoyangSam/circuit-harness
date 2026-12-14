@@ -217,7 +217,7 @@ def write_cpl(board, path):
     tht = 0
     for fp in board.GetFootprints():
         ref = fp.GetReference()
-        if not ref or ref.startswith("#"):
+        if not ref or ref.startswith("#") or ref.startswith("MH"):
             continue
         pads = list(fp.Pads())
         has_smd = any(p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD for p in pads)
@@ -260,6 +260,83 @@ def add_outline(board, w_mm, h_mm):
         seg.SetLayer(pcbnew.Edge_Cuts)
         seg.SetWidth(MM(0.15))
         board.Add(seg)
+
+
+def add_rounded_outline(board, w_mm, h_mm, radius_mm):
+    """圆角矩形板框；半径 0 时退回直角。用短线段逼近圆弧，DRC 仍视为闭合板框。"""
+    r = max(0.0, min(float(radius_mm or 0.0), w_mm / 2 - 0.1, h_mm / 2 - 0.1))
+    if r <= 0.05:
+        add_outline(board, w_mm, h_mm)
+        return 0.0
+
+    pts = []
+
+    def arc(cx, cy, start_deg, end_deg, steps=8):
+        for i in range(steps + 1):
+            a = math.radians(start_deg + (end_deg - start_deg) * i / steps)
+            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+
+    pts.append((r, 0.0))
+    pts.append((w_mm - r, 0.0))
+    arc(w_mm - r, r, -90, 0)
+    pts.append((w_mm, h_mm - r))
+    arc(w_mm - r, h_mm - r, 0, 90)
+    pts.append((r, h_mm))
+    arc(r, h_mm - r, 90, 180)
+    pts.append((0.0, r))
+    arc(r, r, 180, 270)
+
+    # 去掉相邻重复点，避免零长度线段
+    clean = []
+    for p in pts:
+        if not clean or abs(p[0] - clean[-1][0]) > 1e-6 or abs(p[1] - clean[-1][1]) > 1e-6:
+            clean.append(p)
+    if clean and abs(clean[0][0] - clean[-1][0]) < 1e-6 and abs(clean[0][1] - clean[-1][1]) < 1e-6:
+        clean.pop()
+
+    for i, (x0, y0) in enumerate(clean):
+        x1, y1 = clean[(i + 1) % len(clean)]
+        seg = pcbnew.PCB_SHAPE(board)
+        seg.SetShape(pcbnew.SHAPE_T_SEGMENT)
+        seg.SetStart(pcbnew.VECTOR2I(MM(x0), MM(y0)))
+        seg.SetEnd(pcbnew.VECTOR2I(MM(x1), MM(y1)))
+        seg.SetLayer(pcbnew.Edge_Cuts)
+        seg.SetWidth(MM(0.15))
+        board.Add(seg)
+    return r
+
+
+def add_mounting_holes(board, w_mm, h_mm, finish, rect_of=None):
+    """四角 M2 安装孔；角上有器件时跳过该角，避免把孔打进芯片/连接器。"""
+    if not finish.get("mountingHoles") or w_mm < 25.0 or h_mm < 25.0:
+        return []
+    inset = 3.0
+    spots = [
+        (inset, inset),
+        (w_mm - inset, inset),
+        (inset, h_mm - inset),
+        (w_mm - inset, h_mm - inset),
+    ]
+    holes = []
+    try:
+        # 四个角必须都能放，才统一加；只加一两个会让板子受力/装配不对称
+        for i, (x, y) in enumerate(spots, 1):
+            hole_rect = (x - 1.7, y - 1.7, 3.4, 3.4)
+            for r in (rect_of or {}).values():
+                if rect_gap(hole_rect, r) < 0.4:
+                    print("mounting_holes_skip: MH%d at %.1f,%.1f 被器件占用，四角不全，整组跳过" % (i, x, y))
+                    return []
+        for i, (x, y) in enumerate(spots, 1):
+            fp = load_footprint("MountingHole:MountingHole_2.2mm_M2")
+            fp.SetReference("MH%d" % i)
+            fp.Reference().SetVisible(False)
+            fp.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
+            board.Add(fp)
+            holes.append({"ref": "MH%d" % i, "x": round(x, 3), "y": round(y, 3)})
+    except Exception as e:
+        print("mounting_holes_skip:", e)
+        return []
+    return holes
 
 
 def main():
@@ -642,6 +719,74 @@ def main():
     board_w = max(20.0, max_x + margin)
     board_h = max(20.0, max_y + margin)
 
+    finish = spec.get("finish") or {}
+    mounting_holes = add_mounting_holes(board, board_w, board_h, finish, rect_of)
+    mounting_rail = 0.0
+    if not mounting_holes and finish.get("mountingHoles") and board_w >= 25.0 and board_h >= 25.0:
+        # 四角被器件占满：加一圈安装边，整体平移器件，保证四角 M2 孔真的能放
+        rail = 4.0
+        # 记住原来贴边的连接器，扩边后把它们重新贴到新板边，别被安装边推离板边
+        edge_before = {}
+        for ref, (x, y, w, h) in rect_of.items():
+            if not ref.startswith(("J", "P", "CN")):
+                continue
+            edge_before[ref] = (
+                x <= margin + 0.6,
+                y <= margin + 0.6,
+                x + w >= board_w - margin - 0.6,
+                y + h >= board_h - margin - 0.6,
+            )
+        for fp in board.GetFootprints():
+            p = fp.GetPosition()
+            fp.SetPosition(pcbnew.VECTOR2I(p.x + MM(rail), p.y + MM(rail)))
+        for k, (x, y, w, h) in list(rect_of.items()):
+            rect_of[k] = (x + rail, y + rail, w, h)
+        board_w += 2 * rail
+        board_h += 2 * rail
+        for ref, (left, top, right, bottom) in edge_before.items():
+            f = fp_by_ref.get(ref)
+            if f is None or not (left or top or right or bottom):
+                continue
+            r = rect_of[ref]
+            x, y, w, h = r
+            if left:
+                x = margin
+            elif right:
+                x = board_w - w - margin
+            if top:
+                y = margin
+            elif bottom:
+                y = board_h - h - margin
+            set_center(f, x + w / 2, y + h / 2)
+            rect_of[ref] = raw_bbox(f)
+        # 角上的连接器再沿边让开 5mm，给 M2 孔腾位置
+        for ref in list(rect_of):
+            if not ref.startswith(("J", "P", "CN")):
+                continue
+            r = rect_of[ref]
+            x, y, w, h = r
+            dx = dy = 0.0
+            if y <= margin + 0.6 and x <= margin + 5.0:
+                dx = 5.0
+            elif y <= margin + 0.6 and x + w >= board_w - margin - 5.0:
+                dx = -5.0
+            elif x <= margin + 0.6 and y <= margin + 5.0:
+                dy = 5.0
+            elif x + w >= board_w - margin - 0.6 and y <= margin + 5.0:
+                dy = 5.0
+            elif x <= margin + 0.6 and y + h >= board_h - margin - 5.0:
+                dy = -5.0
+            elif x + w >= board_w - margin - 0.6 and y + h >= board_h - margin - 5.0:
+                dy = -5.0
+            if dx or dy:
+                set_center(fp_by_ref[ref], x + w / 2 + dx, y + h / 2 + dy)
+                rect_of[ref] = raw_bbox(fp_by_ref[ref])
+        mounting_rail = rail
+        mounting_holes = add_mounting_holes(board, board_w, board_h, finish, rect_of)
+        if mounting_holes:
+            print("mounting_rail: +%.1fmm, board %.2f x %.2f" % (rail, board_w, board_h))
+    corner_r = add_rounded_outline(board, board_w, board_h, finish.get("cornerRadiusMm", 0))
+
     # 分配网络
     for c, fp in placed:
         for pad in fp.Pads():
@@ -649,10 +794,15 @@ def main():
             if name:
                 pad.SetNet(ensure_net(board, name))
 
-    add_outline(board, board_w, board_h)
     pcbnew.SaveBoard(pcb_path, board)
 
     layout = review_layout(board, rect_of, board_w, board_h, spec.get("powerNets", []))
+    layout["mechanical"] = {
+        "mountingHoles": mounting_holes,
+        "mountingRailMm": mounting_rail,
+        "cornerRadiusMm": round(corner_r, 3),
+        "gndPour": bool(finish.get("gndPour", True)),
+    }
     report_path = os.path.join(os.path.dirname(pcb_path), "pcb-layout-report.json")
     with open(report_path, "w", encoding="utf-8") as f:
         json.dump(layout, f, ensure_ascii=False, indent=2)

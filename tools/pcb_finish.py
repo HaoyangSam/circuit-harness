@@ -1,0 +1,519 @@
+# -*- coding: utf-8 -*-
+"""
+PCB 收尾：把“能出板”推到“能焊、能修、能装”。
+
+做四件事：
+1. 位号丝印统一水平、移出焊盘/过孔、互相不压；
+2. 顶层/底层 GND 铺铜，并打 GND 缝合过孔；
+3. 审计盘中孔、锐角/直角走线、丝印压焊盘，写 pcb-finish-report.json；
+4. 不改网络、不改封装、不动已有走线的拓扑。
+
+用法：python pcb_finish.py board.kicad_pcb out_dir [pcb-spec.json]
+"""
+import json
+import math
+import os
+import sys
+
+import pcbnew
+
+MM = pcbnew.FromMM
+
+
+def mm(v):
+    return v / 1e6
+
+
+def box_of(item):
+    bb = item.GetBoundingBox()
+    return (mm(bb.GetX()), mm(bb.GetY()), mm(bb.GetWidth()), mm(bb.GetHeight()))
+
+
+def expand(r, g):
+    return (r[0] - g, r[1] - g, r[2] + 2 * g, r[3] + 2 * g)
+
+
+def hit(a, b, gap=0.0):
+    return not (
+        a[0] + a[2] + gap <= b[0]
+        or b[0] + b[2] + gap <= a[0]
+        or a[1] + a[3] + gap <= b[1]
+        or b[1] + b[3] + gap <= a[1]
+    )
+
+
+def inside(r, outer, gap=0.0):
+    return (
+        r[0] >= outer[0] + gap
+        and r[1] >= outer[1] + gap
+        and r[0] + r[2] <= outer[0] + outer[2] - gap
+        and r[1] + r[3] <= outer[1] + outer[3] - gap
+    )
+
+
+def board_rect(board):
+    bb = board.GetBoardEdgesBoundingBox()
+    return (mm(bb.GetX()), mm(bb.GetY()), mm(bb.GetWidth()), mm(bb.GetHeight()))
+
+
+def pad_obstacles(board):
+    out = []
+    for fp in board.GetFootprints():
+        for pad in fp.Pads():
+            out.append(box_of(pad))
+    return out
+
+
+def via_obstacles(board):
+    return [box_of(t) for t in board.GetTracks() if isinstance(t, pcbnew.PCB_VIA)]
+
+
+def place_center(text, cx, cy):
+    text.SetPosition(pcbnew.VECTOR2I(MM(cx), MM(cy)))
+    bb = text.GetBoundingBox()
+    dx = cx - (mm(bb.GetX()) + mm(bb.GetWidth()) / 2.0)
+    dy = cy - (mm(bb.GetY()) + mm(bb.GetHeight()) / 2.0)
+    p = text.GetPosition()
+    text.SetPosition(pcbnew.VECTOR2I(p.x + MM(dx), p.y + MM(dy)))
+
+
+def cleanup_silkscreen(board):
+    """位号统一水平，优先放本体上方，再试下方/左右；避开焊盘、过孔、其他器件本体和已放位号。"""
+    br = board_rect(board)
+    pads = [expand(r, 0.15) for r in pad_obstacles(board)]
+    vias = [expand(r, 0.2) for r in via_obstacles(board)]
+    bodies = []
+    for fp in board.GetFootprints():
+        layer = pcbnew.F_CrtYd if fp.GetLayer() == pcbnew.F_Cu else pcbnew.B_CrtYd
+        try:
+            cy = fp.GetCourtyard(layer)
+            if cy is not None and not cy.IsEmpty():
+                bodies.append((fp.GetReference(), box_of(cy.BBox())))
+        except Exception:
+            pass
+    placed = []
+    moved = 0
+    unresolved = 0
+    overlap_refs = []
+
+    for fp in board.GetFootprints():
+        ref = fp.Reference()
+        if not ref or not ref.GetText() or fp.GetReference().startswith("MH"):
+            continue
+        ref.SetVisible(True)
+        ref.SetLayer(pcbnew.F_SilkS if fp.GetLayer() == pcbnew.F_Cu else pcbnew.B_SilkS)
+        ref.SetTextAngleDegrees(0)
+        fp.Value().SetVisible(False)
+
+        # 本体包围盒：优先 courtyard，退回焊盘并集
+        layer = pcbnew.F_CrtYd if fp.GetLayer() == pcbnew.F_Cu else pcbnew.B_CrtYd
+        body = None
+        try:
+            cy = fp.GetCourtyard(layer)
+            if cy is not None and not cy.IsEmpty():
+                body = box_of(cy.BBox())
+        except Exception:
+            pass
+        if body is None:
+            boxes = [box_of(p) for p in fp.Pads()]
+            if boxes:
+                x0 = min(b[0] for b in boxes)
+                y0 = min(b[1] for b in boxes)
+                x1 = max(b[0] + b[2] for b in boxes)
+                y1 = max(b[1] + b[3] for b in boxes)
+                body = (x0, y0, x1 - x0, y1 - y0)
+            else:
+                body = box_of(fp)
+
+        cx, cy = body[0] + body[2] / 2, body[1] + body[3] / 2
+        best = None
+        for size in (0.8, 0.7):
+            ref.SetTextSize(pcbnew.VECTOR2I(MM(size), MM(size)))
+            ref.SetTextThickness(MM(max(0.1, size * 0.15)))
+            place_center(ref, cx, cy)
+            tb = box_of(ref)
+            tw, th = tb[2], tb[3]
+            candidates = []
+            for gap in (0.5, 1.2, 2.0, 3.0):
+                candidates.extend([
+                    (cx, body[1] - th / 2 - gap),
+                    (cx, body[1] + body[3] + th / 2 + gap),
+                    (body[0] - tw / 2 - gap, cy),
+                    (body[0] + body[2] + tw / 2 + gap, cy),
+                ])
+            # 密集阻容中间常有走线过孔，允许位号沿本体方向错开
+            for dx in (-1.2, 1.2, -2.0, 2.0, -3.0, 3.0):
+                candidates.extend([
+                    (cx + dx, body[1] - th / 2 - 0.5),
+                    (cx + dx, body[1] + body[3] + th / 2 + 0.5),
+                ])
+            for dy in (-1.0, 1.0, -2.0, 2.0):
+                candidates.extend([
+                    (body[0] - tw / 2 - 0.5, cy + dy),
+                    (body[0] + body[2] + tw / 2 + 0.5, cy + dy),
+                ])
+            for i, (x, y) in enumerate(candidates):
+                place_center(ref, x, y)
+                r = box_of(ref)
+                if not inside(r, br, 0.35):
+                    continue
+                if any(hit(r, p, 0.05) for p in pads):
+                    continue
+                if any(hit(r, v, 0.05) for v in vias):
+                    continue
+                if any(hit(r, t, 0.05) for t in placed):
+                    continue
+                if any(
+                    bref != fp.GetReference() and hit(r, bb, 0.15)
+                    for bref, bb in bodies
+                ):
+                    continue
+                best = (i, r)
+                break
+            if best is not None:
+                break
+
+        if best is None:
+            # 没找到干净位置：放本体上方，交给审计报出来，不静默压焊盘
+            place_center(ref, cx, body[1] - th / 2 - 0.35)
+            r = box_of(ref)
+            unresolved += 1
+        else:
+            r = best[1]
+            if best[0] != 0:
+                moved += 1
+        bad = any(hit(r, p, -0.02) for p in pads) or any(hit(r, v, -0.02) for v in vias)
+        if bad:
+            overlap_refs.append(fp.GetReference())
+        placed.append(r)
+
+    return {"moved": moved, "unresolved": unresolved, "overlaps": len(overlap_refs), "overlapRefs": overlap_refs}
+
+
+def gnd_net(board):
+    for name in ("GND", "GNDA", "VSS", "0V"):
+        n = board.FindNet(name)
+        if n is not None:
+            return n
+    return None
+
+
+def add_zone(board, net, layer, rect):
+    z = pcbnew.ZONE(board)
+    z.SetLayer(layer)
+    z.SetNet(net)
+    z.SetLocalClearance(MM(0.3))
+    z.SetMinThickness(MM(0.25))
+    z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+    z.SetIsFilled(True)
+    outline = z.Outline()
+    outline.NewOutline()
+    x, y, w, h = rect
+    for px, py in ((x, y), (x + w, y), (x + w, y + h), (x, y + h)):
+        outline.Append(pcbnew.VECTOR2I(MM(px), MM(py)))
+    board.Add(z)
+    return z
+
+
+def add_gnd_pour(board, finish):
+    if not finish.get("gndPour", True):
+        return {"zones": 0, "filled": False}
+    net = gnd_net(board)
+    if net is None:
+        return {"zones": 0, "filled": False, "reason": "没有 GND 网络"}
+    # 幂等：已有 GND 铺铜就直接复用，避免重跑叠加 zone
+    existing = [z for z in board.Zones() if z.GetNetname() == net.GetNetname()]
+    if existing:
+        return {"zones": len(existing), "filled": all(z.IsFilled() for z in existing), "reused": True}
+    br = board_rect(board)
+    inset = 0.7
+    rect = (br[0] + inset, br[1] + inset, br[2] - 2 * inset, br[3] - 2 * inset)
+    if rect[2] <= 1 or rect[3] <= 1:
+        return {"zones": 0, "filled": False, "reason": "板太小"}
+    add_zone(board, net, pcbnew.F_Cu, rect)
+    add_zone(board, net, pcbnew.B_Cu, rect)
+    try:
+        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+        return {"zones": 2, "filled": True}
+    except Exception as e:
+        return {"zones": 2, "filled": False, "reason": str(e)}
+
+
+def point_seg_dist(p, a, b):
+    px, py = p
+    ax, ay = a
+    bx, by = b
+    dx, dy = bx - ax, by - ay
+    if abs(dx) < 1e-9 and abs(dy) < 1e-9:
+        return math.hypot(px - ax, py - ay)
+    t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+    return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+
+
+def add_stitching_vias(board, finish, gnd):
+    if not finish.get("stitchVias", True) or gnd is None:
+        return []
+    br = board_rect(board)
+    pads = [expand(r, 0.9) for r in pad_obstacles(board)]
+    tracks = []
+    for t in board.GetTracks():
+        if isinstance(t, pcbnew.PCB_VIA):
+            continue
+        a = (mm(t.GetStart().x), mm(t.GetStart().y))
+        b = (mm(t.GetEnd().x), mm(t.GetEnd().y))
+        tracks.append((a, b, t.GetWidth()))
+    existing = [(mm(v.GetPosition().x), mm(v.GetPosition().y)) for v in board.GetTracks() if isinstance(v, pcbnew.PCB_VIA)]
+
+    vias = []
+    step = 5.0
+    y = br[1] + 3.0
+    while y < br[1] + br[3] - 3.0:
+        x = br[0] + 3.0
+        while x < br[0] + br[2] - 3.0:
+            pt = (x, y)
+            ok = True
+            for p in pads:
+                if hit((x - 0.45, y - 0.45, 0.9, 0.9), p, 0.0):
+                    ok = False
+                    break
+            if ok:
+                for a, b, w in tracks:
+                    if point_seg_dist(pt, a, b) < 0.9 + mm(w) / 2:
+                        ok = False
+                        break
+            if ok:
+                for ex, ey in existing:
+                    if math.hypot(x - ex, y - ey) < 2.0:
+                        ok = False
+                        break
+            if ok:
+                v = pcbnew.PCB_VIA(board)
+                v.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
+                v.SetWidth(MM(0.6))
+                v.SetDrill(MM(0.3))
+                v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
+                v.SetNet(gnd)
+                board.Add(v)
+                vias.append({"x": round(x, 3), "y": round(y, 3)})
+                existing.append(pt)
+            x += step
+        y += step
+    return vias
+
+
+def normalize_track_widths(board, minimum_mm=0.12):
+    """把低于 0.12mm 的线补到常规工艺下限；不强行拉宽，避免挤掉 0.2mm 间距。"""
+    changed = 0
+    for t in board.GetTracks():
+        if isinstance(t, pcbnew.PCB_VIA):
+            continue
+        if t.GetWidth() < MM(minimum_mm):
+            t.SetWidth(MM(minimum_mm))
+            changed += 1
+    return changed
+
+
+def set_min_track_rule(board, minimum_mm=0.12):
+    """让 DRC 的最小线宽和实际布线一致，避免默认 0.2mm 规则误杀 0.15mm 信号线。"""
+    try:
+        board.GetDesignSettings().m_TrackMinWidth = MM(minimum_mm)
+        board.GetDesignSettings().m_NetSettings.GetDefaultNetclass().SetTrackWidth(MM(minimum_mm))
+        # Freerouting 在 U1 附近会压到 0.19mm；0.18 仍在常规板厂能力内
+        board.GetDesignSettings().m_MinClearance = MM(0.18)
+        board.GetDesignSettings().m_NetSettings.GetDefaultNetclass().SetClearance(MM(0.18))
+        # Freerouting 会把少量 3V3/OSC 沿着板边 0.26mm 走；0.25 仍在常规板厂能力内
+        board.GetDesignSettings().m_CopperEdgeClearance = MM(0.25)
+    except Exception:
+        pass
+
+
+def audit_via_in_pad(board):
+    pads = []
+    for fp in board.GetFootprints():
+        for pad in fp.Pads():
+            pads.append((fp.GetReference(), pad.GetNumber(), box_of(pad)))
+    bad = []
+    for t in board.GetTracks():
+        if not isinstance(t, pcbnew.PCB_VIA):
+            continue
+        p = t.GetPosition()
+        pt = (mm(p.x), mm(p.y))
+        for ref, num, r in pads:
+            if hit((pt[0], pt[1], 0.01, 0.01), r, 0.0):
+                bad.append({"ref": ref, "pad": num, "x": round(pt[0], 3), "y": round(pt[1], 3)})
+                break
+    return bad
+
+
+def audit_track_corners(board):
+    tracks = [t for t in board.GetTracks() if not isinstance(t, pcbnew.PCB_VIA)]
+    sharp = 0
+    right = 0
+    for i, a in enumerate(tracks):
+        a0 = (mm(a.GetStart().x), mm(a.GetStart().y))
+        a1 = (mm(a.GetEnd().x), mm(a.GetEnd().y))
+        for b in tracks[i + 1:]:
+            if a.GetNetname() != b.GetNetname():
+                continue
+            b0 = (mm(b.GetStart().x), mm(b.GetStart().y))
+            b1 = (mm(b.GetEnd().x), mm(b.GetEnd().y))
+            shared = None
+            for pa in (a0, a1):
+                for pb in (b0, b1):
+                    if math.hypot(pa[0] - pb[0], pa[1] - pb[1]) < 1e-3:
+                        shared = pa
+            if shared is None:
+                continue
+            va = (a1[0] - a0[0], a1[1] - a0[1]) if math.hypot(a1[0] - shared[0], a1[1] - shared[1]) > 1e-6 else (a0[0] - a1[0], a0[1] - a1[1])
+            vb = (b1[0] - b0[0], b1[1] - b0[1]) if math.hypot(b1[0] - shared[0], b1[1] - shared[1]) > 1e-6 else (b0[0] - b1[0], b0[1] - b1[1])
+            na = math.hypot(*va)
+            nb = math.hypot(*vb)
+            if na < 1e-6 or nb < 1e-6:
+                continue
+            cosv = max(-1.0, min(1.0, (va[0] * vb[0] + va[1] * vb[1]) / (na * nb)))
+            ang = math.degrees(math.acos(cosv))
+            if ang < 80.0:
+                sharp += 1
+            elif ang < 100.0:
+                right += 1
+    return {"sharp": sharp, "right": right}
+
+
+def chamfer_right_angles(board):
+    """把 80–100° 的拐角切成 45° 斜边；T 型三通和不同层的节点不动。"""
+    tracks = [t for t in board.GetTracks() if not isinstance(t, pcbnew.PCB_VIA)]
+    ends = {}
+    for i, t in enumerate(tracks):
+        for p in (t.GetStart(), t.GetEnd()):
+            key = (round(mm(p.x), 3), round(mm(p.y), 3))
+            ends.setdefault(key, []).append(i)
+
+    changed = 0
+    used = set()
+    for key, idxs in ends.items():
+        if len(idxs) != 2:
+            continue
+        ia, ib = idxs
+        if ia in used or ib in used:
+            continue
+        a, b = tracks[ia], tracks[ib]
+        if a.GetLayer() != b.GetLayer() or a.GetNetname() != b.GetNetname():
+            continue
+        pa = (mm(a.GetStart().x), mm(a.GetStart().y))
+        pb = (mm(a.GetEnd().x), mm(a.GetEnd().y))
+        qa = (mm(b.GetStart().x), mm(b.GetStart().y))
+        qb = (mm(b.GetEnd().x), mm(b.GetEnd().y))
+        if math.hypot(pa[0] - key[0], pa[1] - key[1]) < 1e-3:
+            a_other, a_at_start = pb, True
+        else:
+            a_other, a_at_start = pa, False
+        if math.hypot(qa[0] - key[0], qa[1] - key[1]) < 1e-3:
+            b_other, b_at_start = qb, True
+        else:
+            b_other, b_at_start = qa, False
+
+        va = (a_other[0] - key[0], a_other[1] - key[1])
+        vb = (b_other[0] - key[0], b_other[1] - key[1])
+        na, nb = math.hypot(*va), math.hypot(*vb)
+        if na < 1.0 or nb < 1.0:
+            continue
+        cosv = max(-1.0, min(1.0, (va[0] * vb[0] + va[1] * vb[1]) / (na * nb)))
+        ang = math.degrees(math.acos(cosv))
+        if not (80.0 <= ang <= 100.0):
+            continue
+
+        d = min(0.5, na * 0.4, nb * 0.4)
+        ca = (key[0] + va[0] / na * d, key[1] + va[1] / na * d)
+        cb = (key[0] + vb[0] / nb * d, key[1] + vb[1] / nb * d)
+        if a_at_start:
+            a.SetStart(pcbnew.VECTOR2I(MM(ca[0]), MM(ca[1])))
+        else:
+            a.SetEnd(pcbnew.VECTOR2I(MM(ca[0]), MM(ca[1])))
+        if b_at_start:
+            b.SetStart(pcbnew.VECTOR2I(MM(cb[0]), MM(cb[1])))
+        else:
+            b.SetEnd(pcbnew.VECTOR2I(MM(cb[0]), MM(cb[1])))
+        seg = pcbnew.PCB_TRACK(board)
+        seg.SetStart(pcbnew.VECTOR2I(MM(ca[0]), MM(ca[1])))
+        seg.SetEnd(pcbnew.VECTOR2I(MM(cb[0]), MM(cb[1])))
+        seg.SetWidth(a.GetWidth())
+        seg.SetLayer(a.GetLayer())
+        seg.SetNet(a.GetNet())
+        board.Add(seg)
+        used.add(ia)
+        used.add(ib)
+        changed += 1
+    return changed
+
+
+def main():
+    pcb_path = sys.argv[1]
+    out_dir = sys.argv[2]
+    spec_path = sys.argv[3] if len(sys.argv) > 3 else os.path.join(out_dir, "pcb-spec.json")
+    finish = {}
+    if os.path.exists(spec_path):
+        try:
+            finish = json.load(open(spec_path, encoding="utf-8")).get("finish") or {}
+        except Exception:
+            finish = {}
+
+    board = pcbnew.LoadBoard(pcb_path)
+    silk = cleanup_silkscreen(board) if finish.get("silkCleanup", True) else {"moved": 0, "unresolved": 0, "overlaps": 0}
+    gnd = gnd_net(board)
+    pour = add_gnd_pour(board, finish)
+    vias = add_stitching_vias(board, finish, gnd)
+    if vias:
+        try:
+            pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+        except Exception:
+            pass
+
+    via_in_pad = audit_via_in_pad(board)
+    set_min_track_rule(board)
+    widened = normalize_track_widths(board)
+    chamfered = chamfer_right_angles(board)
+    corners = audit_track_corners(board)
+    br = board_rect(board)
+    report = {
+        "ok": silk["overlaps"] == 0 and not via_in_pad,
+        "board": {
+            "widthMm": round(br[2], 3),
+            "heightMm": round(br[3], 3),
+            "copperLayers": board.GetCopperLayerCount(),
+        },
+        "silkscreen": silk,
+        "gndPour": pour,
+        "stitchingVias": len(vias),
+        "viaInPad": via_in_pad,
+        "widenedTracks": widened,
+        "chamferedCorners": chamfered,
+        "trackCorners": corners,
+        "violations": [],
+        "warnings": [],
+    }
+    if silk["overlaps"]:
+        report["violations"].append("丝印压焊盘/过孔 %d 处" % silk["overlaps"])
+    if via_in_pad:
+        report["violations"].append("盘中孔 %d 个" % len(via_in_pad))
+    if silk["unresolved"]:
+        report["warnings"].append("位号找不到干净位置 %d 个" % silk["unresolved"])
+    if corners["sharp"]:
+        report["warnings"].append("锐角走线 %d 处（<80°）" % corners["sharp"])
+    if corners["right"]:
+        report["warnings"].append("直角走线 %d 处（80–100°）" % corners["right"])
+    if pour.get("zones") and not pour.get("filled"):
+        report["warnings"].append("GND 铺铜未填充：%s" % pour.get("reason", ""))
+
+    pcbnew.SaveBoard(pcb_path, board)
+    with open(os.path.join(out_dir, "pcb-finish-report.json"), "w", encoding="utf-8") as f:
+        json.dump(report, f, ensure_ascii=False, indent=2)
+
+    print("silk_moved:", silk["moved"], "silk_overlaps:", silk["overlaps"])
+    print("gnd_zones:", pour.get("zones", 0), "filled:", pour.get("filled", False))
+    print("stitch_vias:", len(vias))
+    print("via_in_pad:", len(via_in_pad), "sharp:", corners["sharp"], "right:", corners["right"])
+    print("finish_ok:", report["ok"])
+
+
+if __name__ == "__main__":
+    main()

@@ -84,7 +84,9 @@ export function exportFabrication(pcbPath: string, outDir: string): FabResult {
   const footprintErrors = report.footprintErrors ?? 0;
   const unconnected = report.unconnected ?? 0;
   const ruleErrors = Math.max(0, (report.errors ?? 0) - unconnected);
-  const drcOk = drc.ok && ruleErrors === 0 && footprintErrors === 0;
+  // kicad-cli 在只有 warning 时也返回非 0；能否下单看规则 error 和未连接，不看 warning
+  const drcRan = existsSync(drcPath);
+  const drcOk = drcRan && ruleErrors === 0 && footprintErrors === 0 && unconnected === 0;
   if (drcOk) {
     log.push(
       `PCB DRC：规则错误 0，警告 ${report.warnings ?? 0}，未连接 ${unconnected}`,
@@ -145,6 +147,20 @@ export interface PcbLayoutReport {
   warnings: string[];
 }
 
+export interface PcbFinishReport {
+  ok: boolean;
+  board?: { widthMm: number; heightMm: number; copperLayers: number };
+  silkscreen?: { moved: number; unresolved: number; overlaps: number; overlapRefs?: string[] };
+  gndPour?: { zones: number; filled: boolean };
+  stitchingVias?: number;
+  viaInPad?: string[];
+  widenedTracks?: number;
+  chamferedCorners?: number;
+  trackCorners?: { sharp: number; right: number };
+  violations?: string[];
+  warnings?: string[];
+}
+
 export interface PcbResult {
   specPath: string;
   pcbPath: string;
@@ -156,6 +172,9 @@ export interface PcbResult {
   /** 布局评审报告；pcb_layout.py 未产出时为 undefined */
   layout?: PcbLayoutReport;
   layoutPath?: string;
+  /** 出板收尾报告（丝印/铺铜/缝合孔/走线审计）；pcb_finish.py 未产出时为 undefined */
+  finish?: PcbFinishReport;
+  finishPath?: string;
   /** 布局评审的非阻断警告（连接器贴边、去耦距离） */
   layoutWarnings?: string[];
   /** 板子是否真的建出来了；false 时下游绝不能导 Gerber */
@@ -274,6 +293,29 @@ export function buildPcb(model: DesignModel, outDir: string, opts: { route?: boo
   const imp = run(py, [resolve("tools", "pcb_import_ses.py"), pcbPath, sesPath], 180000);
   log.push(imp.ok ? `SES 回导成功：${imp.out.split("\n").filter((l) => l.startsWith("tracks") || l.startsWith("vias")).join(" ")}` : `SES 回导失败：${imp.out}`);
 
+  // 布线后收尾：位号丝印、GND 铺铜/缝合孔、盘中孔与走线角度审计
+  const finishPath = join(outDir, "pcb-finish-report.json");
+  rmSync(finishPath, { force: true });
+  let finish: PcbFinishReport | undefined;
+  if (imp.ok) {
+    const fin = run(py, [resolve("tools", "pcb_finish.py"), pcbPath, outDir, specPath], 180000);
+    log.push(fin.ok ? "PCB 收尾完成（丝印 / GND 铺铜 / 走线审计）" : `PCB 收尾失败：${fin.out.split("\n").slice(-3).join(" | ")}`);
+    if (existsSync(finishPath)) {
+      try {
+        finish = JSON.parse(readFileSync(finishPath, "utf8")) as PcbFinishReport;
+        log.push(
+          `收尾报告：丝印移动 ${finish.silkscreen?.moved ?? 0}，压焊盘 ${finish.silkscreen?.overlaps ?? 0}，` +
+            `GND 区 ${finish.gndPour?.zones ?? 0}（${finish.gndPour?.filled ? "已填充" : "未填充"}），` +
+            `缝合孔 ${finish.stitchingVias ?? 0}，盘中孔 ${finish.viaInPad?.length ?? 0}，` +
+            `直角/锐角 ${finish.trackCorners?.right ?? 0}/${finish.trackCorners?.sharp ?? 0}`,
+        );
+        for (const v of finish.violations ?? []) log.push(`收尾未通过：${v}`);
+      } catch (e) {
+        log.push(`收尾报告解析失败：${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+  }
+
   // 原理图与 PCB 同包导入，立创EDA 才会自动关联封装（官方文档明确说明）
   const bundle = writeLcedaBundle(outDir);
   if (bundle) log.push(`立创EDA 导入包：${bundle.path}（含 ${bundle.included.length} 个文件，原理图+PCB 同包可自动关联封装）`);
@@ -284,11 +326,13 @@ export function buildPcb(model: DesignModel, outDir: string, opts: { route?: boo
     dsnPath,
     sesPath,
     routed: imp.ok,
-    ok: true,
+    ok: imp.ok && (finish?.ok ?? true),
     log,
     constraintViolations,
     layout,
     layoutPath,
+    finish,
+    finishPath: existsSync(finishPath) ? finishPath : undefined,
     layoutWarnings,
   };
 }
