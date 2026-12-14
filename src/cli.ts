@@ -329,6 +329,11 @@ async function main() {
           }
           if (ep.ok) console.log(`   ${tag}立创工程: ${ep.path}`);
           else pcbFailed = true;
+          if (ep.ok && ep.dfmOk === false) {
+            pcbFailed = true;
+            console.log(`   ${C.red}✗${C.reset} ${tag}DFM 红灯：${(ep.dfmBlockers ?? []).join("；")}`);
+          }
+          if (ep.dfmPath) console.log(`   ${C.dim}${tag}DFM 报告: ${ep.dfmPath}${C.reset}`);
         }
         if (!pkg.ready) {
           pcbFailed = true;
@@ -488,6 +493,11 @@ async function main() {
           }
           if (ep.ok) console.log(`   ${C.dim}${tag}立创工程 ${ep.path}${C.reset}`);
           else autoFailed = true;
+          if (ep.ok && ep.dfmOk === false) {
+            autoFailed = true;
+            console.log(`   ${C.red}✗${C.reset} ${tag}DFM 红灯：${(ep.dfmBlockers ?? []).join("；")}`);
+          }
+          if (ep.dfmPath) console.log(`   ${C.dim}${tag}DFM 报告 ${ep.dfmPath}${C.reset}`);
         }
         if (!pkg.ready) {
           autoFailed = true;

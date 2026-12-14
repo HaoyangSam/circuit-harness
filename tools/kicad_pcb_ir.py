@@ -726,6 +726,98 @@ def write_epro2(base_text: str, ir: dict[str, Any], out_path: Path) -> dict[str,
     }
 
 
+def repair_silk(out_path: Path) -> dict[str, Any]:
+    """Second pass: keep designators readable or hide them.
+
+    The first placement pass reasons from BoardIR. The actual ``.epro2`` pad
+    geometry can still differ by a fraction of a millimetre after rotation /
+    footprint mapping, so this pass re-reads the file with the same DFM model
+    that will judge it. It moves a reference to the nearest free side of its
+    own pad cluster; if no side is free, it hides the text rather than print
+    unreadable silk on a pad.
+    """
+    board = dfm.build_board(out_path)
+    docs = dfm.parse_docs(dfm.read_epru_text(out_path))
+    pcb = next((d for d in docs if dfm.doc_type(d) == "PCB"), None)
+    if pcb is None:
+        return {"moved": 0, "hidden": 0}
+
+    attrs: dict[str, dict[str, Any]] = {}
+    for head, payload in pcb["rows"]:
+        if head.get("type") == "ATTR" and isinstance(payload, dict) and payload.get("key") == "Designator":
+            attrs[str(payload.get("parentId") or "")] = payload
+
+    pad_boxes = [p.box for p in board.pads]
+    silk_boxes = [s.box for s in board.silks]
+    comp_by_ref = {c.ref: c for c in board.components}
+    moved = hidden = 0
+    gap = 20.0  # mil, about 0.5 mm
+
+    for silk in board.silks:
+        comp = comp_by_ref.get(silk.ref)
+        attr = attrs.get(comp.uid) if comp else None
+        if comp is None or attr is None:
+            continue
+        if not any(dfm.rect_hit(silk.box, p.box) for p in board.pads):
+            continue
+        w, h = silk.box[2], silk.box[3]
+        x0, y0, bw, bh = comp.box
+        anchors = [
+            (x0, y0 + bh + gap, "below"),
+            (x0, y0 - gap - h, "above"),
+            (x0 - gap - w, y0 + bh / 2 - h / 2, "left"),
+            (x0 + bw + gap, y0 + bh / 2 - h / 2, "right"),
+        ]
+        chosen: tuple[float, float] | None = None
+        for ax, ay, side in anchors:
+            for step in range(0, 11):
+                for sign in ((0,) if step == 0 else (-1, 1)):
+                    if side in ("below", "above"):
+                        x, y = ax + sign * step * 10, ay
+                    else:
+                        x, y = ax, ay + sign * step * 10
+                    box = (x, y, w, h)
+                    if x < 20 or y < 20 or x + w > board.width - 20 or y + h > board.height - 20:
+                        continue
+                    if any(dfm.rect_hit(box, p) for p in pad_boxes):
+                        continue
+                    if any(dfm.rect_hit(box, other) for other in silk_boxes if other != silk.box):
+                        continue
+                    chosen = (x, y)
+                    break
+                if chosen:
+                    break
+            if chosen:
+                break
+        if chosen:
+            attr["x"], attr["y"] = round(chosen[0], 3), round(chosen[1], 3)
+            moved += 1
+        else:
+            attr["valueVisible"] = False
+            hidden += 1
+
+    # Rewrite the PCB document in place; keep every other .epru entry as-is.
+    with zipfile.ZipFile(out_path) as z:
+        entries = {name: z.read(name) for name in z.namelist()}
+    epru_name = next((n for n in entries if n.lower().endswith(".epru")), "")
+    if not epru_name:
+        return {"moved": moved, "hidden": hidden}
+    parts: list[str] = []
+    ticket = 900000
+    for doc in docs:
+        meta = dict(doc.get("meta") or {})
+        parts.append(json.dumps({"type": "DOCHEAD", "ticket": ticket}, ensure_ascii=False) + "||" + json.dumps(meta, ensure_ascii=False) + "|\n")
+        ticket += 1
+        for idx, (head, payload) in enumerate(doc["rows"]):
+            h = {"type": head.get("type"), "ticket": idx + 1, "id": head.get("id")}
+            parts.append(json.dumps(h, ensure_ascii=False) + "||" + json.dumps(payload, ensure_ascii=False) + "|\n")
+    entries[epru_name] = "".join(parts).encode("utf-8")
+    with zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in entries.items():
+            z.writestr(name, data)
+    return {"moved": moved, "hidden": hidden}
+
+
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
@@ -754,6 +846,9 @@ def main() -> int:
                 raise ValueError(f"{base_path.name} 里没有 .epru")
             base_text = z.read(names[0]).decode("utf-8-sig")
         result = write_epro2(base_text, ir, out_path)
+        silk = repair_silk(out_path)
+        result["silkMoved"] = silk["moved"]
+        result["silkHidden"] = silk["hidden"]
     except Exception as exc:
         print(f"PCB → .epro2 失败：{exc}", file=sys.stderr)
         return 2
@@ -761,6 +856,7 @@ def main() -> int:
     print(f"BoardIR: {args.ir or '(未写)'}")
     print(f".epro2 : {result['path']}")
     print(f"器件 {result['components']} / 走线 {result['tracks']} / 过孔 {result['vias']} / 铺铜 {result['pours']}")
+    print(f"位号避让：移动 {result.get('silkMoved', 0)} / 隐藏 {result.get('silkHidden', 0)}")
     for w in result["warnings"]:
         print(f"! {w}")
     return 0

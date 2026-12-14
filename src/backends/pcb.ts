@@ -187,6 +187,9 @@ export interface PcbEpro2Result {
   ok: boolean;
   path?: string;
   irPath?: string;
+  dfmPath?: string;
+  dfmOk?: boolean;
+  dfmBlockers?: string[];
   log: string[];
 }
 
@@ -231,7 +234,34 @@ export function exportPcbEpro2(model: DesignModel, outDir: string, pcbPath: stri
     log.push(`写回 .epro2 失败（退出码 ${r.status ?? "?"}）`);
     return { ok: false, log };
   }
-  return { ok: true, path: outPath, irPath, log };
+
+  // 写回成功不等于能出板：立刻跑同一套 DFM。红灯（blocker）会作为
+  // dfmOk=false 返回，CLI 据此拒绝把这块板当成“可交付”。
+  const dfmPath = join(outDir, "dfm.json");
+  const dfm = spawnSync(
+    py,
+    [resolve("tools", "pcb_dfm.py"), outPath, "--json", dfmPath],
+    { cwd: resolve("."), encoding: "utf8", timeout: 120000 },
+  );
+  const dfmText = `${dfm.stdout ?? ""}${dfm.stderr ?? ""}`.trim();
+  for (const line of dfmText.split("\n").filter(Boolean)) log.push(line);
+  let dfmOk = dfm.status === 0;
+  let dfmBlockers: string[] = [];
+  try {
+    const report = JSON.parse(readFileSync(dfmPath, "utf8")) as {
+      findings?: Array<{ severity?: string; rule?: string; title?: string }>;
+    };
+    dfmBlockers = (report.findings ?? [])
+      .filter((f) => f.severity === "blocker")
+      .map((f) => `${f.rule ?? "?"} ${f.title ?? ""}`.trim());
+    dfmOk = dfmBlockers.length === 0;
+  } catch {
+    log.push("DFM 报告读取失败；按未通过处理");
+    dfmOk = false;
+    dfmBlockers = ["DFM 报告不可读"];
+  }
+  log.push(dfmOk ? "DFM 通过（无红灯）" : `DFM 未通过：${dfmBlockers.join("；")}`);
+  return { ok: true, path: outPath, irPath, dfmPath, dfmOk, dfmBlockers, log };
 }
 
 
