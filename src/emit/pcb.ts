@@ -17,6 +17,8 @@ export interface PcbSpec {
   }>;
   /** layoutHints.constraints：布局约束，由 pcb_layout.py 执行并复核 */
   constraints: LayoutConstraint[];
+  /** 电源/地网络名：pcb_layout.py 用来区分去耦电容和普通信号电容 */
+  powerNets?: string[];
   /** 本地生成的封装库（lib 名 → 目录），由 buildPcb 写盘后填入 */
   footprintLibs?: Record<string, string>;
   /** 需要生成 .kicad_mod 的封装；只在本进程内用，不写进 pcb-spec.json */
@@ -26,7 +28,7 @@ export interface PcbSpec {
 /** 粗略估算板宽：按器件数量扩容，避免一列排到底 */
 export function buildPcbSpec(model: DesignModel): PcbSpec {
   const n = model.components.length;
-  const width = n <= 12 ? 70 : n <= 25 ? 90 : 120;
+  const width = n <= 12 ? 55 : n <= 25 ? 65 : 90;
 
   const generated = new Map<string, FootprintGeom>();
   const missing: string[] = [];
@@ -74,6 +76,9 @@ export function buildPcbSpec(model: DesignModel): PcbSpec {
     width,
     components,
     constraints: model.design.layoutHints?.constraints ?? [],
+    powerNets: model.nets
+      .filter((n) => n.class === "power" || n.class === "ground")
+      .map((n) => n.name),
     generated: [...generated.values()],
   };
 }

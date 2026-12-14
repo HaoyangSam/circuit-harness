@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { DesignModel } from "../model.js";
 import { buildPcbSpec, type PcbSpec } from "../emit/pcb.js";
@@ -79,6 +79,37 @@ export function exportFabrication(pcbPath: string, outDir: string): FabResult {
   return { drcPath, drcOk: drc.ok, gerberDir, log };
 }
 
+export interface PcbLayoutIssue {
+  a?: string;
+  b?: string;
+  gapMm?: number;
+}
+
+export interface PcbDecapCheck {
+  cap: string;
+  kind?: "power" | "crystal" | "signal";
+  net: string;
+  nearestRef: string;
+  nearestPad: string;
+  distanceMm: number;
+  limitMm: number;
+  ok: boolean;
+}
+
+export interface PcbLayoutReport {
+  ok: boolean;
+  board: { widthMm: number; heightMm: number };
+  minClearanceMm: number;
+  components: Array<{ ref: string; x: number; y: number; w: number; h: number; edgeMm: number }>;
+  overlaps: PcbLayoutIssue[];
+  tightSpacing?: PcbLayoutIssue[];
+  outside: string[];
+  connectors: Array<{ ref: string; edgeMm: number; ok: boolean }>;
+  decoupling: PcbDecapCheck[];
+  violations: string[];
+  warnings: string[];
+}
+
 export interface PcbResult {
   specPath: string;
   pcbPath: string;
@@ -87,6 +118,11 @@ export interface PcbResult {
   routed: boolean;
   /** 未满足的 layoutHints 约束 */
   constraintViolations: string[];
+  /** 布局评审报告；pcb_layout.py 未产出时为 undefined */
+  layout?: PcbLayoutReport;
+  layoutPath?: string;
+  /** 布局评审的非阻断警告（连接器贴边、去耦距离） */
+  layoutWarnings?: string[];
   /** 板子是否真的建出来了；false 时下游绝不能导 Gerber */
   ok: boolean;
   log: string[];
@@ -122,6 +158,9 @@ export function buildPcb(model: DesignModel, outDir: string, opts: { route?: boo
     return { specPath, pcbPath, dsnPath, routed: false, ok: false, log, constraintViolations: [] };
   }
 
+  const layoutPath = join(outDir, "pcb-layout-report.json");
+  rmSync(layoutPath, { force: true });
+
   const build = run(py, [resolve("tools", "pcb_layout.py"), specPath, pcbPath, dsnPath], 180000);
   log.push(build.ok ? "建板与 DSN 导出成功" : `建板失败：${build.out.split("\n").slice(-3).join(" | ")}`);
   // 布局约束由 pcb_layout.py 执行并复核，违反的会以 CONSTRAINT_FAIL 打印出来
@@ -137,12 +176,56 @@ export function buildPcb(model: DesignModel, outDir: string, opts: { route?: boo
   for (const f of fixed) log.push(`按约束调整布局：${f}`);
   if (!build.ok) return { specPath, pcbPath, dsnPath, routed: false, ok: false, log, constraintViolations };
 
-  if (!opts.route) return { specPath, pcbPath, dsnPath, routed: false, ok: true, log, constraintViolations };
+  let layout: PcbLayoutReport | undefined;
+  if (existsSync(layoutPath)) {
+    try {
+      layout = JSON.parse(readFileSync(layoutPath, "utf8")) as PcbLayoutReport;
+    } catch (e) {
+      log.push(`布局评审报告解析失败：${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  const layoutWarnings = layout?.warnings ?? [];
+  if (layout) {
+    log.push(
+      `布局评审：板框 ${layout.board.widthMm}×${layout.board.heightMm}mm，重叠 ${layout.overlaps.length}，越界 ${layout.outside.length}，警告 ${layout.warnings.length}`,
+    );
+    for (const w of layout.warnings) log.push(`布局警告：${w}`);
+    if (!layout.ok) log.push(`布局评审未通过：${layout.violations.join("；")}`);
+  }
+
+  if (layout && !layout.ok) {
+    return { specPath, pcbPath, dsnPath, routed: false, ok: false, log, constraintViolations, layout, layoutPath, layoutWarnings };
+  }
+
+  if (!opts.route)
+    return {
+      specPath,
+      pcbPath,
+      dsnPath,
+      routed: false,
+      ok: true,
+      log,
+      constraintViolations,
+      layout,
+      layoutPath,
+      layoutWarnings,
+    };
 
   const jar = findFreerouting();
   if (!jar) {
     log.push("未找到 freerouting.jar（tools/freerouting.jar），跳过布线");
-    return { specPath, pcbPath, dsnPath, routed: false, ok: true, log, constraintViolations };
+    return {
+      specPath,
+      pcbPath,
+      dsnPath,
+      routed: false,
+      ok: true,
+      log,
+      constraintViolations,
+      layout,
+      layoutPath,
+      layoutWarnings,
+    };
   }
 
   const route = run(
@@ -160,5 +243,17 @@ export function buildPcb(model: DesignModel, outDir: string, opts: { route?: boo
   const bundle = writeLcedaBundle(outDir);
   if (bundle) log.push(`立创EDA 导入包：${bundle.path}（含 ${bundle.included.length} 个文件，原理图+PCB 同包可自动关联封装）`);
 
-  return { specPath, pcbPath, dsnPath, sesPath, routed: imp.ok, ok: true, log, constraintViolations };
+  return {
+    specPath,
+    pcbPath,
+    dsnPath,
+    sesPath,
+    routed: imp.ok,
+    ok: true,
+    log,
+    constraintViolations,
+    layout,
+    layoutPath,
+    layoutWarnings,
+  };
 }

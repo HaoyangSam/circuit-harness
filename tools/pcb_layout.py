@@ -46,6 +46,154 @@ def ensure_net(board, name):
     return net
 
 
+def is_ground_net(name):
+    u = (name or "").upper()
+    return "GND" in u or "VSS" in u or u in ("0V", "VEE")
+
+
+def rect_gap(a, b):
+    dx = max(a[0] - (b[0] + b[2]), b[0] - (a[0] + a[2]), 0.0)
+    dy = max(a[1] - (b[1] + b[3]), b[1] - (a[1] + a[3]), 0.0)
+    return math.hypot(dx, dy)
+
+
+def review_layout(board, rect_of, board_w, board_h, power_nets):
+    """布局评审：重叠、越界、连接器贴边、电容到同网络器件焊盘的距离。
+
+    这里只做几何评审，不替代 DRC。overlap / outside 视为阻断问题；
+    连接器与去耦距离先作为 warning，交给上层决定是否阻断出制造包。
+    """
+    power = set(power_nets or [])
+    comps = []
+    for ref, (x, y, w, h) in sorted(rect_of.items()):
+        edge = min(x, y, board_w - (x + w), board_h - (y + h))
+        comps.append({
+            "ref": ref,
+            "x": round(x, 3), "y": round(y, 3),
+            "w": round(w, 3), "h": round(h, 3),
+            "edgeMm": round(edge, 3),
+        })
+
+    overlaps = []
+    tight = []
+    refs = sorted(rect_of)
+    for i, a in enumerate(refs):
+        for b in refs[i + 1:]:
+            ax, ay, aw, ah = rect_of[a]
+            bx, by, bw, bh = rect_of[b]
+            dx = max(ax - (bx + bw), bx - (ax + aw))
+            dy = max(ay - (by + bh), by - (ay + ah))
+            if dx < 0 and dy < 0:
+                overlaps.append({"a": a, "b": b, "gapMm": round(-min(-dx, -dy), 3)})
+            else:
+                gap = math.hypot(max(dx, 0.0), max(dy, 0.0))
+                if gap < 0.8:
+                    tight.append({"a": a, "b": b, "gapMm": round(gap, 3)})
+
+    outside = [c["ref"] for c in comps if c["edgeMm"] < 0]
+
+    connectors = []
+    for c in comps:
+        if not c["ref"].startswith("J"):
+            continue
+        connectors.append({
+            "ref": c["ref"],
+            "edgeMm": c["edgeMm"],
+            "ok": c["edgeMm"] <= 2.0,
+        })
+
+    def is_ground(name):
+        return is_ground_net(name)
+
+    pads_by_net = {}
+    for fp in board.GetFootprints():
+        for pad in fp.Pads():
+            net = pad.GetNetname()
+            if not net:
+                continue
+            bb = pad.GetBoundingBox()
+            pads_by_net.setdefault(net, []).append((
+                fp.GetReference(),
+                pad.GetNumber(),
+                (bb.GetX() / 1e6, bb.GetY() / 1e6, bb.GetWidth() / 1e6, bb.GetHeight() / 1e6),
+            ))
+
+    decoupling = []
+    for fp in board.GetFootprints():
+        ref = fp.GetReference()
+        if not ref.startswith("C"):
+            continue
+        pads = list(fp.Pads())
+        if len(pads) != 2:
+            continue
+        nets = [p.GetNetname() for p in pads if p.GetNetname()]
+        signal_nets = [n for n in nets if not is_ground(n)]
+        if not signal_nets:
+            continue
+        net = signal_nets[0]
+        best = None
+        for other_ref, other_pad, bb in pads_by_net.get(net, []):
+            if other_ref == ref:
+                continue
+            # 去耦评审要看电容到 IC/晶振/连接器的距离；另一颗电容就近不算数
+            if other_ref.startswith(("C", "R")):
+                continue
+            d = rect_gap(rect_of[ref], bb) if ref in rect_of else 999.0
+            if best is None or d < best[0]:
+                best = (d, other_ref, other_pad)
+        if best is None:
+            continue
+        if net in power:
+            kind, limit = "power", 6.5
+        elif net.startswith("OSC"):
+            kind, limit = "crystal", 5.0
+        else:
+            kind, limit = "signal", 15.0
+        decoupling.append({
+            "cap": ref,
+            "kind": kind,
+            "net": net,
+            "nearestRef": best[1],
+            "nearestPad": best[2],
+            "distanceMm": round(best[0], 3),
+            "limitMm": limit,
+            "ok": best[0] <= limit,
+        })
+
+    violations = []
+    for o in overlaps:
+        violations.append("overlap %s/%s %.2fmm" % (o["a"], o["b"], o["gapMm"]))
+    for ref in outside:
+        violations.append("outside %s" % ref)
+
+    warnings = []
+    for o in tight:
+        warnings.append("clearance %s/%s %.2fmm (<0.8mm)" % (o["a"], o["b"], o["gapMm"]))
+    for c in connectors:
+        if not c["ok"]:
+            warnings.append("connector %s 距板边 %.2fmm (>2.0mm)" % (c["ref"], c["edgeMm"]))
+    for d in decoupling:
+        if not d["ok"]:
+            warnings.append(
+                "decap %s(%s) -> %s.%s %.2fmm (>%.1fmm)"
+                % (d["cap"], d["net"], d["nearestRef"], d["nearestPad"], d["distanceMm"], d["limitMm"])
+            )
+
+    return {
+        "ok": not violations,
+        "board": {"widthMm": round(board_w, 3), "heightMm": round(board_h, 3)},
+        "minClearanceMm": 0.8,
+        "components": comps,
+        "overlaps": overlaps,
+        "tightSpacing": tight,
+        "outside": outside,
+        "connectors": connectors,
+        "decoupling": decoupling,
+        "violations": violations,
+        "warnings": warnings,
+    }
+
+
 def add_outline(board, w_mm, h_mm):
     pts = [(0, 0), (w_mm, 0), (w_mm, h_mm), (0, h_mm)]
     for i in range(4):
@@ -77,10 +225,10 @@ def main():
         placed.append((c, fp))
 
     # 布局策略：
-    # 1) 大器件（IC / 连接器）按尺寸做货架排布，先占住版面
+    # 1) 大器件（IC / 连接器 / 晶振）按尺寸做货架排布，先占住版面
     # 2) 小器件（电容、电阻、二极管、按键）依附到它服务的 IC 旁边，
     #    而不是统一丢进货架——去耦电容离电源脚 20mm 就失去意义了
-    margin = 5.0
+    margin = 1.5
     gap = 2.0
     row_gap = 3.0
     clearance = 0.8
@@ -131,7 +279,7 @@ def main():
 
     def is_big(c, fp):
         w, h = size_mm(fp)
-        return pad_count(fp) >= 5 or w * h >= 22.0 or c["ref"].startswith("J")
+        return pad_count(fp) >= 5 or w * h >= 22.0 or c["ref"].startswith("J") or c["ref"].startswith("Y")
 
 
     bigs = [t for t in placed if is_big(t[0], t[1])]
@@ -153,6 +301,66 @@ def main():
         for net in set(c.get("pads", {}).values()):
             members.setdefault(net, set()).add(c["ref"])
     big_by_ref = {c["ref"]: fp for c, fp in bigs}
+    big_c_by_ref = {c["ref"]: c for c, _ in bigs}
+
+    # 先把大器件之间的 near 约束落实。否则 Y1 先按货架位置摆好，
+    # C8/C9 贴着旧位置放完，Y1 再被约束拉走，晶振电容就被留在原地。
+    fp_all = {c["ref"]: fp for c, fp in placed}
+    for con in spec.get("constraints", []):
+        if con.get("kind") != "near":
+            continue
+        a, b, mx = con["a"], con["b"], float(con.get("maxMm", 5))
+        if a not in big_by_ref or b not in big_by_ref:
+            continue
+        fa = fp_all[a]
+        bx, by, bw, bh = rect_of[b]
+        w, h = size_mm(fa)
+
+        # 有共用信号/电源网络时，按对方的具体焊盘找位置，而不是围着外框
+        # 找最近点。晶振因此会落到 MCU 的 OSC 脚旁，而不是随便一条边。
+        pc_b = big_c_by_ref[b]
+        shared = set(big_c_by_ref[a].get("pads", {}).values()) & set(pc_b.get("pads", {}).values())
+        signal_shared = {n for n in shared if not is_ground_net(n)}
+        anchor_nets = signal_shared or shared
+        anchors = []
+        for pad in big_by_ref[b].Pads():
+            num = pad.GetNumber()
+            if pc_b.get("pads", {}).get(num) not in anchor_nets:
+                continue
+            bb = pad.GetBoundingBox()
+            anchors.append((bb.GetX() / 1e6, bb.GetY() / 1e6, bb.GetWidth() / 1e6, bb.GetHeight() / 1e6))
+
+        def anchor_gap(x, y):
+            if not anchors:
+                return float("inf")
+            return min(
+                math.hypot(
+                    max(x - (ax + aw), ax - (x + w), 0.0),
+                    max(y - (ay + ah), ay - (y + h), 0.0),
+                )
+                for ax, ay, aw, ah in anchors
+            )
+
+        cands = []
+        step = 0.5
+        reach = max(mx + 6.0, 12.0)
+        y = by - reach
+        while y < by + bh + reach:
+            x = bx - reach
+            while x < bx + bw + reach:
+                dx = max(bx - x, 0.0, x - (bx + bw))
+                dy = max(by - y, 0.0, y - (by + bh))
+                d = math.hypot(dx, dy)
+                if d <= mx:
+                    cands.append((anchor_gap(x, y), d, x, y))
+                x += step
+            y += step
+        for _, _, x, y in sorted(cands):
+            set_center(fa, x + w / 2, y + h / 2)
+            rb = raw_bbox(fa)
+            if fits(rb, ignore=a):
+                rect_of[a] = rb
+                break
 
     def shelf(c, fp):
         nonlocal x_cursor, y_cursor, row_h
@@ -169,6 +377,11 @@ def main():
     def pick_parent(c):
         """谁是这个小器件该贴着的大器件：共用网络里，父器件焊盘越多越说明是它的负载"""
         nets = set(c.get("pads", {}).values())
+        # 晶振负载电容必须贴晶振，不能因为 U1 面积更大就贴到 MCU
+        if c["ref"].startswith("C") and any(n.startswith("OSC") for n in nets):
+            for pc, _ in bigs:
+                if pc["ref"].startswith("Y") and nets & set(pc.get("pads", {}).values()):
+                    return pc["ref"]
         best, best_score = None, 0
         for pc, _ in bigs:
             if pc["ref"] == c["ref"]:
@@ -191,26 +404,54 @@ def main():
         else:
             by_parent.setdefault(p, []).append((c, fp))
 
-    # 每个父器件周围由近及远铺开：优先填父器件矩形边缘的最近空位
-    for parent, items in by_parent.items():
+    # 每个父器件周围由近及远铺开：优先贴到真正共用网络的那几个焊盘，
+    # 而不是围着整个 IC 外框找空位（否则复位电容可能被挤到 10mm 外）。
+    for parent, items in sorted(by_parent.items(), key=lambda kv: 0 if kv[0].startswith("Y") else 1):
         prect = raw_bbox(big_by_ref[parent])
         px, py, pw, ph = prect
-        cands = []
+        grid = []
         step = 1.5
         reach = 20.0
         y = py - reach
         while y < py + ph + reach:
             x = px - reach
             while x < px + pw + reach:
-                dx = max(px - x, 0.0, x - (px + pw))
-                dy = max(py - y, 0.0, y - (py + ph))
-                cands.append((math.hypot(dx, dy), x, y))
+                grid.append((x, y))
                 x += step
             y += step
-        cands.sort()
+
+        pc = big_c_by_ref[parent]
+        parent_pads = {}
+        for pad in big_by_ref[parent].Pads():
+            parent_pads[pad.GetNumber()] = pad.GetBoundingBox()
 
         for c, fp in items:
             w, h = size_mm(fp)
+            shared = set(c.get("pads", {}).values())
+            # 有信号/电源网络时，不要被 GND 焊盘带偏：去耦电容要贴电源脚，
+            # 复位/晶振电容要贴对应信号脚，而不是随便一个地脚。
+            signal_shared = {n for n in shared if not is_ground_net(n)}
+            anchor_nets = signal_shared or shared
+            anchors = []
+            for num, net in pc.get("pads", {}).items():
+                if net not in anchor_nets or num not in parent_pads:
+                    continue
+                bb = parent_pads[num]
+                anchors.append((bb.GetX() / 1e6, bb.GetY() / 1e6, bb.GetWidth() / 1e6, bb.GetHeight() / 1e6))
+            if not anchors:
+                anchors = [prect]
+
+            def anchor_gap(pos):
+                x, y = pos
+                return min(
+                    math.hypot(
+                        max(x - (ax + aw), ax - (x + w), 0.0),
+                        max(y - (ay + ah), ay - (y + h), 0.0),
+                    )
+                    for ax, ay, aw, ah in anchors
+                )
+
+            cands = sorted(((anchor_gap(p), p[0], p[1]) for p in grid), key=lambda t: t[0])
             ok = False
             for dist, x, y in cands:
                 set_center(fp, x + w / 2, y + h / 2)
@@ -328,8 +569,9 @@ def main():
 
     max_x = max(x + w for x, y, w, h in rect_of.values())
     max_y = max(y + h for x, y, w, h in rect_of.values())
-    board_w = max(board_w, max_x + margin)
-    board_h = max_y + margin
+    # 板框按实际内容收边，不再用预估板宽留一大片空铜
+    board_w = max(20.0, max_x + margin)
+    board_h = max(20.0, max_y + margin)
 
     # 分配网络
     for c, fp in placed:
@@ -340,10 +582,23 @@ def main():
 
     add_outline(board, board_w, board_h)
     pcbnew.SaveBoard(pcb_path, board)
+
+    layout = review_layout(board, rect_of, board_w, board_h, spec.get("powerNets", []))
+    report_path = os.path.join(os.path.dirname(pcb_path), "pcb-layout-report.json")
+    with open(report_path, "w", encoding="utf-8") as f:
+        json.dump(layout, f, ensure_ascii=False, indent=2)
+
     pcbnew.ExportSpecctraDSN(board, dsn_path)
 
     print("components:", len(placed))
     print("board_mm:", round(board_w, 1), "x", round(board_h, 1))
+    print("layout_ok:", layout["ok"])
+    print("layout_violations:", len(layout["violations"]))
+    for v in layout["violations"]:
+        print("LAYOUT_FAIL:", v)
+    print("layout_warnings:", len(layout["warnings"]))
+    for w in layout["warnings"]:
+        print("LAYOUT_WARN:", w)
     for v in violations:
         print("CONSTRAINT_FAIL:", v)
     print("constraint_violations:", len(violations))

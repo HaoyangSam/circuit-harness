@@ -271,6 +271,7 @@ async function main() {
         console.log(`\n   ${tag}板文件: ${r.pcbPath}`);
         console.log(`   DSN   : ${r.dsnPath}`);
         if (r.sesPath) console.log(`   SES   : ${r.sesPath}`);
+        if (r.layoutPath) console.log(`   布局报告: ${r.layoutPath}`);
         if (!r.ok) {
           console.log(`\n${C.red}✗ ${tag}建板失败，未导出 Gerber / 钻孔${C.reset}\n`);
           pcbFailed = true;
