@@ -213,6 +213,10 @@ JSON 结构：
                "components":[...], "nets":[...] }],
   "buses": [{ "type":"i2c", "sda":"SDA", "scl":"SCL", "rail":"3V3",
               "members":[{ "ref":"U1" }, { "ref":"J3", "address":"0x3C" }] }],
+  "boards": [{ "id":"main", "name":"主控板", "sheets":[{ "id":"mcu", "name":"主控页",
+               "components":[...], "nets":[...] }] }],
+  "boardLinks": [{ "from":{"board":"main","ref":"J1"}, "to":{"board":"sensor","ref":"J2"},
+                   "nets":["3V3","GND","SDA"] }],
   "blocks": [{ "id":"mcu", "label":"主控", "kind":"mcu", "refs":["U1"] }],
   "links": [{ "from":"power", "to":"mcu", "label":"3V3", "arrow":"to" }]
 }
@@ -259,6 +263,15 @@ JSON 结构：
     - 地址写 7 位（"0x3C" 或 60），同一总线地址不能重复；
     - 多页设计里 "sheet" 只是标注，总线跨页仍靠同名网络合并；
     - SPI / UART 不自动加串联电阻（串阻要拆网络，属于设计决策），只做接线检查。
+15. 两块及以上独立 PCB 时用 boards 多板，不要把所有板塞进同一个 sheets：
+    "boards": [{ "id": "main", "name": "主控板", "sheets": [{ "id": "mcu", "name": "主控页", "components": [...], "nets": [...] }] }]
+    - 用了 boards 后顶层 components / nets / sheets 必须留空；每块板至少一页；
+    - 位号跨板全局唯一，页 id 也跨板唯一（导出文件按页命名）；
+    - 不同板的同名网络不会自动合并（各是独立 PCB），板间连接必须写 "boardLinks"：
+      "boardLinks": [{ "from": { "board": "main", "ref": "J1" }, "to": { "board": "sensor", "ref": "J2" },
+                       "nets": ["3V3", "GND", "SDA"] }]
+      两端 ref 必须是各自板上真实存在的连接器，且该连接器确实接到这些网络；
+    - 多板里的 buses 必须写 "sheet" 指明在哪一页补上拉；同名网络跨板但没在 boardLinks 声明会告警（ERC040）。
 
 器件库：
 `;

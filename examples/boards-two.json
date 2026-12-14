@@ -1,0 +1,141 @@
+{
+  "meta": {
+    "name": "多板：主控板 + 传感器板",
+    "rev": 1,
+    "targets": ["kicad", "lceda", "spice"]
+  },
+  "requirements": {
+    "title": "两块板通过 4P 排针互连的主控 + 传感器方案",
+    "summary": "boards 声明两块独立 PCB：主控板带 STM32 最小系统并在板上做 I2C 上拉，传感器板只放两路排针、pullup:false 表示上拉在主板；板间 3V3/GND/SDA/SCL 用 boardLinks 显式声明。",
+    "vin": 3.3,
+    "rails": [{ "name": "3V3", "voltage": 3.3, "imax": 0.5 }],
+    "interfaces": ["I2C"],
+    "notes": [
+      "多板的同名网络不会自动合并，板间连接必须在 boardLinks 里声明",
+      "位号跨板全局唯一，页 id 也跨板唯一，保证导出文件不撞名"
+    ]
+  },
+  "boards": [
+    {
+      "id": "main",
+      "name": "主控板",
+      "title": "STM32F103 最小系统 + I2C 主控",
+      "sizeMm": { "width": 40, "height": 30 },
+      "sheets": [
+        {
+          "id": "mcu",
+          "name": "主控页",
+          "components": [
+            { "ref": "U1", "part": "STM32F103C8T6" },
+            { "ref": "J1", "part": "HDR-1X04", "value": "TO SENSOR" },
+            { "ref": "C1", "part": "C-0402-100N" },
+            { "ref": "C2", "part": "C-0402-100N" },
+            { "ref": "C3", "part": "C-0402-100N" },
+            { "ref": "C4", "part": "C-0402-100N" },
+            { "ref": "C5", "part": "C-0402-100N" },
+            { "ref": "R1", "part": "R-0402-10K", "value": "10k" },
+            { "ref": "R2", "part": "R-0402-10K", "value": "10k" }
+          ],
+          "nets": [
+            {
+              "name": "3V3",
+              "class": "power",
+              "voltage": 3.3,
+              "nodes": [
+                { "ref": "U1", "pin": "1" },
+                { "ref": "U1", "pin": "9" },
+                { "ref": "U1", "pin": "24" },
+                { "ref": "U1", "pin": "36" },
+                { "ref": "U1", "pin": "48" },
+                { "ref": "C1", "pin": "1" },
+                { "ref": "C2", "pin": "1" },
+                { "ref": "C3", "pin": "1" },
+                { "ref": "C4", "pin": "1" },
+                { "ref": "C5", "pin": "1" },
+                { "ref": "R2", "pin": "1" },
+                { "ref": "J1", "pin": "1" }
+              ]
+            },
+            {
+              "name": "GND",
+              "class": "ground",
+              "nodes": [
+                { "ref": "U1", "pin": "8" },
+                { "ref": "U1", "pin": "23" },
+                { "ref": "U1", "pin": "35" },
+                { "ref": "U1", "pin": "47" },
+                { "ref": "C1", "pin": "2" },
+                { "ref": "C2", "pin": "2" },
+                { "ref": "C3", "pin": "2" },
+                { "ref": "C4", "pin": "2" },
+                { "ref": "C5", "pin": "2" },
+                { "ref": "R1", "pin": "2" },
+                { "ref": "J1", "pin": "4" }
+              ]
+            },
+            { "name": "NRST", "class": "signal", "nodes": [{ "ref": "U1", "pin": "7" }, { "ref": "R2", "pin": "2" }] },
+            { "name": "BOOT0", "class": "signal", "nodes": [{ "ref": "U1", "pin": "44" }, { "ref": "R1", "pin": "1" }] },
+            { "name": "SDA", "class": "signal", "nodes": [{ "ref": "U1", "pin": "43" }, { "ref": "J1", "pin": "2" }] },
+            { "name": "SCL", "class": "signal", "nodes": [{ "ref": "U1", "pin": "42" }, { "ref": "J1", "pin": "3" }] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sensor",
+      "name": "传感器板",
+      "title": "I2C 传感器子板（上拉在主控板）",
+      "sizeMm": { "width": 20, "height": 20 },
+      "sheets": [
+        {
+          "id": "sensor",
+          "name": "传感器页",
+          "components": [
+            { "ref": "J2", "part": "HDR-1X04", "value": "FROM MCU" },
+            { "ref": "J3", "part": "HDR-1X04", "value": "EXP" }
+          ],
+          "nets": [
+            {
+              "name": "3V3",
+              "class": "power",
+              "voltage": 3.3,
+              "nodes": [{ "ref": "J2", "pin": "1" }, { "ref": "J3", "pin": "1" }]
+            },
+            {
+              "name": "GND",
+              "class": "ground",
+              "nodes": [{ "ref": "J2", "pin": "4" }, { "ref": "J3", "pin": "4" }]
+            },
+            { "name": "SDA", "class": "signal", "nodes": [{ "ref": "J2", "pin": "2" }, { "ref": "J3", "pin": "2" }] },
+            { "name": "SCL", "class": "signal", "nodes": [{ "ref": "J2", "pin": "3" }, { "ref": "J3", "pin": "3" }] }
+          ]
+        }
+      ]
+    }
+  ],
+  "boardLinks": [
+    {
+      "from": { "board": "main", "ref": "J1" },
+      "to": { "board": "sensor", "ref": "J2" },
+      "nets": ["3V3", "GND", "SDA", "SCL"]
+    }
+  ],
+  "buses": [
+    {
+      "type": "i2c",
+      "id": "i2c-main",
+      "sheet": "mcu",
+      "rail": "3V3",
+      "speed": 400000,
+      "members": [{ "ref": "U1" }, { "ref": "J1" }]
+    },
+    {
+      "type": "i2c",
+      "id": "i2c-sensor",
+      "sheet": "sensor",
+      "rail": "3V3",
+      "pullup": false,
+      "members": [{ "ref": "J2" }, { "ref": "J3" }]
+    }
+  ]
+}

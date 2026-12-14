@@ -10,8 +10,13 @@ interface SheetContainer {
   nets: Design["nets"];
 }
 
-/** 单页设计把顶层内容当成一页；多页按 sheets 分容器 */
+/** 单页设计把顶层内容当成一页；多页按 sheets、多板按各板的 sheets 分容器 */
 function containers(design: Design): SheetContainer[] {
+  if (design.boards.length) {
+    return design.boards.flatMap((b) =>
+      b.sheets.map((s) => ({ id: s.id, components: s.components, nets: s.nets })),
+    );
+  }
   if (design.sheets.length) {
     return design.sheets.map((s) => ({ id: s.id, components: s.components, nets: s.nets }));
   }

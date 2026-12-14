@@ -155,13 +155,21 @@ export function expandBuses(input: unknown): unknown {
     return parsed.data;
   });
 
-  const { containers, multi } = rawContainers(raw);
+  const { containers, multi, boards } = rawContainers(raw);
   const { alloc } = makeRefAllocator(containers);
 
   for (const bus of buses) {
     if (multi && bus.sheet && !containers.some((c) => c.id === bus.sheet)) {
       throw new BusError(
         `总线 ${bus.id ?? bus.type} 指定的 sheet "${bus.sheet}" 不存在，可用：${containers.map((c) => c.id).join(" / ")}`,
+      );
+    }
+    // 多板时同名网络不再跨板合并，必须用 sheet 指明补上拉的板
+    if (boards && !bus.sheet) {
+      throw new BusError(
+        `总线 ${bus.id ?? bus.type} 用在多板设计里，必须写 "sheet" 指明在哪一页补上拉（可用：${containers
+          .map((c) => c.id)
+          .join(" / ")}）`,
       );
     }
     if (bus.type !== "i2c" || bus.pullup === false) continue;

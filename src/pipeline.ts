@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Design } from "./ir/schema.js";
 import { normalizeDesign } from "./ir/schema.js";
-import { resolveDesign, buildSheetModels, type DesignModel } from "./model.js";
+import { resolveDesign, buildSheetModels, modelForBoard, type DesignModel } from "./model.js";
 import { runChecks, summarize } from "./check/rules.js";
 import { checkLayout } from "./check/layout.js";
 import { autoRepair, type RepairLogEntry, type RepairViolation } from "./check/repair.js";
@@ -59,6 +59,8 @@ function artifactSet(
   repairs: RepairLogEntry[],
   skipped: RepairViolation[],
 ) {
+  const boardIds = model.design.boards.map((b) => b.id);
+  const multiBoard = boardIds.length > 0;
   const multi = sheets.length > 1;
   const sheetSvg = (i: number) =>
     renderSchematic(
@@ -74,11 +76,6 @@ function artifactSet(
     "schematic.svg": schematicSvg,
     "block.svg": blockSvg,
     "design.json": JSON.stringify(model.design, null, 2),
-    "design.net": emitKiCadNetlist(model),
-    "design.cir": emitSpiceNetlist(model).netlist,
-    "harness.kicad_sym": emitKiCadSymLib(sheets.map((s) => s.layout)),
-    "sym-lib-table": SYM_LIB_TABLE,
-    "design.kicad_pro": `{\n  "meta": { "filename": "design.kicad_pro", "version": 1 }\n}\n`,
     "bom.csv": bomCsv(model),
     "lcsc-map.csv": lcscMapCsv(model),
     "bom.md": bomMarkdown(model),
@@ -97,13 +94,51 @@ function artifactSet(
     }),
   };
 
-  if (multi) {
-    sheets.forEach((s, i) => {
-      files[`schematic-${s.id}.svg`] = sheetSvg(i);
-    });
-    Object.assign(files, emitKiCadProject(model, sheets));
+  if (multiBoard) {
+    // 多板按板拆分：BOM / 网表 / 原理图 / KiCad 工程各成一份，放在板 id 目录下
+    for (const id of boardIds) {
+      const bm = modelForBoard(model, id);
+      const bs = sheets.filter((s) => s.board === id);
+      const dir = `${id}/`;
+      files[`${dir}bom.csv`] = bomCsv(bm);
+      files[`${dir}bom.md`] = bomMarkdown(bm);
+      files[`${dir}lcsc-map.csv`] = lcscMapCsv(bm);
+      files[`${dir}pin-table.md`] = pinTableMarkdown(bm);
+      files[`${dir}net-table.md`] = netTableMarkdown(bm);
+      files[`${dir}design.net`] = emitKiCadNetlist(bm);
+      files[`${dir}design.cir`] = emitSpiceNetlist(bm).netlist;
+      files[`${dir}block.svg`] = renderBlock(bm, layoutBlocks(bm));
+      bs.forEach((s, i) => {
+        files[`${dir}schematic-${s.id}.svg`] = renderSchematic(
+          s.model,
+          s.layout,
+          bs.length > 1 ? { name: s.name, index: i + 1, total: bs.length } : undefined,
+        );
+      });
+      if (bs.length > 1) {
+        Object.assign(files, prefixKeys(dir, emitKiCadProject(bm, bs)));
+      } else if (bs.length === 1) {
+        files[`${dir}design.kicad_sch`] = emitKiCadSch(bm, bs[0].layout);
+      }
+      files[`${dir}harness.kicad_sym`] = emitKiCadSymLib(bs.map((s) => s.layout));
+      files[`${dir}sym-lib-table`] = SYM_LIB_TABLE;
+      files[`${dir}design.kicad_pro`] = `{\n  "meta": { "filename": "design.kicad_pro", "version": 1 }\n}\n`;
+    }
   } else {
-    files["design.kicad_sch"] = emitKiCadSch(model, sheets[0].layout);
+    files["design.net"] = emitKiCadNetlist(model);
+    files["design.cir"] = emitSpiceNetlist(model).netlist;
+    files["harness.kicad_sym"] = emitKiCadSymLib(sheets.map((s) => s.layout));
+    files["sym-lib-table"] = SYM_LIB_TABLE;
+    files["design.kicad_pro"] = `{\n  "meta": { "filename": "design.kicad_pro", "version": 1 }\n}\n`;
+
+    if (multi) {
+      sheets.forEach((s, i) => {
+        files[`schematic-${s.id}.svg`] = sheetSvg(i);
+      });
+      Object.assign(files, emitKiCadProject(model, sheets));
+    } else {
+      files["design.kicad_sch"] = emitKiCadSch(model, sheets[0].layout);
+    }
   }
 
   for (const [name, svg] of Object.entries(guide.steps)) files[name] = svg;
@@ -126,6 +161,10 @@ function artifactSet(
   }
 
   return files;
+}
+
+function prefixKeys(prefix: string, files: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(files).map(([name, content]) => [`${prefix}${name}`, content]));
 }
 
 export function buildDesign(input: unknown, opts: BuildOptions = {}): BuildResult {

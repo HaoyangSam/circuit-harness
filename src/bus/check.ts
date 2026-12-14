@@ -1,21 +1,27 @@
 import type { Issue } from "../ir/issues.js";
-import type { DesignModel } from "../model.js";
+import type { DesignModel, ResolvedNet } from "../model.js";
 import type { Bus, BusMember, I2cBus, SpiBus, UartBus } from "../ir/bus.js";
 import { I2C_ADDR_MAX, I2C_ADDR_MIN } from "../ir/bus.js";
+import { boardOfSheet } from "../ir/schema.js";
 import { parseOhm } from "../check/params.js";
 
 /**
  * 总线对象的语义检查：ERC035 地址 / ERC036 接线 / ERC037 电平 / ERC038 上拉与上升时间。
  * 只做静态核算，数据不足时不下结论（不装查过）。
+ * 多板时同名网络不合并，所以所有查找都限定在总线所在的那块板上。
  */
 
-function netOf(model: DesignModel, name: string) {
-  return model.nets.find((n) => n.name === name);
+function boardOfBus(model: DesignModel, sheet: string | undefined): string {
+  return sheet ? (boardOfSheet(model.design, sheet) ?? "main") : "main";
 }
 
-function voltageOf(model: DesignModel, name: string | undefined): number | undefined {
+function netOf(model: DesignModel, board: string, name: string): ResolvedNet | undefined {
+  return model.nets.find((n) => n.name === name && n.board === board);
+}
+
+function voltageOf(model: DesignModel, board: string, name: string | undefined): number | undefined {
   if (!name) return undefined;
-  const net = netOf(model, name);
+  const net = netOf(model, board, name);
   if (net?.voltage !== undefined) return net.voltage;
   const rail = model.railVoltage.get(name);
   if (rail !== undefined) return rail;
@@ -27,8 +33,8 @@ function voltageOf(model: DesignModel, name: string | undefined): number | undef
   return undefined;
 }
 
-function isOn(model: DesignModel, ref: string, netName: string): boolean {
-  return Boolean(netOf(model, netName)?.nodes.some((n) => n.ref === ref));
+function isOn(model: DesignModel, board: string, ref: string, netName: string): boolean {
+  return Boolean(netOf(model, board, netName)?.nodes.some((n) => n.ref === ref));
 }
 
 interface PullInfo {
@@ -37,8 +43,7 @@ interface PullInfo {
 }
 
 /** 线上另一端接电源类网络的电阻 */
-function pullsToPower(model: DesignModel, netName: string): PullInfo[] {
-  const net = netOf(model, netName);
+function pullsToPower(model: DesignModel, net: ResolvedNet | undefined): PullInfo[] {
   if (!net) return [];
   const seen = new Set<string>();
   const out: PullInfo[] = [];
@@ -47,7 +52,7 @@ function pullsToPower(model: DesignModel, netName: string): PullInfo[] {
     const other = node.comp.part.pins.find((p) => p.num !== node.pin);
     if (!other) continue;
     const otherNets = model.pinToNets.get(`${node.ref}:${other.num}`) ?? [];
-    if (!otherNets.some((n) => netOf(model, n)?.class === "power")) continue;
+    if (!otherNets.some((n) => netOf(model, net.board, n)?.class === "power")) continue;
     seen.add(node.ref);
     out.push({ ref: node.ref, ohm: parseOhm(node.comp.value, node.comp.part.attrs?.resistance) });
   }
@@ -84,13 +89,14 @@ function missingNet(label: string, name: string): Issue {
 /** ERC037：成员工作电平与总线电平、器件耐压 */
 function checkLevels(
   model: DesignModel,
+  board: string,
   label: string,
   members: BusMember[],
   reference: number | undefined,
   issues: Issue[],
 ): void {
   const declared = members
-    .map((m) => ({ ref: m.ref, v: voltageOf(model, m.vdd) }))
+    .map((m) => ({ ref: m.ref, v: voltageOf(model, board, m.vdd) }))
     .filter((x): x is { ref: string; v: number } => x.v !== undefined);
 
   if (reference !== undefined) {
@@ -141,6 +147,7 @@ function checkLevels(
 }
 
 function checkI2c(model: DesignModel, bus: I2cBus, label: string, issues: Issue[]): void {
+  const board = boardOfBus(model, bus.sheet);
   if (bus.sda === bus.scl) {
     issues.push({
       code: "ERC036",
@@ -153,7 +160,7 @@ function checkI2c(model: DesignModel, bus: I2cBus, label: string, issues: Issue[
   }
 
   for (const line of [bus.sda, bus.scl]) {
-    if (!netOf(model, line)) issues.push(missingNet(label, line));
+    if (!netOf(model, board, line)) issues.push(missingNet(label, line));
   }
 
   // ERC036 接线：成员必须接到两条信号线上
@@ -169,8 +176,8 @@ function checkI2c(model: DesignModel, bus: I2cBus, label: string, issues: Issue[
       });
       continue;
     }
-    const onSda = isOn(model, m.ref, bus.sda);
-    const onScl = isOn(model, m.ref, bus.scl);
+    const onSda = isOn(model, board, m.ref, bus.sda);
+    const onScl = isOn(model, board, m.ref, bus.scl);
     if (!onSda && !onScl) {
       issues.push({
         code: "ERC036",
@@ -244,7 +251,7 @@ function checkI2c(model: DesignModel, bus: I2cBus, label: string, issues: Issue[
   }
 
   // ERC037 电平
-  checkLevels(model, label, bus.members, voltageOf(model, bus.rail), issues);
+  checkLevels(model, board, label, bus.members, voltageOf(model, board, bus.rail), issues);
 
   // ERC038 上拉与上升时间
   if (bus.pullup === false) return;
@@ -252,7 +259,7 @@ function checkI2c(model: DesignModel, bus: I2cBus, label: string, issues: Issue[
   const limit = bus.speed <= 100_000 ? 1000 : bus.speed <= 400_000 ? 300 : 120;
 
   for (const line of [bus.sda, bus.scl]) {
-    const pulls = pullsToPower(model, line);
+    const pulls = pullsToPower(model, netOf(model, board, line));
     const ohms = pulls.map((p) => p.ohm).filter((x): x is number => x !== undefined);
     if (!ohms.length) {
       issues.push({
@@ -281,11 +288,12 @@ function checkI2c(model: DesignModel, bus: I2cBus, label: string, issues: Issue[
 }
 
 function checkSpi(model: DesignModel, bus: SpiBus, label: string, issues: Issue[]): void {
+  const board = boardOfBus(model, bus.sheet);
   for (const line of [bus.sck, bus.mosi, bus.miso]) {
-    if (!netOf(model, line)) issues.push(missingNet(label, line));
+    if (!netOf(model, board, line)) issues.push(missingNet(label, line));
   }
   for (const cs of bus.cs) {
-    if (!netOf(model, cs)) issues.push(missingNet(label, cs));
+    if (!netOf(model, board, cs)) issues.push(missingNet(label, cs));
   }
 
   for (const m of bus.members) {
@@ -300,7 +308,7 @@ function checkSpi(model: DesignModel, bus: SpiBus, label: string, issues: Issue[
       });
       continue;
     }
-    if (!isOn(model, m.ref, bus.sck)) {
+    if (!isOn(model, board, m.ref, bus.sck)) {
       issues.push({
         code: "ERC036",
         severity: "error",
@@ -310,7 +318,7 @@ function checkSpi(model: DesignModel, bus: SpiBus, label: string, issues: Issue[
         hint: `把 ${m.ref} 的 SCK 引脚接到 ${bus.sck}`,
       });
     }
-    if (!isOn(model, m.ref, bus.mosi) && !isOn(model, m.ref, bus.miso)) {
+    if (!isOn(model, board, m.ref, bus.mosi) && !isOn(model, board, m.ref, bus.miso)) {
       issues.push({
         code: "ERC036",
         severity: "error",
@@ -321,8 +329,8 @@ function checkSpi(model: DesignModel, bus: SpiBus, label: string, issues: Issue[
       });
     }
     if (m.cs) {
-      if (!netOf(model, m.cs)) issues.push(missingNet(label, m.cs));
-      else if (!isOn(model, m.ref, m.cs)) {
+      if (!netOf(model, board, m.cs)) issues.push(missingNet(label, m.cs));
+      else if (!isOn(model, board, m.ref, m.cs)) {
         issues.push({
           code: "ERC036",
           severity: "error",
@@ -335,10 +343,11 @@ function checkSpi(model: DesignModel, bus: SpiBus, label: string, issues: Issue[
     }
   }
 
-  checkLevels(model, label, bus.members, undefined, issues);
+  checkLevels(model, board, label, bus.members, undefined, issues);
 }
 
 function checkUart(model: DesignModel, bus: UartBus, label: string, issues: Issue[]): void {
+  const board = boardOfBus(model, bus.sheet);
   if (bus.tx === bus.rx) {
     issues.push({
       code: "ERC036",
@@ -350,7 +359,7 @@ function checkUart(model: DesignModel, bus: UartBus, label: string, issues: Issu
     });
   }
   for (const line of [bus.tx, bus.rx]) {
-    if (!netOf(model, line)) issues.push(missingNet(label, line));
+    if (!netOf(model, board, line)) issues.push(missingNet(label, line));
   }
 
   for (const m of bus.members) {
@@ -365,7 +374,7 @@ function checkUart(model: DesignModel, bus: UartBus, label: string, issues: Issu
       });
       continue;
     }
-    if (!isOn(model, m.ref, bus.tx) && !isOn(model, m.ref, bus.rx)) {
+    if (!isOn(model, board, m.ref, bus.tx) && !isOn(model, board, m.ref, bus.rx)) {
       issues.push({
         code: "ERC036",
         severity: "error",
@@ -377,7 +386,7 @@ function checkUart(model: DesignModel, bus: UartBus, label: string, issues: Issu
     }
   }
 
-  checkLevels(model, label, bus.members, undefined, issues);
+  checkLevels(model, board, label, bus.members, undefined, issues);
 }
 
 export function checkBuses(model: DesignModel): Issue[] {

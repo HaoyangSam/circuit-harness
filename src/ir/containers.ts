@@ -21,8 +21,28 @@ export function ensureArray(obj: Record<string, unknown>, key: string): Record<s
   return value as Record<string, unknown>[];
 }
 
-/** 单页设计落到顶层的 components / nets，多页设计落到各自的 sheet */
-export function rawContainers(raw: Record<string, unknown>): { containers: RawContainer[]; multi: boolean } {
+/** 单页设计落到顶层的 components / nets，多页设计落到各自的 sheet（多板则落到各板的页） */
+export function rawContainers(raw: Record<string, unknown>): {
+  containers: RawContainer[];
+  multi: boolean;
+  boards: boolean;
+} {
+  const boardList = Array.isArray(raw.boards) ? (raw.boards as Record<string, unknown>[]) : [];
+  if (boardList.length) {
+    const containers: RawContainer[] = [];
+    for (const b of boardList) {
+      const sheets = Array.isArray(b.sheets) ? (b.sheets as Record<string, unknown>[]) : [];
+      for (const s of sheets) {
+        containers.push({
+          id: String(s.id ?? ""),
+          components: ensureArray(s, "components"),
+          nets: ensureArray(s, "nets"),
+        });
+      }
+    }
+    return { containers, multi: true, boards: true };
+  }
+
   const sheetList = Array.isArray(raw.sheets) ? (raw.sheets as Record<string, unknown>[]) : [];
   const multi = sheetList.length > 0;
   const containers: RawContainer[] = multi
@@ -38,7 +58,7 @@ export function rawContainers(raw: Record<string, unknown>): { containers: RawCo
           nets: ensureArray(raw, "nets"),
         },
       ];
-  return { containers, multi };
+  return { containers, multi, boards: false };
 }
 
 /** 位号分配：先扫已用最大值，再往后加，保证全设计唯一 */

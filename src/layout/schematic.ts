@@ -72,6 +72,8 @@ export interface SchematicLayout {
 /** 一页的原理图布局 */
 export interface SheetLayout {
   id: string;
+  /** 所属板 id；单板设计固定为 "main" */
+  board: string;
   name: string;
   title?: string;
   model: DesignModel;
@@ -384,6 +386,7 @@ export function layoutSchematic(model: DesignModel, opts: LayoutOptions = {}): S
 export function layoutSheets(sheets: SheetModel[], opts: LayoutOptions = {}): SheetLayout[] {
   return sheets.map((s) => ({
     id: s.id,
+    board: s.board,
     name: s.name,
     title: s.title,
     model: s.model,

@@ -3,6 +3,8 @@ import type { DesignModel, ResolvedNet } from "../model.js";
 import { allParts, getPart } from "../library/parts.js";
 import { checkParams, parseOhm } from "./params.js";
 import { checkBuses } from "../bus/check.js";
+import { checkBoards } from "./boards.js";
+import { boardOfSheet } from "../ir/schema.js";
 
 /** 复位 / 使能类输入脚，浮空会导致上电行为不确定 */
 const PULL_REQUIRED = /^(NRST|RESET|RST|BOOT0|BOOT1|EN|SHDN)$/i;
@@ -88,14 +90,13 @@ interface Pull {
 }
 
 /** 某个网络上所有「另一端接到别处」的电阻 */
-function pullsOnNet(model: DesignModel, netName: string): Pull[] {
-  const net = netOf(model, netName);
+function pullsOnNet(model: DesignModel, net: ResolvedNet | undefined): Pull[] {
   if (!net) return [];
   const seen = new Set<string>();
   const out: Pull[] = [];
   for (const node of net.nodes) {
     if (node.comp.part.kind !== "resistor" || seen.has(node.ref)) continue;
-    const to = otherPinNet(model, node.ref, node.pin, netName);
+    const to = otherPinNet(model, node.ref, node.pin, net.name);
     if (!to) continue;
     seen.add(node.ref);
     out.push({ ref: node.ref, ohm: parseOhm(node.comp.value, node.comp.part.attrs?.resistance), to });
@@ -378,7 +379,7 @@ export function runChecks(model: DesignModel): Issue[] {
         continue;
       }
 
-      const pulls = pullsOnNet(model, netName);
+      const pulls = pullsOnNet(model, netOf(model, netName));
       // 有电阻上拉到电源轨 → 这是供电端（Rp），不按受电端规则查
       if (pulls.some((p) => netOf(model, p.to)?.class === "power")) continue;
       // CC 直接接到 PD / CC 控制器（如 LDR6023）时，由芯片负责，不要求分立 Rd
@@ -427,16 +428,26 @@ export function runChecks(model: DesignModel): Issue[] {
   // --- ERC028 I2C 总线缺少上拉 ---
   const rail33 = model.nets.find((n) => n.class === "power" && n.voltage === 3.3);
   const i2cRail = rail33 ?? powerNets(model)[0];
+  // 声明了 pullup:false 的总线，说明上拉在别处（比如总线另一端的板上），不再重复告警
+  const noPull = new Set<string>();
+  for (const bus of model.design.buses) {
+    if (bus.type !== "i2c" || bus.pullup !== false) continue;
+    const board = bus.sheet ? boardOfSheet(model.design, bus.sheet) : "main";
+    if (!board) continue;
+    noPull.add(`${board}:${bus.sda}`);
+    noPull.add(`${board}:${bus.scl}`);
+  }
   for (const net of model.nets) {
     if (net.class === "power" || net.class === "ground") continue;
     if (net.nodes.length < 2) continue;
+    if (noPull.has(`${net.board}:${net.name}`)) continue;
 
     const pinNamed = net.nodes.some((n) =>
       I2C_PIN.test(n.comp.part.pins.find((p) => p.num === n.pin)?.name ?? ""),
     );
     if (!pinNamed && !I2C_NET.test(net.name)) continue;
 
-    const ups = pullsOnNet(model, net.name).filter((p) => netOf(model, p.to)?.class === "power");
+    const ups = pullsOnNet(model, net).filter((p) => netOf(model, p.to)?.class === "power");
     if (ups.length) {
       const odd = ups.find((p) => p.ohm !== undefined && (p.ohm < 1_000 || p.ohm > 10_000));
       if (odd) {
@@ -506,6 +517,9 @@ export function runChecks(model: DesignModel): Issue[] {
 
   // --- ERC035~038 总线对象（I2C / SPI / UART）---
   issues.push(...checkBuses(model));
+
+  // --- ERC039~040 多板（板间连接 / 跨板同名网络）---
+  issues.push(...checkBoards(model));
 
   // --- INFO 料号未核验 ---
   const unverified = model.components.filter((c) => !c.lcscVerified);

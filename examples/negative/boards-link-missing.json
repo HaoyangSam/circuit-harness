@@ -1,0 +1,81 @@
+{
+  "meta": { "name": "反例：板间连接器位号不存在", "rev": 1 },
+  "requirements": {
+    "title": "boardLinks 指向了不存在的连接器 J9",
+    "rails": [{ "name": "3V3", "voltage": 3.3 }],
+    "interfaces": ["I2C"]
+  },
+  "boards": [
+    {
+      "id": "main",
+      "name": "主控板",
+      "sheets": [
+        {
+          "id": "mcu",
+          "name": "主控页",
+          "components": [
+            { "ref": "U1", "part": "STM32F103C8T6" },
+            { "ref": "J1", "part": "HDR-1X04", "value": "TO SENSOR" }
+          ],
+          "nets": [
+            {
+              "name": "3V3",
+              "class": "power",
+              "voltage": 3.3,
+              "nodes": [
+                { "ref": "U1", "pin": "1" },
+                { "ref": "U1", "pin": "9" },
+                { "ref": "U1", "pin": "24" },
+                { "ref": "U1", "pin": "36" },
+                { "ref": "U1", "pin": "48" },
+                { "ref": "J1", "pin": "1" }
+              ]
+            },
+            {
+              "name": "GND",
+              "class": "ground",
+              "nodes": [
+                { "ref": "U1", "pin": "8" },
+                { "ref": "U1", "pin": "23" },
+                { "ref": "U1", "pin": "35" },
+                { "ref": "U1", "pin": "47" },
+                { "ref": "J1", "pin": "4" }
+              ]
+            },
+            { "name": "SDA", "class": "signal", "nodes": [{ "ref": "U1", "pin": "43" }, { "ref": "J1", "pin": "2" }] },
+            { "name": "SCL", "class": "signal", "nodes": [{ "ref": "U1", "pin": "42" }, { "ref": "J1", "pin": "3" }] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sensor",
+      "name": "传感器板",
+      "sheets": [
+        {
+          "id": "sensor",
+          "name": "传感器页",
+          "components": [{ "ref": "J2", "part": "HDR-1X04", "value": "FROM MCU" }],
+          "nets": [
+            {
+              "name": "3V3",
+              "class": "power",
+              "voltage": 3.3,
+              "nodes": [{ "ref": "J2", "pin": "1" }]
+            },
+            { "name": "GND", "class": "ground", "nodes": [{ "ref": "J2", "pin": "4" }] },
+            { "name": "SDA", "class": "signal", "nodes": [{ "ref": "J2", "pin": "2" }] },
+            { "name": "SCL", "class": "signal", "nodes": [{ "ref": "J2", "pin": "3" }] }
+          ]
+        }
+      ]
+    }
+  ],
+  "boardLinks": [
+    {
+      "from": { "board": "main", "ref": "J1" },
+      "to": { "board": "sensor", "ref": "J9" },
+      "nets": ["3V3", "GND", "SDA", "SCL"]
+    }
+  ]
+}

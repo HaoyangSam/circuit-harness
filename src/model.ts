@@ -10,6 +10,8 @@ export interface ResolvedComponent {
   part: PartDef;
   value: string;
   sheet: string;
+  /** 所属板 id；单板设计固定为 "main" */
+  board: string;
   footprint: string;
   symbol: SymbolGeom;
   /** 立创编号，来自 data/lcsc.json 的核验结果 */
@@ -32,7 +34,7 @@ export interface ResolvedNode {
 }
 
 export interface ResolvedNet {
-  /** 全局唯一 key：全局网是 global:名称，页内网是 local:页:名称 */
+  /** 全局唯一 key：全局网是 global:名称，页内网是 local:页:名称（多板还会带 board: 前缀） */
   id: string;
   /** 显示名，也就是网标文字 */
   name: string;
@@ -40,6 +42,8 @@ export interface ResolvedNet {
   voltage?: number;
   /** 只在本页有效 */
   local: boolean;
+  /** 所属板 id；不同板的同名网络互不合并 */
+  board: string;
   /** 出现过的页 */
   sheets: string[];
   nodes: ResolvedNode[];
@@ -60,6 +64,7 @@ export interface DesignModel {
 /** 一页的模型切片：器件只保留本页，网络只保留本页节点 */
 export interface SheetModel {
   id: string;
+  board: string;
   name: string;
   title?: string;
   model: DesignModel;
@@ -104,6 +109,7 @@ export function resolveDesign(design: Design): DesignModel {
         part,
         value: c.value ?? part.value ?? "",
         sheet: sheet.id,
+        board: sheet.board,
         footprint: c.footprint ?? part.footprint,
         symbol: buildSymbol(part),
         lcsc,
@@ -126,7 +132,9 @@ export function resolveDesign(design: Design): DesignModel {
   for (const sheet of sheets) {
     for (const n of sheet.nets) {
       const isLocal = n.local === true;
-      const key = isLocal ? `local:${sheet.id}:${n.name}` : `global:${n.name}`;
+      // 多板时同名网络不能跨板合并；单板保持原有 key，避免影响既有产物
+      const scope = sheet.board === "main" ? "" : `board:${sheet.board}:`;
+      const key = isLocal ? `${scope}local:${sheet.id}:${n.name}` : `${scope}global:${n.name}`;
       let rn = netByKey.get(key);
 
       if (!rn) {
@@ -136,6 +144,7 @@ export function resolveDesign(design: Design): DesignModel {
           class: n.class,
           voltage: n.voltage,
           local: isLocal,
+          board: sheet.board,
           sheets: [],
           nodes: [],
         };
@@ -240,6 +249,7 @@ export function buildSheetModels(model: DesignModel): SheetModel[] {
       .map((n) => ({ ...n, nodes: n.nodes.filter((nd) => nd.sheet === view.id) }));
     return {
       id: view.id,
+      board: view.board,
       name: view.name,
       title: view.title,
       model: {
@@ -253,6 +263,28 @@ export function buildSheetModels(model: DesignModel): SheetModel[] {
       },
     };
   });
+}
+
+/** 单块板的模型切片：给按板拆分的 BOM / 网表 / 导出用 */
+export function modelForBoard(model: DesignModel, board: string): DesignModel {
+  const components = model.components.filter((c) => c.board === board);
+  const refs = new Set(components.map((c) => c.ref));
+  const nets = model.nets
+    .filter((n) => n.board === board)
+    .map((n) => ({ ...n, nodes: n.nodes.filter((nd) => refs.has(nd.ref)) }));
+  const pinToNets = new Map<string, string[]>();
+  for (const [key, list] of model.pinToNets) {
+    if (refs.has(key.slice(0, key.indexOf(":")))) pinToNets.set(key, list);
+  }
+  return {
+    design: model.design,
+    components,
+    byRef: new Map(components.map((c) => [c.ref, c])),
+    nets,
+    pinToNets,
+    railVoltage: model.railVoltage,
+    issues: model.issues,
+  };
 }
 
 export function findNet(model: DesignModel, name: string): ResolvedNet | undefined {

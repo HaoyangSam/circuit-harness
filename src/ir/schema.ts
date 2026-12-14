@@ -86,6 +86,36 @@ export const SheetSchema = z.object({
 });
 export type IRSheet = z.infer<typeof SheetSchema>;
 
+/**
+ * 多板：每块板有自己的原理图页与板级语义。
+ *
+ * 与多页的关键差别：不同板上的同名网络不会自动合并（各是一块独立 PCB），
+ * 板间连接只能通过 boardLinks 显式声明。
+ */
+export const BoardSchema = z.object({
+  id: z
+    .string()
+    .regex(/^[A-Za-z][A-Za-z0-9_-]*$/, "板 id 需以字母开头，只能含字母、数字、_ 和 -"),
+  name: z.string().min(1),
+  title: z.string().optional(),
+  /** 板框尺寸 mm，仅作导出/布局提示 */
+  sizeMm: z
+    .object({ width: z.number().positive(), height: z.number().positive() })
+    .optional(),
+  /** 该板的原理图页，至少一页 */
+  sheets: z.array(SheetSchema).min(1, "每块板至少需要一页原理图"),
+});
+export type IRBoard = z.infer<typeof BoardSchema>;
+
+/** 板间连接：两块板的连接器配对，以及经它们互连的网络名 */
+export const BoardLinkSchema = z.object({
+  from: z.object({ board: z.string().min(1), ref: z.string().min(1) }),
+  to: z.object({ board: z.string().min(1), ref: z.string().min(1) }),
+  /** 通过这对连接器互连的同名网络；同名网络跨板不会自动合并，必须在这里声明 */
+  nets: z.array(z.string()).default([]),
+});
+export type BoardLink = z.infer<typeof BoardLinkSchema>;
+
 export const BlockKindSchema = z.enum([
   "power",
   "mcu",
@@ -152,11 +182,24 @@ export const DesignSchema = z.object({
   nets: z.array(NetSchema).default([]),
   /** 多页原理图；为空时用顶层 components / nets 视为单页 */
   sheets: z.array(SheetSchema).default([]),
+  /** 多板：每块板自带 sheets；与顶层 components / nets / sheets 互斥 */
+  boards: z.array(BoardSchema).default([]),
+  /** 板间连接器配对与互连网络 */
+  boardLinks: z.array(BoardLinkSchema).default([]),
   blocks: z.array(BlockSchema).default([]),
   links: z.array(LinkSchema).default([]),
   layoutHints: LayoutHintsSchema.default({ flow: "left_to_right", zones: [] }),
 }).superRefine((d, ctx) => {
-  if (d.sheets.length && (d.components.length || d.nets.length)) {
+  const multiBoard = d.boards.length > 0;
+
+  if (multiBoard && (d.sheets.length || d.components.length || d.nets.length)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["boards"],
+      message: "用了 boards 多板后，顶层 components / nets / sheets 必须留空（内容放进各板的 sheets）",
+    });
+  }
+  if (!multiBoard && d.sheets.length && (d.components.length || d.nets.length)) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["sheets"],
@@ -164,32 +207,76 @@ export const DesignSchema = z.object({
     });
   }
 
-  const containers = d.sheets.length
-    ? d.sheets.map((s) => ({ label: `页 ${s.id}`, components: s.components, nets: s.nets }))
-    : [{ label: "根页", components: d.components, nets: d.nets }];
+  const containers = multiBoard
+    ? d.boards.flatMap((b) =>
+        b.sheets.map((s) => ({
+          label: `板 ${b.id} / 页 ${s.id}`,
+          id: s.id,
+          components: s.components,
+          nets: s.nets,
+        })),
+      )
+    : d.sheets.length
+      ? d.sheets.map((s) => ({ label: `页 ${s.id}`, id: s.id, components: s.components, nets: s.nets }))
+      : [{ label: "根页", id: "root", components: d.components, nets: d.nets }];
 
   const total = containers.reduce((n, c) => n + c.components.length, 0);
   if (total === 0) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      path: ["components"],
+      path: multiBoard ? ["boards"] : ["components"],
       message: "至少需要一个元器件",
     });
   }
 
-  const seenIds = new Set<string>();
-  for (const s of d.sheets) {
-    if (seenIds.has(s.id)) {
+  // 板 id 必须唯一
+  const boardIds = new Set<string>();
+  for (const b of d.boards) {
+    if (boardIds.has(b.id)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        path: ["sheets"],
-        message: `页 id 重复：${s.id}`,
+        path: ["boards"],
+        message: `板 id 重复：${b.id}`,
       });
     }
-    seenIds.add(s.id);
+    boardIds.add(b.id);
   }
 
-  // 位号跨页也必须全局唯一，否则网表 / 封装会撞车
+  // 页 id 在整个设计里唯一（多板时跨板也不能重名，否则导出文件会互相覆盖）
+  const seenIds = new Set<string>();
+  for (const c of containers) {
+    if (seenIds.has(c.id)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: multiBoard ? ["boards"] : ["sheets"],
+        message: `页 id 重复：${c.id}（多板时跨板也不能重名）`,
+      });
+    }
+    seenIds.add(c.id);
+  }
+
+  // 板间连接必须指向真实存在的板
+  for (const link of d.boardLinks) {
+    for (const side of ["from", "to"] as const) {
+      const end = link[side];
+      if (!boardIds.has(end.board)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["boardLinks"],
+          message: `boardLinks 引用了不存在的板 ${end.board}（可用：${[...boardIds].join(" / ") || "无"}）`,
+        });
+      }
+    }
+    if (link.from.board === link.to.board) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["boardLinks"],
+        message: `boardLinks 的 from 和 to 都在板 ${link.from.board}，板内连接请直接用网络名`,
+      });
+    }
+  }
+
+  // 位号跨页 / 跨板也必须全局唯一，否则网表 / 封装会撞车
   const refSheet = new Map<string, string>();
   for (const c of containers) {
     for (const comp of c.components) {
@@ -251,17 +338,32 @@ export function normalizeDesign(input: unknown): Design {
 /** 展开后的单页视图：单页设计把顶层内容包成默认页 */
 export interface DesignSheetView {
   id: string;
+  /** 所属板 id；单板设计固定为 "main" */
+  board: string;
   name: string;
   title?: string;
   components: IRComponent[];
   nets: IRNet[];
 }
 
-/** 统一读取页结构：多页用 sheets；单页把顶层 components / nets 视为第 1 页 */
+/** 统一读取页结构：多板取各板的 sheets；多页用 sheets；单页把顶层 components / nets 视为第 1 页 */
 export function designSheets(design: Design): DesignSheetView[] {
+  if (design.boards.length) {
+    return design.boards.flatMap((b) =>
+      b.sheets.map((s) => ({
+        id: s.id,
+        board: b.id,
+        name: s.name,
+        title: s.title ?? b.title,
+        components: s.components,
+        nets: s.nets,
+      })),
+    );
+  }
   if (design.sheets.length) {
     return design.sheets.map((s) => ({
       id: s.id,
+      board: "main",
       name: s.name,
       title: s.title,
       components: s.components,
@@ -271,6 +373,7 @@ export function designSheets(design: Design): DesignSheetView[] {
   return [
     {
       id: "root",
+      board: "main",
       name: "Main",
       title: design.requirements.title,
       components: design.components,
@@ -279,6 +382,12 @@ export function designSheets(design: Design): DesignSheetView[] {
   ];
 }
 
+/** 页 id -> 板 id；找不到返回 undefined */
+export function boardOfSheet(design: Design, sheetId: string): string | undefined {
+  const view = designSheets(design).find((s) => s.id === sheetId);
+  return view?.board;
+}
+
 export function isMultiSheet(design: Design): boolean {
-  return design.sheets.length > 1;
+  return designSheets(design).length > 1;
 }
