@@ -134,6 +134,27 @@ run("单页设计仍是一页，页名 P1", () => {
   return problems;
 });
 
+run("四脚轻触开关：封装焊盘号必须能对上符号引脚", () => {
+  const built = buildFrom("examples/templates-stm32.json");
+  const d = buildDesignEpro2(built.model);
+  const problems: string[] = [];
+  let found = false;
+  for (const page of d.pages) {
+    for (const part of page.parts) {
+      if (!part.name.startsWith("SW")) continue;
+      found = true;
+      const pinNums = new Set(part.pins.map((p) => p.number));
+      for (const pad of part.pads) {
+        if (!pinNums.has(pad.number)) {
+          problems.push(`${part.name} 焊盘 ${pad.number} 没有对应引脚（符号脚：${[...pinNums].join("/")}）`);
+        }
+      }
+    }
+  }
+  if (!found) problems.push("templates-stm32 里没有找到 SW 器件，用例失去意义");
+  return problems;
+});
+
 run("负例：位号跨页重复被拦住", () => {
   const built = buildFrom("examples/epro2-multipage.json");
   const d = buildDesignEpro2(built.model);

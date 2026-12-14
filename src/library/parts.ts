@@ -296,7 +296,9 @@ const PARTS: PartDef[] = [
     id: "SW-PUSH",
     mpn: "TS-1187A-B-A-B",
     kind: "ic",
-    footprint: "Button_Switch_SMD:SW_SPST_PTS645Sx43SMTR92",
+    // 用立创真实样本的四脚封装；1/2 同触点、3/4 同触点，焊盘号复用 1/3
+    footprint: "LCSC:SW-4P-4.5X2.15",
+    footprintSource: "SW-4P-4.5X2.15",
     lcsc: null,
     lcscVerified: false,
     pins: [

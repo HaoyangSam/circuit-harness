@@ -105,14 +105,18 @@ const CRYSTAL_3225: FootprintGeom = {
   ],
 };
 
-/** 4.5×2.15 四脚贴片轻触开关，尺寸取自真实立创工程（SW-SMD_4P-L4.2-W3.2-P2.15-LS4.6） */
+/**
+ * 4.5×2.15 四脚贴片轻触开关，尺寸取自真实立创工程（SW-SMD_4P-L4.2-W3.2-P2.15-LS4.6）。
+ * 物理上 1/2 是同一个触点、3/4 是另一个触点；符号只画 1、3 两脚，
+ * 所以焊盘号也复用 1/3，否则立创转 PCB 会报「焊盘没有对应引脚：2、4」。
+ */
 const SW_4P: FootprintGeom = {
   name: "SW-4P-4.5X2.15",
   source: "lceda-sample",
   pads: [
     { number: "1", x: -88.58, y: 42.32, w: 27.559, h: 39.37, shape: "RECT", layerId: TOP },
-    { number: "2", x: 88.58, y: 42.32, w: 27.559, h: 39.37, shape: "RECT", layerId: TOP },
-    { number: "4", x: 88.58, y: -42.32, w: 27.559, h: 39.37, shape: "RECT", layerId: TOP },
+    { number: "1", x: 88.58, y: 42.32, w: 27.559, h: 39.37, shape: "RECT", layerId: TOP },
+    { number: "3", x: 88.58, y: -42.32, w: 27.559, h: 39.37, shape: "RECT", layerId: TOP },
     { number: "3", x: -88.58, y: -42.32, w: 27.559, h: 39.37, shape: "RECT", layerId: TOP },
   ],
 };
@@ -361,6 +365,8 @@ export function footprintFor(kicadName: string, req: FootprintRequest = {}): Foo
   ];
   for (const name of candidates) {
     if (!name) continue;
+    const direct = TABLE.get(name);
+    if (direct) return direct;
     const sample = sampleGeom(name, req.pins);
     if (sample) return sample;
   }
