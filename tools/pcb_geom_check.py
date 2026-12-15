@@ -43,14 +43,19 @@ def pad_abs(comp: dict[str, Any], pad: dict[str, Any], net: str = "") -> dict[st
     ly = float(pad.get("centerY") or 0.0)
     rx, ry = rot(lx, ly, float(comp.get("angle") or 0.0))
     default = pad.get("defaultPad") or {}
+    w = float(default.get("width") or 0.0)
+    h = float(default.get("height") or 0.0)
+    ang = float(comp.get("angle") or 0.0) + float(pad.get("padAngle") or 0.0)
+    cx = float(comp.get("x") or 0.0) + rx
+    cy = float(comp.get("y") or 0.0) + ry
+    # 旋转后的包围盒，给连通性检查做粗筛；焊盘多半 0/90°，误差可忽略
+    ex = abs(rot(w / 2, h / 2, ang)[0])
+    ey = abs(rot(w / 2, h / 2, ang)[1])
     return {
         "ref": str(comp.get("ref") or "?"),
         "num": str(pad.get("num") or ""),
-        "cx": float(comp.get("x") or 0.0) + rx,
-        "cy": float(comp.get("y") or 0.0) + ry,
-        "w": float(default.get("width") or 0.0),
-        "h": float(default.get("height") or 0.0),
-        "angle": float(comp.get("angle") or 0.0) + float(pad.get("padAngle") or 0.0),
+        "cx": cx, "cy": cy, "w": w, "h": h, "angle": ang,
+        "bx": ex, "by": ey,
         # 自家写回的文件把网络写进焊盘；真实立创文件的焊盘没有 netName，
         # 网络在 PAD_NET 记录里，由 load() 按 (器件id, 焊盘号) 绑回来。
         "net": str(pad.get("netName") or net),
@@ -65,7 +70,12 @@ def point_in_pad(px: float, py: float, pad: dict[str, Any], grow: float = 0.0) -
 
 
 def pour_poly(path: Any) -> list[tuple[float, float]]:
-    """铺铜外形：自家文件是 ["R", x, y, w, h, rot, r]，真文件是多段线 token 流。"""
+    """铺铜外形，三种写法都要认：
+
+    * 自家写回：`[[x0, y0, "L", x1, y1, ...]]`（外层多套一层，自己写的也是这个）
+    * 真实文件：`[[x0, y0, "L", ...]]` 或平铺的 token 流
+    * 矩形：`[[\"R\", x, y, w, h, rot, r]]`，这里的 x/y 按立创的惯例当**中心**用
+    """
     import pcb_dfm as _dfm  # 复用同一套路径解析，避免两份实现漂移
 
     if isinstance(path, str):
@@ -76,11 +86,26 @@ def pour_poly(path: Any) -> list[tuple[float, float]]:
     if not isinstance(path, list) or not path:
         return []
     first = path[0]
+    # 老写法：[{... "path": [...]}]
     if isinstance(first, dict):
         return _dfm.path_points(first.get("path") or [])
-    if isinstance(first, list) and len(first) >= 7 and first[0] == "R":
-        x0, y0, w, h = (float(first[1]), float(first[2]), float(first[3]), float(first[4]))
-        return [(x0, y0), (x0 + w, y0), (x0 + w, y0 + h), (x0, y0 + h)]
+    if isinstance(first, str):
+        return _dfm.path_points(path)
+    if isinstance(first, list):
+        # 矩形
+        if len(first) >= 5 and first[0] == "R":
+            cx, cy, w, h = (float(first[1]), float(first[2]),
+                            float(first[3]), float(first[4]))
+            x0, y0 = cx - w / 2, cy - h / 2
+            return [(x0, y0), (x0 + w, y0), (x0 + w, y0 + h), (x0, y0 + h)]
+        # 套了一层的 token 流（自家写回就是这个形状，不认会得到 0 个点）
+        pts = _dfm.path_points(first)
+        if pts:
+            return pts
+        # 多点数组：[[x, y], [x, y], ...]
+        if all(isinstance(p, list) and len(p) >= 2 for p in path):
+            return [(float(p[0]), float(p[1])) for p in path]
+        return []
     return _dfm.path_points(path)
 
 
@@ -125,6 +150,60 @@ def seg_seg(ax: float, ay: float, bx: float, by: float,
         point_seg(cx, cy, ax, ay, bx, by),
         point_seg(dx, dy, ax, ay, bx, by),
     )
+
+
+def seg_rect_dist(cx: float, cy: float, hw: float, hh: float,
+                  ax: float, ay: float, bx: float, by: float) -> float:
+    """线段到轴对齐矩形的距离（相交为 0）。用来判断走线有没有真的压在焊盘上。"""
+    ax, ay, bx, by = ax - cx, ay - cy, bx - cx, by - cy
+    # 分离轴：先看包围盒，再看线段法线方向
+    if max(ax, bx) < -hw or min(ax, bx) > hw:
+        hit = False
+    elif max(ay, by) < -hh or min(ay, by) > hh:
+        hit = False
+    else:
+        nx, ny = -(by - ay), (bx - ax)
+        if nx == 0 and ny == 0:
+            hit = True
+        else:
+            rp = [nx * px + ny * py for px in (-hw, hw) for py in (-hh, hh)]
+            sp = [nx * ax + ny * ay, nx * bx + ny * by]
+            hit = not (max(sp) < min(rp) or min(sp) > max(rp))
+    if hit:
+        return 0.0
+    corners = ((hw, hh), (hw, -hh), (-hw, hh), (-hw, -hh))
+    d = min(point_seg(px, py, ax, ay, bx, by) for px, py in corners)
+
+    def pt_rect(px: float, py: float) -> float:
+        # 点到矩形的真实距离：两轴都得越界才算远，不能取 min（那会把“y 方向对齐”当成贴上）
+        return math.hypot(max(0.0, abs(px) - hw), max(0.0, abs(py) - hh))
+
+    return min(d, pt_rect(ax, ay), pt_rect(bx, by))
+
+
+def point_in_rect(px: float, py: float, cx: float, cy: float, hw: float, hh: float) -> bool:
+    return abs(px - cx) <= hw and abs(py - cy) <= hh
+
+
+class Dsu:
+    """并查集：把“同一块铜”的焊盘/走线/过孔/铺铜并成一坨。"""
+
+    def __init__(self) -> None:
+        self.parent: dict[int, int] = {}
+
+    def find(self, x: int) -> int:
+        self.parent.setdefault(x, x)
+        root = x
+        while self.parent[root] != root:
+            root = self.parent[root]
+        while self.parent[x] != root:
+            self.parent[x], x = root, self.parent[x]
+        return root
+
+    def union(self, a: int, b: int) -> None:
+        ra, rb = self.find(a), self.find(b)
+        if ra != rb:
+            self.parent[rb] = ra
 
 
 def load(path: Path) -> dict[str, Any]:
@@ -220,6 +299,193 @@ def load(path: Path) -> dict[str, Any]:
             "pours": pours, "poured": poured, "pad_nets": pad_nets}
 
 
+PAD_MULTI = 12      # layerId 12 = MULTI，通孔焊盘，所有层都有铜
+GRID_MIL = 100.0    # 粗筛格子 2.54mm
+EPS_MIL = 0.5       # 接触容差：0.0127mm，比板厂精度还细，只用来吃掉浮点误差
+
+
+def _layer_compat(pad: dict[str, Any], layer: int) -> bool:
+    return pad["layer"] == PAD_MULTI or pad["layer"] == layer
+
+
+def _nets_compat(a: str, b: str) -> bool:
+    """铺铜会和焊盘/走线“重叠在几何上”，但填充里其实挖了别的网络的隔离孔。
+    所以牵涉铺铜的合并必须名字对得上（或至少一边没名字），否则会把别的网络
+    并进地网络，把断路藏起来。"""
+    return not a or not b or a == b
+
+
+def _cells(x0: float, y0: float, x1: float, y1: float) -> list[tuple[int, int]]:
+    out = []
+    for gx in range(int(math.floor(x0 / GRID_MIL)), int(math.floor(x1 / GRID_MIL)) + 1):
+        for gy in range(int(math.floor(y0 / GRID_MIL)), int(math.floor(y1 / GRID_MIL)) + 1):
+            out.append((gx, gy))
+    return out
+
+
+def _seg_hits_pad(ax: float, ay: float, bx: float, by: float,
+                  pad: dict[str, Any], grow: float = 0.0) -> bool:
+    """线段是否压到这个焊盘上（含线宽/容差 grow）。"""
+    ax, ay = rot(ax - pad["cx"], ay - pad["cy"], -pad["angle"])
+    bx, by = rot(bx - pad["cx"], by - pad["cy"], -pad["angle"])
+    return seg_rect_dist(0.0, 0.0, pad["w"] / 2 + grow, pad["h"] / 2 + grow, ax, ay, bx, by) == 0.0
+
+
+def _sample_seg(t: dict[str, Any], step: float = 40.0) -> list[tuple[float, float]]:
+    (ax, ay), (bx, by) = t["a"], t["b"]
+    n = max(1, int(math.hypot(bx - ax, by - ay) / step))
+    return [(ax + (bx - ax) * i / n, ay + (by - ay) * i / n) for i in range(n + 1)]
+
+
+def check_connectivity(b: dict[str, Any], pads: list[dict[str, Any]]) -> dict[str, Any]:
+    """同一网络的焊盘必须落在同一坨铜上。
+
+    这是“端点在铜上”那套近似的正式版：把焊盘、走线、过孔、铺铜当成图的节点，
+    只要两块铜在物理上贴着（同层、线宽算进去、通孔焊盘算所有层、过孔算换层），
+    就把它们并成一坨，最后数每个网络有几坨。
+    """
+    tracks, vias, pours = b["tracks"], b["vias"], b["pours"]
+    layers = {1, 2} | {t["layer"] for t in tracks} | {p["layer"] for p in pours}
+
+    dsu = Dsu()
+    for i in range(len(pads)):
+        dsu.find(f"p{i}")
+    for i in range(len(tracks)):
+        dsu.find(f"t{i}")
+    for i in range(len(vias)):
+        dsu.find(f"v{i}")
+    for i in range(len(pours)):
+        dsu.find(f"u{i}")
+
+    # ---- 焊盘 ↔ 焊盘（同网络叠放、金手指连排）----
+    pad_grid: dict[tuple[int, int, int], list[int]] = {}
+    for i, p in enumerate(pads):
+        for layer in layers:
+            if not _layer_compat(p, layer):
+                continue
+            for gx, gy in _cells(p["cx"] - p["bx"], p["cy"] - p["by"],
+                                 p["cx"] + p["bx"], p["cy"] + p["by"]):
+                pad_grid.setdefault((layer, gx, gy), []).append(i)
+
+    # ---- 焊盘 ↔ 走线 / 走线 ↔ 走线 ----
+    # 走线按格子登记时向外扩一格，保证贴在格子边界两侧的两段线也会被放在同一个桶里比。
+    track_grid: dict[tuple[int, int, int], list[int]] = {}
+    for i, t in enumerate(tracks):
+        (ax, ay), (bx, by) = t["a"], t["b"]
+        r = t["w"] / 2 + GRID_MIL
+        for gx, gy in _cells(min(ax, bx) - r, min(ay, by) - r,
+                             max(ax, bx) + r, max(ay, by) + r):
+            track_grid.setdefault((t["layer"], gx, gy), []).append(i)
+
+    # 走线 ↔ 焊盘
+    for i, t in enumerate(tracks):
+        (ax, ay), (bx, by) = t["a"], t["b"]
+        r = t["w"] / 2 + EPS_MIL
+        seen: set[int] = set()
+        for gx, gy in _cells(min(ax, bx) - r, min(ay, by) - r,
+                             max(ax, bx) + r, max(ay, by) + r):
+            for pi in pad_grid.get((t["layer"], gx, gy), []):
+                if pi in seen:
+                    continue
+                seen.add(pi)
+                if _seg_hits_pad(ax, ay, bx, by, pads[pi], grow=r):
+                    dsu.union(f"t{i}", f"p{pi}")
+
+    # 走线 ↔ 走线（同层）
+    seen_pair: set[tuple[int, int]] = set()
+    for key, bucket in track_grid.items():
+        for ii in range(len(bucket)):
+            for jj in range(ii + 1, len(bucket)):
+                a, c = sorted((bucket[ii], bucket[jj]))
+                if (a, c) in seen_pair:
+                    continue
+                seen_pair.add((a, c))
+                ta, tc = tracks[a], tracks[c]
+                lim = (ta["w"] + tc["w"]) / 2 + EPS_MIL
+                d = seg_seg(ta["a"][0], ta["a"][1], ta["b"][0], ta["b"][1],
+                            tc["a"][0], tc["a"][1], tc["b"][0], tc["b"][1])
+                if d <= lim:
+                    dsu.union(f"t{a}", f"t{c}")
+
+    # ---- 过孔：换层枢纽，所有层通用 ----
+    via_grid: dict[tuple[int, int], list[int]] = {}
+    for i, v in enumerate(vias):
+        for gx, gy in _cells(v["x"] - v["d"], v["y"] - v["d"], v["x"] + v["d"], v["y"] + v["d"]):
+            via_grid.setdefault((gx, gy), []).append(i)
+    for i, t in enumerate(tracks):
+        (ax, ay), (bx, by) = t["a"], t["b"]
+        reach = t["w"] + max(v["d"] for v in vias) if vias else 0.0
+        seen_v: set[int] = set()
+        for gx, gy in _cells(min(ax, bx) - reach, min(ay, by) - reach,
+                             max(ax, bx) + reach, max(ay, by) + reach):
+            for vi in via_grid.get((gx, gy), []):
+                if vi in seen_v:
+                    continue
+                seen_v.add(vi)
+                v = vias[vi]
+                if point_seg(v["x"], v["y"], ax, ay, bx, by) <= v["d"] / 2 + t["w"] / 2 + EPS_MIL:
+                    dsu.union(f"t{i}", f"v{vi}")
+    for i, v in enumerate(vias):
+        for gx, gy in _cells(v["x"] - v["d"], v["y"] - v["d"], v["x"] + v["d"], v["y"] + v["d"]):
+            for pi in set(pad_grid.get((1, gx, gy), []) + pad_grid.get((2, gx, gy), [])):
+                p = pads[pi]
+                if (abs(v["x"] - p["cx"]) <= p["bx"] + v["d"] / 2
+                        and abs(v["y"] - p["cy"]) <= p["by"] + v["d"] / 2):
+                    dsu.union(f"v{i}", f"p{pi}")
+
+    # ---- 铺铜：覆盖到的同网络铜算连通 ----
+    for ui, u in enumerate(pours):
+        if not u["poly"]:
+            continue
+        for i, t in enumerate(tracks):
+            if t["layer"] != u["layer"] or not _nets_compat(u["net"], t["net"]):
+                continue
+            if any(point_in_poly(px, py, u["poly"]) for px, py in _sample_seg(t)):
+                dsu.union(f"u{ui}", f"t{i}")
+        for pi, p in enumerate(pads):
+            if not _layer_compat(p, u["layer"]) or not _nets_compat(u["net"], p["net"]):
+                continue
+            if point_in_poly(p["cx"], p["cy"], u["poly"]):
+                dsu.union(f"u{ui}", f"p{pi}")
+
+    # ---- 结账：每个网络数几坨 ----
+    by_net: dict[str, list[int]] = {}
+    for i, p in enumerate(pads):
+        if p["net"]:
+            by_net.setdefault(p["net"], []).append(i)
+
+    broken, island_net = [], []
+    for net, idxs in sorted(by_net.items()):
+        roots: dict[str, list[int]] = {}
+        for i in idxs:
+            roots.setdefault(dsu.find(f"p{i}"), []).append(i)
+        if len(roots) > 1:
+            islands = []
+            for root, members in sorted(roots.items(), key=lambda kv: -len(kv[1])):
+                islands.append([f"{pads[i]['ref']}.{pads[i]['num']}" for i in members][:8])
+            broken.append({"net": net, "pads": len(idxs), "islands": len(roots),
+                           "parts": islands})
+        elif len(idxs) >= 2:
+            island_net.append(net)
+
+    # 不接任何焊盘的孤岛铜（残段线头、没用的过孔）
+    pad_roots = {dsu.find(f"p{i}") for i in range(len(pads))}
+    dead = 0
+    for i in range(len(tracks)):
+        if dsu.find(f"t{i}") not in pad_roots:
+            dead += 1
+    dead_pour = sum(1 for ui in range(len(pours))
+                    if pours[ui]["poly"] and dsu.find(f"u{ui}") not in pad_roots)
+
+    return {
+        "broken": broken,
+        "okNets": len(island_net),
+        "deadCopper": dead,
+        "deadPours": dead_pour,
+        "nets": len(by_net),
+    }
+
+
 def check(path: Path) -> dict[str, Any]:
     b = load(path)
     pads = [p for c in b["components"] for p in c["pads"]]
@@ -271,7 +537,23 @@ def check(path: Path) -> dict[str, Any]:
             "count": len(net_conflict), "items": net_conflict[:12],
         })
 
-    # 2) 不同网络的铜皮不能挨在一起。
+    # 2) 同一网络的焊盘必须在同一坨铜上。
+    # 上面那条只问“线头有没有戳到铜”，问不出“这张网到底通没通”：
+    # 一根线戳在焊盘上、另一头掉在半空，端点检查是过的，但网是断的。
+    conn = check_connectivity(b, pads)
+    if conn["broken"]:
+        blockers.append({
+            "rule": "GEO-CONN-001", "title": "同一网络的焊盘没有连成一整块铜（断路）",
+            "count": len(conn["broken"]), "items": conn["broken"][:12],
+        })
+    if conn["deadCopper"]:
+        warnings.append({
+            "rule": "GEO-ISLAND-001", "title": "有铜皮不接任何焊盘（残段线头/孤岛）",
+            "count": conn["deadCopper"],
+            "items": [{"hint": "段线两端都没碰到焊盘/过孔/铺铜，删掉或补线"}],
+        })
+
+    # 3) 不同网络的铜皮不能挨在一起。
     # 真板按 0.15mm 间距布线是合规的（立创下线 0.127mm），只有“贴上了”才算短路；
     # 0.02~0.15mm 之间记黄灯（板厂蚀刻波动时可能连锡）。
     shorted, tight = [], []
@@ -347,6 +629,9 @@ def check(path: Path) -> dict[str, Any]:
             "tracks": len(tracks),
             "vias": len(vias),
             "pours": len(b["pours"]),
+            "nets": conn["nets"],
+            "connectedNets": conn["okNets"],
+            "brokenNets": len(conn["broken"]),
         },
         "blockers": blockers,
         "warnings": warnings,
@@ -375,6 +660,7 @@ def main() -> int:
     print(f"板文件：{result['path']}")
     st = result["stats"]
     print(f"器件 {st['components']} / 焊盘 {st['pads']} / 走线 {st['tracks']} / 过孔 {st['vias']} / 铺铜 {st['pours']}")
+    print(f"网络 {st['nets']} 个：连通 {st['connectedNets']}，断开 {st['brokenNets']}")
     if result.get("audit"):
         for f in result["auditFindings"]:
             print(f"[待确认] {f['rule']} {f['title']}（{f['count']} 处）")
