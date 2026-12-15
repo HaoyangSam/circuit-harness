@@ -1,5 +1,6 @@
 import type { DesignModel } from "../model.js";
 import type { LayoutConstraint } from "../ir/schema.js";
+import { deriveLayoutConstraints, mergeConstraints } from "./pcb-constraints.js";
 import { footprintFor, isOfficialFootprint, type FootprintGeom } from "./footprints.js";
 import { generatedFootprintName } from "./kicad-fp.js";
 
@@ -17,6 +18,8 @@ export interface PcbSpec {
   }>;
   /** layoutHints.constraints：布局约束，由 pcb_layout.py 执行并复核 */
   constraints: LayoutConstraint[];
+  /** 从网表自动推导的约束说明（为什么加这条），写进布局报告 */
+  constraintNotes?: string[];
   /** 电源/地网络名：pcb_layout.py 用来区分去耦电容和普通信号电容 */
   powerNets?: string[];
   /** 出板收尾：安装孔、圆角、GND 铺铜、丝印整理；不写则全部默认开启 */
@@ -87,10 +90,23 @@ export function buildPcbSpec(model: DesignModel): PcbSpec {
     );
   }
 
+  // 布局约束 = 用户显式写的 + 网表推导出来的。
+  // 用户只写“哪个器件用哪个封装”也必须能出可用的板，所以晶振/去耦/复位/
+  // USB 这些“必须贴脚”的关系由工具自己认，不指望人记得补。
+  const derived = deriveLayoutConstraints(model);
+  const userConstraints = model.design.layoutHints?.constraints ?? [];
+  const merged = mergeConstraints(userConstraints, derived.constraints);
+
   return {
     width,
     components,
-    constraints: model.design.layoutHints?.constraints ?? [],
+    constraints: merged.constraints,
+    constraintNotes: [
+      ...derived.notes,
+      ...(derived.constraints.length
+        ? [`共推导 ${derived.constraints.length} 条关键约束，其中新增 ${merged.added} 条、并入用户约束 ${merged.merged} 条`]
+        : []),
+    ],
     powerNets: model.nets
       .filter((n) => n.class === "power" || n.class === "ground")
       .map((n) => n.name),

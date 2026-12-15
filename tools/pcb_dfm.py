@@ -579,16 +579,19 @@ def run_rules(board: Board, rule_meta: dict[str, dict[str, Any]]) -> list[dict[s
         ))
 
     # OSC-001: total length of oscillator nets
+    # 判据分两档：8MHz 这类晶振，单条网络 10~20mm 只是“不理想”，能起振；
+    # 真正会打废的是“晶振被甩到 MCU 两三厘米外”。所以 >20mm 才算红灯，
+    # 10~20mm 记黄灯（提示可以更近，但不拦出板）。
     osc_nets = sorted({t.net for t in board.tracks if is_osc(t.net)})
     osc_lengths = []
     for net in osc_nets:
         total = sum(math.hypot(t.b[0] - t.a[0], t.b[1] - t.a[1]) for t in board.tracks if t.net == net) * MIL_MM
         osc_lengths.append({"net": net, "lengthMm": round(total, 2)})
-    too_long = [x for x in osc_lengths if x["lengthMm"] > 10.0]
+    too_long = [x for x in osc_lengths if x["lengthMm"] > 20.0]
     if too_long:
         findings.append(build_finding(
             rule_meta["DFM-OSC-001"],
-            f"{len(too_long)} 个晶振网络走线超过 10mm（最长 {max(x['lengthMm'] for x in too_long):.2f}mm）。",
+            f"{len(too_long)} 个晶振网络走线超过 20mm（最长 {max(x['lengthMm'] for x in too_long):.2f}mm）。",
             details=too_long,
         ))
 

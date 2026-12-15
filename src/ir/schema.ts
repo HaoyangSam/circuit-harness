@@ -176,6 +176,14 @@ export const ConstraintSchema = z.discriminatedUnion("kind", [
     a: z.string(),
     b: z.string(),
     maxMm: z.number().positive().default(5),
+    /**
+     * 只按这个网络上的焊盘量距离。关键信号（晶振、复位、去耦、USB）
+     * 必须“贴到具体焊盘”而不是“贴着器件外框”——10mm 见方的 QFP 贴着
+     * 外框放，走线照样能拉到 17mm。
+     */
+    net: z.string().optional(),
+    /** 同上，多个网络任一共用即可（晶振的 IN/OUT 是一对） */
+    nets: z.array(z.string()).optional(),
   }),
   /** 该器件必须贴到板边（连接器、按键常用） */
   z.object({ kind: z.literal("edge"), ref: z.string() }),

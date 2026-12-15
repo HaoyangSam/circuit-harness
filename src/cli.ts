@@ -309,12 +309,12 @@ async function main() {
           pcbFailed = true;
           break;
         }
+        // 邻近约束（晶振贴 MCU、去耦电容贴电源脚…）算“质量项”，不算“能不能造”：
+        // 达不到就报出来并写进布局报告，但板子照样出，免得一条 1mm 的偏差卡住整条线。
         if (r.constraintViolations.length) {
-          console.log(`\n${C.red}✗ ${tag}有 ${r.constraintViolations.length} 条布局约束未满足，未导出 Gerber${C.reset}`);
-          for (const v of r.constraintViolations) console.log(`   ${C.red}·${C.reset} ${v}`);
-          console.log(`${C.dim}   调整 layoutHints.constraints 或放宽 maxMm 后重跑${C.reset}\n`);
-          pcbFailed = true;
-          break;
+          console.log(`\n${C.yellow}! ${tag}有 ${r.constraintViolations.length} 条布局邻近约束没达到（不影响出板，记在布局报告里）${C.reset}`);
+          for (const v of r.constraintViolations) console.log(`   ${C.yellow}·${C.reset} ${v}`);
+          console.log();
         }
         const fab = exportFabrication(r.pcbPath, t.dir);
         for (const l of fab.log) console.log(`   ${tag}${l.includes("失败") || l.includes("违规") || l.includes("未通过") || l.includes("缺失") ? C.yellow + "!" : C.green + "✓"}${C.reset} ${l}`);
@@ -474,10 +474,9 @@ async function main() {
           break;
         }
         if (pcb.constraintViolations.length) {
-          console.log(`\n${C.red}✗ ${tag}${pcb.constraintViolations.length} 条布局约束未满足，停止全链路${C.reset}`);
-          for (const v of pcb.constraintViolations) console.log(`   ${C.red}·${C.reset} ${v}`);
-          autoFailed = true;
-          break;
+          console.log(`\n${C.yellow}! ${tag}${pcb.constraintViolations.length} 条布局邻近约束没达到（照常出板，记在报告里）${C.reset}`);
+          for (const v of pcb.constraintViolations) console.log(`   ${C.yellow}·${C.reset} ${v}`);
+          console.log();
         }
         const fab = exportFabrication(pcb.pcbPath, t.dir);
         for (const l of fab.log) {

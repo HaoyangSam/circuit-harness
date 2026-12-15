@@ -506,6 +506,12 @@ def main():
     set_min_track_rule(board)
     widened = normalize_track_widths(board)
     chamfered = chamfer_right_angles(board)
+    # 加粗/倒角都会改走线几何，铺铜必须放在最后重填一次：
+    # 否则铜皮还按旧线宽算避让，DRC 会报“实际间距比规则小”（例如 0.197 < 0.3）。
+    try:
+        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    except Exception:
+        pass
     corners = audit_track_corners(board)
     br = board_rect(board)
     report = {

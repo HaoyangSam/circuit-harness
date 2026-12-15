@@ -53,10 +53,70 @@ def is_ground_net(name):
     return "GND" in u or "VSS" in u or u in ("0V", "VEE")
 
 
+POWER_RE = re.compile(r"^(\+?\d+[Vv]\d*|\+?\d+V\d|VCC\w*|VDD\w*|VBUS|VIN|VOUT|AVDD|DVDD|VREF)$")
+
+
+def is_power_net(name):
+    """电源网：地或某个电压轨。这类网络上的电容放哪都能连到 IC，不需要预留空位。"""
+    if is_ground_net(name):
+        return True
+    return bool(POWER_RE.match((name or "").strip()))
+
+
 def rect_gap(a, b):
     dx = max(a[0] - (b[0] + b[2]), b[0] - (a[0] + a[2]), 0.0)
     dy = max(a[1] - (b[1] + b[3]), b[1] - (a[1] + a[3]), 0.0)
     return math.hypot(dx, dy)
+
+
+def pad_rects(fp):
+    """焊盘号 -> 世界坐标包围盒 (x, y, w, h)，单位 mm"""
+    out = {}
+    for pad in fp.Pads():
+        bb = pad.GetBoundingBox()
+        out[str(pad.GetNumber())] = (
+            bb.GetX() / 1e6,
+            bb.GetY() / 1e6,
+            bb.GetWidth() / 1e6,
+            bb.GetHeight() / 1e6,
+        )
+    return out
+
+
+def pad_gap(c_a, rects_a, c_b, rects_b, nets):
+    """两颗器件在 nets 上焊盘的最小间距。
+
+    关键信号必须按焊盘量：10mm 的 QFP 旁边贴一颗晶振，外框间距 1mm，
+    实际走线可能 17mm。返回 None 表示没有共同网络的焊盘可比。
+    """
+    if not nets:
+        return None
+    nets = set(nets)
+    best = None
+    for num_a, net_a in (c_a.get("pads") or {}).items():
+        if net_a not in nets or num_a not in rects_a:
+            continue
+        for num_b, net_b in (c_b.get("pads") or {}).items():
+            if net_b != net_a or num_b not in rects_b:
+                continue
+            d = rect_gap(rects_a[num_a], rects_b[num_b])
+            if best is None or d < best:
+                best = d
+    return best
+
+
+def constraint_nets(con):
+    nets = list(con.get("nets") or [])
+    if con.get("net"):
+        nets.append(con["net"])
+    seen = []
+    for n in nets:
+        if n and n not in seen:
+            seen.append(n)
+    return seen
+
+
+REGISTER_RINGS = False
 
 
 def review_layout(board, rect_of, board_w, board_h, power_nets):
@@ -66,8 +126,10 @@ def review_layout(board, rect_of, board_w, board_h, power_nets):
     连接器与去耦距离先作为 warning，交给上层决定是否阻断出制造包。
     """
     power = set(power_nets or [])
+    # “__ring_*” 是给关键子器件预留的空地，不是器件，不参与评审
+    live = {k: v for k, v in rect_of.items() if not k.startswith("__ring_")}
     comps = []
-    for ref, (x, y, w, h) in sorted(rect_of.items()):
+    for ref, (x, y, w, h) in sorted(live.items()):
         edge = min(x, y, board_w - (x + w), board_h - (y + h))
         comps.append({
             "ref": ref,
@@ -78,11 +140,11 @@ def review_layout(board, rect_of, board_w, board_h, power_nets):
 
     overlaps = []
     tight = []
-    refs = sorted(rect_of)
+    refs = sorted(live)
     for i, a in enumerate(refs):
         for b in refs[i + 1:]:
-            ax, ay, aw, ah = rect_of[a]
-            bx, by, bw, bh = rect_of[b]
+            ax, ay, aw, ah = live[a]
+            bx, by, bw, bh = live[b]
             dx = max(ax - (bx + bw), bx - (ax + aw))
             dy = max(ay - (by + bh), by - (ay + ah))
             if dx < 0 and dy < 0:
@@ -148,7 +210,9 @@ def review_layout(board, rect_of, board_w, board_h, power_nets):
         if net in power:
             kind, limit = "power", 7.0
         elif net.startswith("OSC"):
-            kind, limit = "crystal", 5.0
+            # 晶振负载电容：评审只做“别甩太远”的粗筛（≤6mm 在 8MHz 上完全能用）。
+            # 更严的“贴晶振 3mm”由派生的布局约束单独跟踪、单独报。
+            kind, limit = "crystal", 6.0
         else:
             kind, limit = "signal", 15.0
         decoupling.append({
@@ -408,12 +472,15 @@ def main():
 
     rect_of = {}
 
-    def fits(r, ignore=None):
+    def fits(r, ignore=None, allow_ring=None):
         x, y, w, h = r
         if x < margin or y < margin:
             return False
         for ref, (ax, ay, aw, ah) in rect_of.items():
             if ref == ignore:
+                continue
+            # 预留给某组子器件的“环”：只允许它自己的子器件进来
+            if ref.startswith("__ring_") and allow_ring and ref.startswith("__ring_" + allow_ring + "_"):
                 continue
             if x < ax + aw + clearance and ax < x + w + clearance and y < ay + ah + clearance and ay < y + h + clearance:
                 return False
@@ -430,16 +497,231 @@ def main():
 
     bigs = [t for t in placed if is_big(t[0], t[1])]
     smalls = [t for t in placed if not is_big(t[0], t[1])]
+    big_c_by_ref = {c["ref"]: c for c, _ in bigs}
+    fp_of = {c["ref"]: fp for c, fp in placed}
 
+    # ---- 关键子器件：先规划“环”，父器件落位时按环留空 ----
+    # 一块板能不能用，八成看“该挨着的有没有挨着”。晶振要贴 OSC 脚、复位电容要贴
+    # NRST、去耦电容要贴电源脚。如果等所有器件排完再挪，IC 周围早被别人的走线区占
+    # 满了，只能把电容甩到 10mm 外。所以顺序反过来：
+    #   1) 先决定每个子器件贴父器件的哪条边、占多宽；
+    #   2) 父器件落位时，那条边就按这个宽度留出空地（环）；
+    #   3) 父器件一落位，子器件立刻进环，别人抢不走。
+    spec_of = {c["ref"]: c for c, _ in placed}
+
+    def center_of(fp):
+        x, y, w, h = raw_bbox(fp)
+        return x + w / 2, y + h / 2
+
+    def pad_side(parent_ref, nets):
+        """这组网络的焊盘在父器件的哪条边上；分布多条边时返回 None"""
+        pf = fp_of[parent_ref]
+        cxp, cyp = center_of(pf)
+        pw, ph = size_mm(pf)
+        sides = []
+        for pad in pf.Pads():
+            if (spec_of[parent_ref].get("pads") or {}).get(str(pad.GetNumber())) not in nets:
+                continue
+            dx = pad.GetPosition().x / 1e6 - cxp
+            dy = pad.GetPosition().y / 1e6 - cyp
+            if abs(dx) * ph >= abs(dy) * pw:
+                sides.append("L" if dx < 0 else "R")
+            else:
+                sides.append("T" if dy < 0 else "B")
+        if not sides:
+            return None
+        uniq = set(sides)
+        return sides[0] if len(uniq) == 1 else None
+
+    kids_of = {}
+    child_refs = set()
+    for con in spec.get("constraints", []):
+        if con.get("kind") != "near":
+            continue
+        a, b = con["a"], con["b"]
+        if a in fp_of and b in fp_of and a != b:
+            kids_of.setdefault(b, []).append((a, float(con.get("maxMm", 5)), constraint_nets(con)))
+            child_refs.add(a)
+
+    ring = {}     # parent -> {"L": [depth, span], ...}
+    kid_side = {}  # child -> (parent, side)
+
+    def block_of(ref):
+        """父器件给子器件留位时按子器件自己的肉身算，不算它自己的环。
+        晶振的负载电容改走晶振的上下边（那里地方大），而不是夹在晶振和 MCU
+        之间——那样会把晶振顶到 6mm 外，正好违背“贴 OSC 脚”的目的。"""
+        return size_mm(fp_of[ref])
+
+    # 嵌套：先算子器件的环，父器件按“块”给子器件留位置；跑三轮足够
+    for _ in range(3):
+        for parent, items in kids_of.items():
+            pw, ph = size_mm(fp_of[parent])
+            slots = ring.setdefault(parent, {s: [0.0, 0.0] for s in "LTRB"})
+            for s in "LTRB":
+                slots[s] = [0.0, 0.0]
+            # 紧的先安排，免得宽松的把好位置占了
+            # 自己也是别人的子器件时（晶振属于 MCU），它的小孩只往上下放：
+            # 左右那两侧正对着 MCU，夹在中间会把晶振顶远，得不偿失。
+            allowed = "TB" if parent in child_refs else "LTRB"
+            # 信号脚锁死的那几条边留给信号器件（晶振、复位），去耦电容别去挤，
+            # 否则 MCU 左边的复位电容会被 5 个 3V3 电容顶到 15mm 外。
+            locked = set()
+            for _c, _mx, _n in items:
+                if _n and not all(is_power_net(x) for x in _n):
+                    _s = pad_side(parent, _n)
+                    if _s:
+                        locked.add(_s)
+            for child, mx, nets in sorted(items, key=lambda t: t[1]):
+                cw, ch = block_of(child) if child in fp_of else size_mm(fp_of[child])
+                side = pad_side(parent, nets) if nets else None
+                if side is not None and side not in allowed:
+                    side = None
+                if side is None:
+                    # 电源脚分布在四条边：往“没被信号占住”的那几条边里最空的一条放
+                    pool = [s for s in allowed if s not in locked] or list(allowed)
+                    side = min(pool, key=lambda s: slots[s][1])
+                depth, span = (cw, ch) if side in "LR" else (ch, cw)
+                # 父器件那条边得装得下，装不下就换一条最空的边
+                edge_len = ph if side in "LR" else pw
+                if slots[side][1] + span + 1.0 > edge_len + 2.0 and nets and pad_side(parent, nets) in allowed:
+                    alt = min(allowed, key=lambda s: slots[s][1])
+                    if slots[alt][1] + span + 1.0 <= (ph if alt in "LR" else pw) + 2.0:
+                        side = alt
+                slots[side][0] = max(slots[side][0], depth + clearance + 0.4)
+                slots[side][1] += span + 1.0
+                if child in fp_of:
+                    kid_side[child] = (parent, side)
+
+    def ring_of(ref):
+        r = ring.get(ref)
+        if not r:
+            return 0.0, 0.0, 0.0, 0.0
+        return r["L"][0], r["T"][0], r["R"][0], r["B"][0]
+
+    def register_rings(ref):
+        """默认不登记环。环是“摆父器件时留出来的空地”，子器件在父器件落位的
+        同一刻就搬进去了，不需要再把这块地标成占用——一标，旁边的兄弟器件
+        （比如同样要贴 MCU 左边的复位电阻）就再也进不来，只能被甩到 15mm 外。"""
+        if not REGISTER_RINGS:
+            return
+        if ref not in rect_of or ref.startswith("__ring_"):
+            return
+        px, py, pw2, ph2 = rect_of[ref]
+        for sd, (depth, _span) in (ring.get(ref) or {}).items():
+            if depth <= 0:
+                continue
+            if sd == "L":
+                rect_of["__ring_%s_L" % ref] = (px - depth, py, depth, ph2)
+            elif sd == "R":
+                rect_of["__ring_%s_R" % ref] = (px + pw2, py, depth, ph2)
+            elif sd == "T":
+                rect_of["__ring_%s_T" % ref] = (px, py - depth, pw2, depth)
+            else:
+                rect_of["__ring_%s_B" % ref] = (px, py + ph2, pw2, depth)
+
+    def attach_to_parent(child, parent, mx, nets):
+        """把 child 摆到 parent 在 nets 上的焊盘旁边（≤mx），成功返回 True"""
+        if child not in fp_of or parent not in fp_of or child in attached_set:
+            return child in attached_set
+        fa, fb = fp_of[child], fp_of[parent]
+        keep_pos = fa.GetPosition()  # 试摆失败要退回原位，否则器件会留在半路的试探点上
+        bx, by, bw, bh = rect_of[parent]
+        w, h = size_mm(fa)
+        pc = spec_of[parent]
+        anchor_nets = set(nets or []) & set((spec_of[child].get("pads") or {}).values())
+        if not anchor_nets:
+            anchor_nets = set(nets or [])
+        anchors = []
+        for pad in fb.Pads():
+            if (pc.get("pads") or {}).get(str(pad.GetNumber())) not in anchor_nets:
+                continue
+            bb = pad.GetBoundingBox()
+            anchors.append((bb.GetX() / 1e6, bb.GetY() / 1e6, bb.GetWidth() / 1e6, bb.GetHeight() / 1e6))
+
+        # 不走“全板栅格瞎扫”，而是按边槽位落子：先看锚点焊盘在哪条边，
+        # 再在离焊盘最近的位置贴上去，沿边小步挪。这样出来的位置可解释，
+        # 也不会因为栅格刚好跨过窄缝就放弃。
+        cxp, cyp = bx + bw / 2, by + bh / 2
+        order = []
+        for ax, ay, aw, ah in anchors:
+            acx, acy = ax + aw / 2, ay + ah / 2
+            if abs(acx - cxp) * bh >= abs(acy - cyp) * bw:
+                s = "L" if acx < cxp else "R"
+            else:
+                s = "T" if acy < cyp else "B"
+            if s not in order:
+                order.append(s)
+        for s in "LTRB":
+            if s not in order:
+                order.append(s)
+
+        def edge_anchor(side):
+            """这条边上、离锚点焊盘最近的那个坐标（沿边方向）"""
+            if side in "LR":
+                ys = [ay + ah / 2 for ax, ay, aw, ah in anchors] or [cyp]
+                return min(ys)
+            xs = [ax + aw / 2 for ax, ay, aw, ah in anchors] or [cxp]
+            return min(xs)
+
+        cands = []
+        for rank, side in enumerate(order):
+            base = edge_anchor(side)
+            for k in range(0, 25):
+                for sign in ((0,) if k == 0 else (1, -1)):
+                    d = sign * k * 0.5
+                    if side == "L":
+                        x, y = bx - clearance - w, base - h / 2 + d
+                    elif side == "R":
+                        x, y = bx + bw + clearance, base - h / 2 + d
+                    elif side == "T":
+                        x, y = base - w / 2 + d, by - clearance - h
+                    else:
+                        x, y = base - w / 2 + d, by + bh + clearance
+                    cands.append((rank, abs(d), x, y))
+        for _, _, x, y in sorted(cands):
+            set_center(fa, x + w / 2, y + h / 2)
+            rb = raw_bbox(fa)
+            if not fits(rb, ignore=child, allow_ring=parent):
+                continue
+            # 子器件自己也带环（晶振要带两侧的负载电容）时，连它的环一起验，
+            # 不然晶振塞进去了，电容却贴不上去。
+            cl, ct, cr, cb = ring_of(child)
+            blk = (rb[0] - cl, rb[1] - ct, rb[2] + cl + cr, rb[3] + ct + cb)
+            if (cl or ct or cr or cb) and not fits(blk, ignore=child, allow_ring=parent):
+                continue
+            if nets:
+                g = pad_gap(spec_of[child], pad_rects(fa), pc, pad_rects(fb), nets)
+                if g is not None and g > mx:
+                    continue
+            rect_of[child] = rb
+            attached_set.add(child)
+            register_rings(child)
+            # 子器件的子器件（电容贴晶振这种）现在就跟着落位，别再等后面抢位置
+            for grand, gmx, gnets in kids_of.get(child, []):
+                if grand in fp_of:
+                    attach_to_parent(grand, child, gmx, gnets)
+            return True
+        fa.SetPosition(keep_pos)
+        return False
+
+    attached_set = set()
     x_cursor, y_cursor, row_h = margin, margin, 0.0
     for c, fp in sorted(bigs, key=lambda t: -(size_mm(t[1])[0] * size_mm(t[1])[1])):
+        if c["ref"] in attached_set:
+            continue  # 已经被父器件的环收走了，别再用货架位置盖回去
         w, h = size_mm(fp)
-        if x_cursor + w > margin + usable and x_cursor > margin:
+        hl, ht, hr, hb = ring_of(c["ref"])
+        if x_cursor + hl + w + hr > margin + usable and x_cursor > margin:
             x_cursor, y_cursor, row_h = margin, y_cursor + row_h + row_gap, 0.0
-        set_center(fp, x_cursor + w / 2, y_cursor + h / 2)
+        set_center(fp, x_cursor + hl + w / 2, y_cursor + ht + h / 2)
         rect_of[c["ref"]] = raw_bbox(fp)
-        x_cursor += w + gap
-        row_h = max(row_h, h)
+        register_rings(c["ref"])
+        x_cursor += hl + w + hr + gap
+        row_h = max(row_h, ht + h + hb)
+        # 父器件刚落地，立刻把该挨着的拉过来
+        for child, mx, nets in kids_of.get(c["ref"], []):
+            if child in fp_of:
+                attach_to_parent(child, c["ref"], mx, nets)
 
     # 网络 -> 成员，用来判断「这个小器件是谁的」
     members = {}
@@ -449,65 +731,14 @@ def main():
     big_by_ref = {c["ref"]: fp for c, fp in bigs}
     big_c_by_ref = {c["ref"]: c for c, _ in bigs}
 
-    # 先把大器件之间的 near 约束落实。否则 Y1 先按货架位置摆好，
-    # C8/C9 贴着旧位置放完，Y1 再被约束拉走，晶振电容就被留在原地。
-    fp_all = {c["ref"]: fp for c, fp in placed}
+    # 环里没放下的（比如父器件那条边被别人的器件挡住），在这儿再试一次：
+    # 这次允许围着父器件四条边找，仍然按“具体焊盘”的距离判定。
     for con in spec.get("constraints", []):
         if con.get("kind") != "near":
             continue
         a, b, mx = con["a"], con["b"], float(con.get("maxMm", 5))
-        if a not in big_by_ref or b not in big_by_ref:
-            continue
-        fa = fp_all[a]
-        bx, by, bw, bh = rect_of[b]
-        w, h = size_mm(fa)
-
-        # 有共用信号/电源网络时，按对方的具体焊盘找位置，而不是围着外框
-        # 找最近点。晶振因此会落到 MCU 的 OSC 脚旁，而不是随便一条边。
-        pc_b = big_c_by_ref[b]
-        shared = set(big_c_by_ref[a].get("pads", {}).values()) & set(pc_b.get("pads", {}).values())
-        signal_shared = {n for n in shared if not is_ground_net(n)}
-        anchor_nets = signal_shared or shared
-        anchors = []
-        for pad in big_by_ref[b].Pads():
-            num = pad.GetNumber()
-            if pc_b.get("pads", {}).get(num) not in anchor_nets:
-                continue
-            bb = pad.GetBoundingBox()
-            anchors.append((bb.GetX() / 1e6, bb.GetY() / 1e6, bb.GetWidth() / 1e6, bb.GetHeight() / 1e6))
-
-        def anchor_gap(x, y):
-            if not anchors:
-                return float("inf")
-            return min(
-                math.hypot(
-                    max(x - (ax + aw), ax - (x + w), 0.0),
-                    max(y - (ay + ah), ay - (y + h), 0.0),
-                )
-                for ax, ay, aw, ah in anchors
-            )
-
-        cands = []
-        step = 0.5
-        reach = max(mx + 6.0, 12.0)
-        y = by - reach
-        while y < by + bh + reach:
-            x = bx - reach
-            while x < bx + bw + reach:
-                dx = max(bx - x, 0.0, x - (bx + bw))
-                dy = max(by - y, 0.0, y - (by + bh))
-                d = math.hypot(dx, dy)
-                if d <= mx:
-                    cands.append((anchor_gap(x, y), d, x, y))
-                x += step
-            y += step
-        for _, _, x, y in sorted(cands):
-            set_center(fa, x + w / 2, y + h / 2)
-            rb = raw_bbox(fa)
-            if fits(rb, ignore=a):
-                rect_of[a] = rb
-                break
-
+        if a in fp_of and b in fp_of:
+            attach_to_parent(a, b, mx, constraint_nets(con))
     def shelf(c, fp):
         nonlocal x_cursor, y_cursor, row_h
         w, h = size_mm(fp)
@@ -544,6 +775,8 @@ def main():
 
     by_parent = {}
     for c, fp in smalls:
+        if c["ref"] in attached_set:
+            continue
         p = pick_parent(c)
         if p is None:
             shelf(c, fp)
@@ -556,8 +789,8 @@ def main():
         prect = raw_bbox(big_by_ref[parent])
         px, py, pw, ph = prect
         grid = []
-        step = 1.5
-        reach = 20.0
+        step = 0.5
+        reach = 18.0
         y = py - reach
         while y < py + ph + reach:
             x = px - reach
@@ -572,6 +805,8 @@ def main():
             parent_pads[pad.GetNumber()] = pad.GetBoundingBox()
 
         for c, fp in items:
+            if c["ref"] in attached_set:
+                continue
             w, h = size_mm(fp)
             shared = set(c.get("pads", {}).values())
             # 有信号/电源网络时，不要被 GND 焊盘带偏：去耦电容要贴电源脚，
@@ -608,22 +843,59 @@ def main():
                     ok = True
                     break
             if not ok:
+                # 0.5mm 栅格会整格跨过窄缝（晶振和 QFP 之间只剩 0.4mm 那种），
+                # 失败后改用 0.125mm 细栅格在焊盘附近再扫一遍。
+                fine = []
+                ay0 = min(a[1] for a in anchors)
+                ay1 = max(a[1] + a[3] for a in anchors)
+                ax0 = min(a[0] for a in anchors)
+                ax1 = max(a[0] + a[2] for a in anchors)
+                y = ay0 - 12.0
+                while y < ay1 + 12.0:
+                    x = ax0 - 12.0
+                    while x < ax1 + 12.0:
+                        fine.append((x, y))
+                        x += 0.125
+                    y += 0.125
+                for dist, x, y in sorted(((anchor_gap(p), p[0], p[1]) for p in fine), key=lambda t: t[0]):
+                    set_center(fp, x + w / 2, y + h / 2)
+                    rb = raw_bbox(fp)
+                    if fits(rb, ignore=c["ref"]):
+                        rect_of[c["ref"]] = rb
+                        attached.append((c["ref"], parent, dist))
+                        ok = True
+                        break
+            if not ok:
                 shelf(c, fp)
 
     # --- layoutHints.constraints ---
     fp_by_ref = {c["ref"]: fp for c, fp in placed}
+    spec_by_ref = {c["ref"]: c for c in spec["components"]}
     violations = []
+    constraint_report = []
 
     def gap_of(r1, r2):
         dx = max(r1[0] - (r2[0] + r2[2]), r2[0] - (r1[0] + r1[2]), 0.0)
         dy = max(r1[1] - (r2[1] + r2[3]), r2[1] - (r1[1] + r1[3]), 0.0)
         return math.hypot(dx, dy)
 
-    def move_near(a, b, max_mm):
+    def near_gap(a, b, nets):
+        """约束的实际距离：点名了网络就用焊盘距离，否则退回外框距离"""
+        if a not in rect_of or b not in rect_of:
+            return 999.0
+        if nets:
+            g = pad_gap(spec_by_ref.get(a, {}), pad_rects(fp_by_ref[a]),
+                        spec_by_ref.get(b, {}), pad_rects(fp_by_ref[b]), nets)
+            if g is not None:
+                return g
+        return gap_of(rect_of[a], rect_of[b])
+
+    def move_near(a, b, max_mm, nets=None):
         """把 a 挪到 b 周围最近的**可用**空位，间距不超过 max_mm"""
         if a not in fp_by_ref or b not in fp_by_ref:
             return "器件不存在"
         fa = fp_by_ref[a]
+        keep_pos = fa.GetPosition()
         bx, by, bw, bh = rect_of[b]
         w, h = size_mm(fa)
         cands = []
@@ -636,7 +908,7 @@ def main():
                 dx = max(bx - x, 0.0, x - (bx + bw))
                 dy = max(by - y, 0.0, y - (by + bh))
                 d = math.hypot(dx, dy)
-                if d <= max_mm:
+                if d <= max_mm + (4.0 if nets else 0.0):
                     cands.append((d, x, y))
                 x += step
             y += step
@@ -646,9 +918,16 @@ def main():
         for _, x, y in cands:
             set_center(fa, x + w / 2, y + h / 2)
             rb = raw_bbox(fa)
-            if fits(rb, ignore=a):
-                rect_of[a] = rb
-                return None
+            if not fits(rb, ignore=a):
+                continue
+            if nets and pad_gap(spec_by_ref[a], pad_rects(fa), spec_by_ref[b],
+                                pad_rects(fp_by_ref[b]), nets) is not None:
+                if pad_gap(spec_by_ref[a], pad_rects(fa), spec_by_ref[b],
+                           pad_rects(fp_by_ref[b]), nets) > max_mm:
+                    continue
+            rect_of[a] = rb
+            return None
+        fa.SetPosition(keep_pos)
         return "约束半径内所有位置都被占用"
 
     def move_to_edge(ref):
@@ -688,33 +967,50 @@ def main():
     for con in spec.get("constraints", []):
         if con.get("kind") == "near":
             a, b, mx = con["a"], con["b"], float(con.get("maxMm", 5))
-            g = gap_of(rect_of[a], rect_of[b]) if a in rect_of and b in rect_of else 999
+            nets = constraint_nets(con)
+            g = near_gap(a, b, nets)
+            fixed = False
             if g > mx:
-                why = move_near(a, b, mx)
-                g = gap_of(rect_of[a], rect_of[b]) if a in rect_of and b in rect_of else 999
+                why = move_near(a, b, mx, nets)
+                g = near_gap(a, b, nets)
                 if g > mx:
                     violations.append("%s 距 %s %.2fmm，超过 %.1fmm%s" % (a, b, g, mx, "（" + why + "）" if why else ""))
                 else:
+                    fixed = True
                     print("constraint_fix: %s -> near %s %.2fmm" % (a, b, g))
             else:
                 print("constraint_ok: %s near %s %.2fmm" % (a, b, g))
+            constraint_report.append({
+                "kind": "near", "a": a, "b": b, "maxMm": mx, "nets": nets,
+                "gapMm": round(g, 3), "ok": g <= mx, "moved": fixed,
+            })
         elif con.get("kind") == "edge":
             ref = con["ref"]
             r = rect_of.get(ref)
             if r is None:
                 violations.append("%s 不存在，无法贴边" % ref)
+                constraint_report.append({"kind": "edge", "ref": ref, "ok": False})
                 continue
             if r[0] <= margin + 0.6:
                 print("constraint_ok: %s on edge" % ref)
+                constraint_report.append({
+                    "kind": "edge", "ref": ref, "edgeMm": round(r[0], 3), "ok": True, "moved": False,
+                })
                 continue
             why = move_to_edge(ref)
+            r = rect_of[ref]
             if why:
                 violations.append("%s 未能贴边（%s）" % (ref, why))
             else:
                 print("constraint_fix: %s -> edge" % ref)
+            constraint_report.append({
+                "kind": "edge", "ref": ref, "edgeMm": round(r[0], 3),
+                "ok": r[0] <= margin + 0.6, "moved": not why,
+            })
 
-    max_x = max(x + w for x, y, w, h in rect_of.values())
-    max_y = max(y + h for x, y, w, h in rect_of.values())
+    real_rects = [r for k, r in rect_of.items() if not k.startswith("__ring_")]
+    max_x = max(x + w for x, y, w, h in real_rects)
+    max_y = max(y + h for x, y, w, h in real_rects)
     # 板框按实际内容收边，不再用预估板宽留一大片空铜
     board_w = max(20.0, max_x + margin)
     board_h = max(20.0, max_y + margin)
@@ -794,9 +1090,69 @@ def main():
             if name:
                 pad.SetNet(ensure_net(board, name))
 
+    # 最后兜一道：任何两个器件的肉身都不许压在一起。
+    # 前面几步（贴边、扩安装边、角上让位）都是各自独立挪的，可能刚好挪出
+    # 0.1~0.3mm 的压边；这里按“重叠浅的那个方向”把其中一个推开。
+    def resolve_overlaps(rounds=12):
+        fixed = 0
+        for _ in range(rounds):
+            moved = False
+            refs = [k for k in rect_of if not k.startswith("__ring_")]
+            for i, a in enumerate(refs):
+                for b in refs[i + 1:]:
+                    if a not in rect_of or b not in rect_of:
+                        continue
+                    ax, ay, aw, ah = rect_of[a]
+                    bx, by, bw, bh = rect_of[b]
+                    ox = min(ax + aw, bx + bw) - max(ax, bx)
+                    oy = min(ay + ah, by + bh) - max(ay, by)
+                    if ox <= -clearance or oy <= -clearance:
+                        continue
+                    if ox < oy:
+                        push = ox + clearance + 0.2
+                        if ax <= bx:
+                            nx, ny = bx + push, by
+                        else:
+                            nx, ny = bx - push, by
+                    else:
+                        push = oy + clearance + 0.2
+                        if ay <= by:
+                            nx, ny = bx, by + push
+                        else:
+                            nx, ny = bx, by - push
+                    f = fp_by_ref.get(b)
+                    if f is None:
+                        continue
+                    nx = max(margin, nx)
+                    ny = max(margin, ny)
+                    set_center(f, nx + bw / 2, ny + bh / 2)
+                    rect_of[b] = raw_bbox(f)
+                    for k in [k for k in rect_of if k.startswith("__ring_%s_" % b)]:
+                        del rect_of[k]
+                    register_rings(b)
+                    moved = True
+                    fixed += 1
+            if not moved:
+                break
+        return fixed
+
+    # 以真实几何重新同步一遍：前面凡是“试摆失败”的器件，位置和记录可能不同步
+    for ref, fp in fp_by_ref.items():
+        rect_of[ref] = raw_bbox(fp)
+    deoverlap = resolve_overlaps()
+    for ref, fp in fp_by_ref.items():
+        rect_of[ref] = raw_bbox(fp)
+    if deoverlap:
+        print("deoverlap_fixes:", deoverlap)
+    real_rects = [r for k, r in rect_of.items() if not k.startswith("__ring_")]
+    board_w = max(board_w, max(x + w for x, y, w, h in real_rects) + margin)
+    board_h = max(board_h, max(y + h for x, y, w, h in real_rects) + margin)
+
     pcbnew.SaveBoard(pcb_path, board)
 
     layout = review_layout(board, rect_of, board_w, board_h, spec.get("powerNets", []))
+    layout["constraints"] = constraint_report
+    layout["constraintNotes"] = spec.get("constraintNotes", [])
     layout["mechanical"] = {
         "mountingHoles": mounting_holes,
         "mountingRailMm": mounting_rail,

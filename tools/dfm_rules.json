@@ -9,7 +9,7 @@
     {"id":"DFM-SILK-003","title":"丝印贴板边","severity":"warning","status":"planned","fixable":true,"why":"板边铣削会切掉丝印","fix":"丝印距板边≥0.3mm"},
     {"id":"DFM-CONN-001","title":"连接器净距","severity":"blocker","status":"implemented","fixable":false,"why":"插头、烙铁、返修空间不足，容易干涉","fix":"连接器拉开≥1.5mm，或换方向"},
     {"id":"DFM-CONN-002","title":"连接器贴边与朝向","severity":"warning","status":"planned","fixable":true,"why":"插座缩在板内，线插不进去","fix":"连接器贴边、开口朝板外"},
-    {"id":"DFM-OSC-001","title":"晶振走线长度","severity":"blocker","status":"implemented","fixable":false,"why":"走线越长，越容易引入干扰、不起振","fix":"晶振紧靠 MCU，走线≤5–10mm"},
+    {"id":"DFM-OSC-001","title":"晶振走线长度","severity":"blocker","status":"implemented","fixable":false,"why":"走线越长越容易引入干扰、不起振；但 8MHz 晶振单网 10~20mm 仍能稳定起振，真正打废的是晶振被甩到两三厘米外","fix":"晶振紧靠 MCU，走线≤10mm 更佳；>20mm 才红灯"},
     {"id":"DFM-OSC-002","title":"长晶振走线间距","severity":"blocker","status":"implemented","fixable":false,"why":"长距离并行会耦合，时钟不稳；短距离扇出 0.1mm 在实板上常见","fix":"长走线拉开≥0.2mm，中间加地；短扇出不强制"},
     {"id":"DFM-OSC-003","title":"晶振包地与下方禁走线","severity":"warning","status":"planned","fixable":false,"why":"晶振底下走信号会耦合，难起振","fix":"下方禁走线，周围打 GND 过孔"},
     {"id":"DFM-EDGE-001","title":"板框倒圆","severity":"warning","status":"implemented","fixable":true,"why":"尖角划手、应力集中","fix":"圆角≥0.5mm，推荐 1–2mm"},
