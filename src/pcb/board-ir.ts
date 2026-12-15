@@ -17,6 +17,12 @@
 
 export type BoardSide = "top" | "bottom";
 
+/**
+ * BoardIR 的契约版本，必须与 tools/kicad_pcb_ir.py 的 SCHEMA 逐字一致。
+ * 两端各写一份字符串，靠 scripts/contract-check.ts 对账——改一边不改另一边会红。
+ */
+export const BOARD_IR_SCHEMA = "circuit-harness/board-ir@1" as const;
+
 export interface BoardPoint {
   x: number;
   y: number;
@@ -30,6 +36,8 @@ export interface BoardPad {
   width: number;
   height: number;
   shape: "rect" | "ellipse" | "oval";
+  /** 焊盘自身旋转角，度；绝大多数是 0，QFP 两侧才是 90 */
+  angle: number;
   /** 通孔孔径，mm；贴片焊盘不填 */
   drill?: { width: number; height: number };
   /** 1=顶层，2=底层，12=通孔 */
@@ -55,6 +63,8 @@ export interface BoardComponent {
     visible: boolean;
     layerId: number;
     height: number;
+    /** 位号文字的外接框，mm；写回时用来判断会不会压到焊盘 */
+    box?: { x: number; y: number; w: number; h: number };
   };
 }
 
@@ -80,10 +90,15 @@ export interface BoardPour {
   layerId: number;
   /** 多边形外轮廓，mm */
   outline: BoardPoint[];
+  /**
+   * 实际填充出来的铜岛，每项是一个多边形，mm。
+   * 铺铜"框在、铜没了"就是这个字段为空——写回前必须看它，不能只看 outline。
+   */
+  fill?: BoardPoint[][];
 }
 
 export interface BoardIr {
-  schema: "circuit-harness/board-ir@1";
+  schema: typeof BOARD_IR_SCHEMA;
   units: "mm";
   title: string;
   board: {
@@ -114,7 +129,7 @@ export interface BoardIr {
 
 export function emptyBoardIr(title = "board"): BoardIr {
   return {
-    schema: "circuit-harness/board-ir@1",
+    schema: BOARD_IR_SCHEMA,
     units: "mm",
     title,
     board: { width: 0, height: 0, outline: [] },

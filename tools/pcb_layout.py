@@ -25,6 +25,10 @@ import pcbnew
 FP_ROOT = r"C:\Program Files\KiCad\10.0\share\kicad\footprints"
 MM = pcbnew.FromMM
 
+# 与 src/emit/pcb.ts 的 PCB_SPEC_SCHEMA 必须逐字一致。
+# scripts/contract-check.ts 会拿这个常量跟 TS 那边对账，改一边不改另一边会红。
+PCB_SPEC_SCHEMA = "circuit-harness/pcb-spec@1"
+
 
 def load_footprint(lib_name: str, extra_libs=None):
     """lib_name 形如 Resistor_SMD:R_0402_1005Metric；extra_libs 是本地生成的封装库"""
@@ -460,6 +464,17 @@ def add_mounting_holes(board, w_mm, h_mm, finish, rect_of=None):
 def main():
     spec_path, pcb_path, dsn_path = sys.argv[1], sys.argv[2], sys.argv[3]
     spec = json.load(open(spec_path, encoding="utf-8"))
+
+    # 契约版本：TS 侧 PcbSpec 与这个脚本是一份契约的两端。版本对不上说明
+    # 两边字段含义已经分叉（例如宽度单位从 mm 变 mil），继续跑只会产出一块
+    # 看着正常、实际全错的板。宁可当场停下。老文件没有 schema 字段，放行。
+    spec_schema = spec.get("schema")
+    if spec_schema is not None and spec_schema != PCB_SPEC_SCHEMA:
+        print(
+            "CONTRACT_FAIL: pcb-spec.json 的 schema 是 %r，本工具要 %r；"
+            "先同步 tools/pcb_layout.py 与 src/emit/pcb.ts 再出板" % (spec_schema, PCB_SPEC_SCHEMA)
+        )
+        return 2
 
     board = pcbnew.NewBoard(pcb_path)
     board.SetCopperLayerCount(2)

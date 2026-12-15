@@ -5,11 +5,22 @@ import { footprintFor, isOfficialFootprint, type FootprintGeom } from "./footpri
 import { generatedFootprintName } from "./kicad-fp.js";
 
 /**
+ * PcbSpec 的契约版本。
+ *
+ * 这份 spec 是 TS → Python（tools/pcb_layout.py）的主契约，之前是唯一没有版本号的
+ * 跨语言文件：字段含义一旦分叉（比如宽度从 mm 改成别的单位），Python 那边不会报错，
+ * 只会安静地产出一块尺寸不对的板。现在两端都带上版本，对不上就当场停。
+ * 改字段时先想清楚是加字段（兼容，版本不变）还是改含义（必须升版本）。
+ */
+export const PCB_SPEC_SCHEMA = "circuit-harness/pcb-spec@1" as const;
+
+/**
  * PCB 布局输入：把 IR 的器件与网络整理成 pcbnew 能直接吃的规格。
  * 封装优先用 KiCad 官方库命名；官方库没有的（导入器件的 LCSC 封装）
  * 用真实工程里的焊盘几何生成本地 .kicad_mod，出板时优先加载本地库。
  */
 export interface PcbSpec {
+  schema: typeof PCB_SPEC_SCHEMA;
   width: number;
   components: Array<{
     ref: string;
@@ -22,6 +33,11 @@ export interface PcbSpec {
   constraintNotes?: string[];
   /** 电源/地网络名：pcb_layout.py 用来区分去耦电容和普通信号电容 */
   powerNets?: string[];
+  /**
+   * 电源网的默认线宽（mm）。不填时 pcb_layout.py 用 0.32。
+   * 这个字段以前只在 Python 侧被读取、TS 侧根本没声明——契约测试就是这么发现它的。
+   */
+  powerWidthMm?: number;
   /** 出板收尾：安装孔、圆角、GND 铺铜、丝印整理；不写则全部默认开启 */
   finish?: PcbFinishOptions;
   /** 本地生成的封装库（lib 名 → 目录），由 buildPcb 写盘后填入 */
@@ -123,6 +139,7 @@ export function buildPcbSpec(
   const merged = mergeConstraints(userConstraints, derived.constraints);
 
   return {
+    schema: PCB_SPEC_SCHEMA,
     width,
     components,
     constraints: merged.constraints,

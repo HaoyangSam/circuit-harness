@@ -71,12 +71,16 @@ circuit serve              # 起本地网页
 ## 测试与门禁
 
 ```bash
-npm test              # 快速层：类型检查 + 11 组回归，不需要人工干预
+npm test              # 快速层：类型检查 + 13 组回归，不需要人工干预
 npm run test:full     # 发布门禁：STRICT=1，任何 SKIP 都算失败
+npm run test:contract # 单独跑跨语言契约（TS 字段 ↔ Python 读的键 ↔ 磁盘 JSON）
+npm run test:roundtrip # 单独跑 .epro2 往返（写出去的要能读回来）
 npm run rules:doc     # 从规则注册表生成 docs/RULES.md
 ```
 
 **「绿」的诚实性**：以前缺 KiCad 的机器上，PCB/制造包/连通性三组用例会打印 SKIP 然后退出 0，看起来全过其实没跑。现在每个 SKIP 都会记进 `out/_gate/skips.json`，`npm test` 结尾统一播报「本次有 N 组用例没跑」；`npm run test:full` 里 SKIP 直接算失败。
+
+**契约不是文档，是测试**：`pcb-spec.json` 与 `board-ir.json` 是 TS 与 Python 之间唯一的数据通道。`scripts/contract-check.ts` 会从两边的源码里抠出字段名/键名做双向对账，并核对 schema 版本常量——改了 TS 字段没改 Python、或 Python 读了个 TS 没声明的键，都会当场变红。
 
 ## 规则编号
 

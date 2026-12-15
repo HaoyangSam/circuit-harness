@@ -1,12 +1,12 @@
 """
-给一张没布线的板补几条走线和过孔，用来做「几何能不能写回 .epro2」的回归夹具。
+给一张没布线的板补几条走线、过孔和一块 GND 铺铜，用来做「几何能不能写回 .epro2」的回归夹具。
 
 为什么要这个夹具：布线（Freerouting）在这台机器上单步 60~90 秒且不稳定，不能进
-快速门禁；可没有走线的板，「LINE/VIA 写回」这条路径就等于没测。所以这里直接往
-板上塞确定性的几何：找两个 GND 焊盘，连两段线 + 一条折线 + 两个过孔。
+快速门禁；可没有走线的板，「LINE/VIA 写回」这条路径就等于没测。铺铜同理——
+`POUR` 与 `POURED` 的配对是线上出过事故的地方（框在、铜没了），不能只靠手工看。
 
 用法：python make_track_fixture.py <in.kicad_pcb> <out.kicad_pcb>
-输出：out.kicad_pcb（另外打印补了几条线、几个孔）
+输出：out.kicad_pcb（另外打印补了几条线、几个孔、铺铜有没有真的填上）
 """
 from __future__ import annotations
 
@@ -17,10 +17,41 @@ import pcbnew
 WIDTH_MM = 0.25
 VIA_DIA_MM = 0.6
 VIA_DRILL_MM = 0.3
+POUR_INSET_MM = 0.6
 
 
 def mm(v: float) -> int:
     return pcbnew.FromMM(v)
+
+
+def add_gnd_pour(board, net) -> bool:
+    """铺一块盖住板框（内缩 0.6mm）的 GND 铜，并尝试真的填上。
+    返回是否填充成功——填充成功才说明 POURED.pourFill 那条路径被测到。"""
+    bbox = board.GetBoardEdgesBoundingBox()
+    inset = mm(POUR_INSET_MM)
+    pts = [
+        pcbnew.VECTOR2I(bbox.GetLeft() + inset, bbox.GetTop() + inset),
+        pcbnew.VECTOR2I(bbox.GetRight() - inset, bbox.GetTop() + inset),
+        pcbnew.VECTOR2I(bbox.GetRight() - inset, bbox.GetBottom() - inset),
+        pcbnew.VECTOR2I(bbox.GetLeft() + inset, bbox.GetBottom() - inset),
+    ]
+
+    zone = pcbnew.ZONE(board)
+    zone.SetLayer(pcbnew.F_Cu)
+    zone.SetNet(net)
+    zone.SetIsFilled(False)
+    outline = zone.Outline()
+    outline.NewOutline()
+    for p in pts:
+        outline.Append(p.x, p.y)
+    board.Add(zone)
+
+    try:
+        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+        return bool(zone.IsFilled())
+    except Exception as e:  # 不同 KiCad 版本 API 有差异，填不上不算失败
+        print(f"铺铜填充跳过：{e}", file=sys.stderr)
+        return False
 
 
 def main() -> int:
@@ -70,8 +101,12 @@ def main() -> int:
         v.SetNet(net)
         board.Add(v)
 
+    filled = add_gnd_pour(board, net)
     pcbnew.SaveBoard(dst, board)
-    print(f"夹具：{len(tracks)} 段 GND 走线、{len(vias)} 个过孔 -> {dst}")
+    print(
+        f"夹具：{len(tracks)} 段 GND 走线、{len(vias)} 个过孔、1 块 GND 铺铜"
+        f"（{'已填充' if filled else '未填充'}）-> {dst}"
+    )
     return 0
 
 

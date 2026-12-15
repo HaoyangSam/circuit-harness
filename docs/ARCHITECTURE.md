@@ -44,8 +44,8 @@ DesignModel（内存里的解析结果）
 | 契约 | 产出者 | 消费者 | 版本字段 | 现状 |
 | --- | --- | --- | --- | --- |
 | Design IR | 人 / agent | 整个 TS 侧 | `meta.schemaVersion` = 1 | 有 `migrateDesign()`，只加不改 |
-| `board-ir.json` | `tools/kicad_pcb_ir.py` | 写回、预览、Python 检查器 | `schema: "circuit-harness/board-ir@1"` | 类型影子在 `src/pcb/board-ir.ts` |
-| `pcb-spec.json`（PcbSpec） | `src/emit/pcb.ts` | `tools/pcb_layout.py` | **无** | 缺口，见第 5 节 |
+| `board-ir.json` | `tools/kicad_pcb_ir.py` | 写回、预览、Python 检查器 | `schema: "circuit-harness/board-ir@1"` | TS 类型在 `src/pcb/board-ir.ts`；字段由 `contract-check` 双向对账 |
+| `pcb-spec.json`（PcbSpec） | `src/emit/pcb.ts` | `tools/pcb_layout.py` | `schema: "circuit-harness/pcb-spec@1"` | 两端各持常量并校验，版本不符当场停 |
 | `manufacturing.json` | `src/emit/fab.ts` | 人 / 下游打包 | `schema: "circuit-harness/fab@1"` | — |
 
 `geom.json`、`dfm.json` 是检查报告，不带 schema 字段，只被 `npm test` 和日志读，
@@ -90,16 +90,19 @@ DesignModel（内存里的解析结果）
 
 ## 5. 已知缺口（写在这里，免得下次又发现一遍）
 
-1. **PcbSpec 没有 `schema` 字段**。它是 TS→Python 的主契约，却是唯一没版本号的。
-   加字段前先补 `schema: "circuit-harness/pcb-spec@1"`。
+契约版本和字段一致性现在由 `scripts/contract-check.ts` 守着：它从 TS 源码抠字段名、从 Python
+源码抠 `spec.get("x")` 的键名，与磁盘上的 JSON 双向对账，并核对两端的 schema 常量。
+下面这几条是它**管不到**的部分。
+
+1. **内联嵌套类型没被对账**。`BoardIr.board`、`stackup`、`BoardComponent.refText` 是内联写的，
+   抽取器只看命名的 `interface`，所以这几个对象的字段漂移不会被抓。要抓得改成 AST 或抽成命名接口。
 2. **没有 `.epro2` → Design IR 的导入器**。TS 侧只能导入器件库（`src/library/import-epru.ts`），
    不能把一份外来工程变成 IR。所以"往返"目前是：自家 IR → `.epro2` → 读回 → 与自家 IR 对账
    （`scripts/epro2-roundtrip-check.ts`）。真·闭环往返（epro2 → IR → 再导出）还做不到。
-3. **`src/pcb/board-ir.ts` 是 Python 结构的影子拷贝**，没有契约测试保证两边字段一致。
-   改动 `kicad_pcb_ir.py` 输出时要手动同步，且没有任何门禁会提醒你。
-4. **`board-ir` 的 checksum 不存在**：无法判断一份 `board-ir.json` 是不是当前这块板的。
-5. **大文件待拆**：`src/check/rules.ts`（519 行）、`src/emit/epru.ts`（1231 行）、
-   `src/cli.ts`（604 行）、`tools/pcb_layout.py`（1360 行）。不搞一次性大重构，碰到哪块拆哪块。
+3. **`board-ir.json` 没有 checksum**：无法判断一份 `board-ir.json` 是不是当前这块板的，
+   拿旧文件对账也能过。加 `source.checksum`（板文件哈希）是下一步。
+4. **大文件待拆**：`src/check/rules.ts`（519 行）、`src/emit/epru.ts`（1231 行）、
+   `src/cli.ts`（604 行）、`tools/pcb_layout.py`（1373 行）。不搞一次性大重构，碰到哪块拆哪块。
 
 ## 6. 加东西的清单
 
@@ -120,3 +123,9 @@ DesignModel（内存里的解析结果）
 
 1. `npx tsx scripts/epro2-roundtrip-check.ts`——写出去的必须能读回来；
 2. `npm test`（快速层，允许 SKIP）→ 发版前 `npm run test:full`（SKIP 算失败）。
+
+改 TS 与 Python 之间的 JSON 字段（`PcbSpec` / `BoardIR`）：
+
+1. 先想清楚是**加字段**（兼容，版本不动）还是**改含义**（必须升 schema 版本，两端一起改）；
+2. `npx tsx scripts/contract-check.ts`——它会告诉你哪边的字段/键没跟上；
+3. 顺手更新 `src/pcb/board-ir.ts` 的类型，别让它再变回没人看的影子。
