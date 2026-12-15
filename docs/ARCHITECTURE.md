@@ -1,0 +1,122 @@
+# 架构与所有权
+
+这份文档只回答一件事：**哪部分代码对哪件事负责，改动时该改哪里，不许越界改哪里。**
+
+规则清单看 [RULES.md](RULES.md)，当前能力边界看 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md)，
+黄金路径实测数据看 [GOLDEN_PATH.md](GOLDEN_PATH.md)。
+
+## 1. 一条链路走完
+
+```
+设计输入 (JSON/YAML)                        ← 人写，或 agent 生成
+   │  src/ir/schema.ts     normalize + migrateDesign（schemaVersion 迁移）
+   ▼
+Design IR（唯一真相源）
+   │  src/model.ts         resolveDesign：算器件、网络、跨页/跨板切片
+   ▼
+DesignModel（内存里的解析结果）
+   ├─ src/check/*         电路语义检查 + 自动修复（只允许补连接）
+   ├─ src/layout/* + render/*   原理图排版与 SVG
+   ├─ src/emit/epru.ts    .epro2 原理图壳（zip：project2.json + *.epru）
+   ├─ src/emit/kicad.ts   .kicad_sch / .kicad_sym / 网表
+   └─ src/emit/pcb.ts     PcbSpec（板级输入）
+          │  tools/pcb_layout.py     建板 + 自动布局 + DSN 导出
+          │  Freerouting            布 DSN → SES
+          │  tools/pcb_import_ses.py 回导走线/过孔
+          │  tools/pcb_finish.py     位号丝印、GND 铺铜、缝合孔、走线审计
+          ▼
+      design.kicad_pcb
+          │  tools/kicad_pcb_ir.py   KiCad → BoardIR + PCB 记录 → 写回 .epro2
+          │  tools/pcb_dfm.py        可制造性（间距/孔径/环宽/丝印…）
+          │  tools/pcb_geom_check.py 几何连通性（端点是否落在铜上、短路、空铺铜）
+          │  src/emit/fab.ts         制造包清单 fab@1（Gerber/钻孔/BOM/CPL/zip）
+          ▼
+      lceda-<名>-pcb.epro2 + fab.zip
+```
+
+设计 IR 可以停在任意一段：只要 `DesignModel` 在，原理图、BOM、封装、PCB 都能各自独立产出。
+这也是"产品做减法"的物理基础——砍掉哪一段，前面都还能用。
+
+## 2. 四份契约与它们的版本
+
+跨模块/跨语言**只认 JSON 文件**（不许藏私有参数、不许靠函数调用传几何）。
+
+| 契约 | 产出者 | 消费者 | 版本字段 | 现状 |
+| --- | --- | --- | --- | --- |
+| Design IR | 人 / agent | 整个 TS 侧 | `meta.schemaVersion` = 1 | 有 `migrateDesign()`，只加不改 |
+| `board-ir.json` | `tools/kicad_pcb_ir.py` | 写回、预览、Python 检查器 | `schema: "circuit-harness/board-ir@1"` | 类型影子在 `src/pcb/board-ir.ts` |
+| `pcb-spec.json`（PcbSpec） | `src/emit/pcb.ts` | `tools/pcb_layout.py` | **无** | 缺口，见第 5 节 |
+| `manufacturing.json` | `src/emit/fab.ts` | 人 / 下游打包 | `schema: "circuit-harness/fab@1"` | — |
+
+`geom.json`、`dfm.json` 是检查报告，不带 schema 字段，只被 `npm test` 和日志读，
+不参与数据传递，所以暂不版本化。
+
+`board-ir.json` 的约定写死在 `src/pcb/board-ir.ts` 头部：**单位统一 mm、角度度、
+原点为板框左上角、X 向右 Y 向下**。KiCad 与立创各自的坐标系只允许在适配器里换算，
+算法层和规则层不碰坐标系。
+
+## 3. 所有权：谁说了算
+
+| 领域 | 所有者 | 位置 | 纪律 |
+| --- | --- | --- | --- |
+| 电路语义（网络、电压、耐压、上拉、总线展开、模板） | TS | `src/check/*`、`src/bus/*`、`src/templates/*` | Python 不许重新推导电路语义 |
+| 规则编号与覆盖度 | TS | `src/check/registry.ts` | **唯一真相源**；新增规则先在这里占号（`planned` → `live`），`docs/RULES.md` 由它生成，不许手改 |
+| 封装几何（焊盘、丝印、孔环、`kicad_mod`） | TS | `src/emit/footprints.ts`、`src/emit/kicad-fp.ts` | 出板**之前**就要保证孔环合法、丝印不压盘，靠 `scripts/footprint-check.ts` 回归 |
+| 物理几何判定（连通性、间距、DFM、布局重叠/越界/贴边） | Python | `tools/pcb_geom_check.py`、`pcb_dfm.py`、`pcb_layout.py`、`pcb_finish.py` | TS 不许自己实现一套几何阈值 |
+| 文件格式 I/O（`.kicad_pcb`、`.epro2` PCB 记录、Gerber） | Python | `tools/*.py` | **`tools/` 是唯一允许 `import pcbnew` 的地方**，TS 侧不许直接读板 |
+| `.epro2` 原理图壳 | TS | `src/emit/epru.ts`、`src/emit/epro2-design.ts` | 纯文本发射，不依赖 KiCad，可在无 KiCad 机器上跑 |
+
+两个补充说明，都是被踩过才写下来的：
+
+- **几何判定为什么在 Python**：几何要和 `pcbnew` 的数据库对齐（焊盘真实形状、钻孔、层叠）。
+  以前 TS 也有一套近似的几何规则，两边阈值一漂移，同一块板会给出相反结论。
+- **封装几何为什么反而在 TS**：它必须在**画板之前**就成立——官方库里没有的 LCSC 封装由我们
+  生成 `.kicad_mod`，孔环和丝印不合法的话，`pcbnew` 建板阶段就会报一堆 `silk_over_copper`。
+  这条路径没有 pcbnew 也要能测，所以留在 TS。
+
+## 4. 谁判对错
+
+| 结论 | 裁决者 | 自研工具的角色 |
+| --- | --- | --- |
+| 板子能不能做 | **KiCad DRC** | `pcb_dfm.py` 只是提前预警 |
+| 电路对不对 | **KiCad ERC** + 立创导入时的检查 | `src/check/*` 只是提前预警 |
+| 能不能导入立创 | **立创 EDA 实际打开** | 我们只保证文件结构与样本一致 |
+| 连通不连通 | KiCad DRC 的 unconnected 计数 | `pcb_geom_check.py` 用于**自家出板**的回归 |
+
+最后一行是重要限制：`pcb_geom_check.py` 对**第三方真实板**会大量误报（18 份样本里有 4 份判
+"未校准"、个别板报上百条），原因是 `.epro2` 的铺铜/焊盘语义没有完全逆向清楚。所以它的
+结论只对"我们自己写出的板"有约束力，不许拿去否决别人做好的板。这条已经写进
+[KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md)。
+
+## 5. 已知缺口（写在这里，免得下次又发现一遍）
+
+1. **PcbSpec 没有 `schema` 字段**。它是 TS→Python 的主契约，却是唯一没版本号的。
+   加字段前先补 `schema: "circuit-harness/pcb-spec@1"`。
+2. **没有 `.epro2` → Design IR 的导入器**。TS 侧只能导入器件库（`src/library/import-epru.ts`），
+   不能把一份外来工程变成 IR。所以"往返"目前是：自家 IR → `.epro2` → 读回 → 与自家 IR 对账
+   （`scripts/epro2-roundtrip-check.ts`）。真·闭环往返（epro2 → IR → 再导出）还做不到。
+3. **`src/pcb/board-ir.ts` 是 Python 结构的影子拷贝**，没有契约测试保证两边字段一致。
+   改动 `kicad_pcb_ir.py` 输出时要手动同步，且没有任何门禁会提醒你。
+4. **`board-ir` 的 checksum 不存在**：无法判断一份 `board-ir.json` 是不是当前这块板的。
+5. **大文件待拆**：`src/check/rules.ts`（519 行）、`src/emit/epru.ts`（1231 行）、
+   `src/cli.ts`（604 行）、`tools/pcb_layout.py`（1360 行）。不搞一次性大重构，碰到哪块拆哪块。
+
+## 6. 加东西的清单
+
+加一条 ERC/DFM 规则：
+
+1. `src/check/registry.ts` 占号（`status: "planned"`）；
+2. 在 `src/check/rules.ts`（或 `params.ts` / Python 侧）发射，`code:` 必须与注册表一致；
+3. 在 `scripts/rules-regression.ts` 补「应报 / 不应报」两个用例；
+4. 注册表改 `live`，跑 `npm run rules:doc` 重新生成 `docs/RULES.md`。
+
+加一个封装：
+
+1. 器件库里补 footprint 几何；官方库有的直接用官方名；
+2. 跑 `npx tsx scripts/footprint-check.ts`——孔环、丝印压盘、焊盘覆盖引脚三条硬断言；
+3. 真要出板，跑 `pcb` 子命令看有没有 `fallbackNotes`（说明退回了样本几何）。
+
+改任何会产出 `.epro2` 的代码：
+
+1. `npx tsx scripts/epro2-roundtrip-check.ts`——写出去的必须能读回来；
+2. `npm test`（快速层，允许 SKIP）→ 发版前 `npm run test:full`（SKIP 算失败）。

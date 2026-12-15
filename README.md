@@ -101,6 +101,9 @@ web/              单文件前端
 docs/             架构、踩坑记录、规则清单、已知限制
 ```
 
+要动代码先看 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)：四份跨语言契约的版本、每个模块的所有权边界、
+以及「谁判对错」（KiCad DRC/ERC 与立创为准，自研检查器只预警）。
+
 ## 能力边界
 
 **必读**：[`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md)。几条最容易踩的：
