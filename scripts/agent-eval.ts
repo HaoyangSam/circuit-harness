@@ -73,6 +73,18 @@ function inputCost(sysChars: number, designChars: number, rounds: number, prompt
   return estTokens("x".repeat(total));
 }
 
+/** 从设计 JSON 里递归抠出所有 part id（顶层 / 分页 / 多板 / 复用块都算） */
+function usedParts(node: unknown, out = new Set<string>()): Set<string> {
+  if (Array.isArray(node)) {
+    for (const x of node) usedParts(x, out);
+  } else if (node && typeof node === "object") {
+    const rec = node as Record<string, unknown>;
+    if (typeof rec.part === "string") out.add(rec.part);
+    for (const v of Object.values(rec)) usedParts(v, out);
+  }
+  return out;
+}
+
 async function main(): Promise<void> {
   const cases = loadCases();
   const allIds = new Set(allParts().map((p) => p.id));
@@ -118,13 +130,49 @@ async function main(): Promise<void> {
     return;
   }
 
-  const hasModel = activeProfile();
-  if (!hasModel) {
+  const profile = activeProfile();
+  if (!profile) {
     console.log("\n生成质量指标：未配置模型，未测。");
     skipOrFail("agent-eval 生成侧", "真实模型（data/models.json 或 CIRCUIT_API_KEY 都没有）");
     return;
   }
-  console.log(`\n检测到模型配置（${hasModel.model}），生成侧指标见 \`npm run eval:agent -- --generate\` 的后续实现。`);
+
+  const only = process.argv.find((a) => a.startsWith("--only="))?.slice("--only=".length);
+  const limitArg = Number(process.argv.find((a) => a.startsWith("--limit="))?.slice("--limit=".length) ?? "");
+  let picked = only ? cases.filter((c) => only.split(",").includes(c.id)) : cases;
+  if (Number.isFinite(limitArg) && limitArg > 0) picked = picked.slice(0, limitArg);
+
+  const { generateConverged } = await import("../src/agent/index.js");
+  console.log(`\n生成质量（${profile.model}，${picked.length} 条）：`);
+  const rows: Array<{ id: string; ok: boolean; rounds: number; tokens: number; ms: number; useRate: number }> = [];
+  for (const c of picked) {
+    const t0 = Date.now();
+    try {
+      const g = await generateConverged(c.prompt, { maxRounds: 4, session: false });
+      const tokens = (g.stats?.inputTokens ?? 0) + (g.stats?.outputTokens ?? 0);
+      const used = usedParts(g.design);
+      const useRate = c.expect.filter((id) => used.has(id)).length / c.expect.length;
+      rows.push({ id: c.id, ok: g.ok, rounds: g.rounds, tokens, ms: g.elapsedMs, useRate });
+      console.log(
+        `  ${g.ok ? " " : "!"} ${c.id.padEnd(22)} ${g.ok ? "通过" : "未通过"}  轮 ${g.rounds}  用料 ${pct(useRate)}  token ${tokens}  ${(g.elapsedMs / 1000).toFixed(1)}s`,
+      );
+    } catch (e) {
+      rows.push({ id: c.id, ok: false, rounds: 0, tokens: 0, ms: Date.now() - t0, useRate: 0 });
+      console.log(`  ! ${c.id.padEnd(22)} 异常：${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  const n = rows.length || 1;
+  const okRate = rows.filter((r) => r.ok).length / n;
+  const avgUse = rows.reduce((s, r) => s + r.useRate, 0) / n;
+  const avgRounds = rows.reduce((s, r) => s + r.rounds, 0) / n;
+  const avgTokens = Math.round(rows.reduce((s, r) => s + r.tokens, 0) / n);
+  const avgMs = Math.round(rows.reduce((s, r) => s + r.ms, 0) / n);
+  console.log(
+    `\n汇总：合法率 ${pct(okRate)}，用料符合 ${pct(avgUse)}，平均轮数 ${avgRounds.toFixed(2)}，平均 token ${avgTokens}，平均耗时 ${(avgMs / 1000).toFixed(1)}s`,
+  );
+  console.log("  合法率只看「过没过校验」，用料符合才说明它真的按需求选了件（两项都得看）。");
+  console.log("  这些数字是「当前模型 + 当前提示词」的实测，换模型或改提示词后应重跑对比，别拿旧数字当结论。");
 
   if (mean < MIN_MEAN_RECALL) {
     console.error(`\n平均召回 ${pct(mean)} 低于门槛 ${pct(MIN_MEAN_RECALL)}：候选里没有该用的器件，模型只能自造型号。`);

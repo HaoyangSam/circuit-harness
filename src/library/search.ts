@@ -199,10 +199,3 @@ export function searchParts(query: string, opts: SearchOptions = {}): PartHit[] 
   }
   return picked;
 }
-
-/** 检索结果里没有、但需求确实提到了的型号：给报错信息用，指明「没有这件」而不是含糊地说不在库 */
-export function describeMiss(query: string, hits: PartHit[]): string[] {
-  const have = new Set(hits.map((h) => h.part.id.toLowerCase()));
-  const { ascii } = tokenize(query);
-  return ascii.filter((t) => t.length >= 4 && /[a-z]/.test(t) && /\d/.test(t) && !have.has(t)).slice(0, 5);
-}

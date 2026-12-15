@@ -6,6 +6,7 @@ import { buildDesign } from "../pipeline.js";
 import type { Issue } from "../ir/issues.js";
 import { activeProfile, type ModelProfile, type ThinkingLevel } from "./config.js";
 import { postJson } from "./http.js";
+import { openSession, type Session } from "./session.js";
 
 export interface TextPart {
   type: "text";
@@ -296,7 +297,7 @@ export function systemPromptFor(query: string, opts: { limit?: number; extra?: P
 }
 
 /** 报错里有「器件不在库中」时，把模型想用却没检索到的型号补进候选，下一轮就能选到近似的真件 */
-export function widenHits(prompt: string, hits: PartHit[], errors: Issue[]): PartHit[] {
+export function widenHits(hits: PartHit[], errors: Issue[]): PartHit[] {
   const missing = new Set<string>();
   for (const e of errors) {
     if (e.code !== "ERC002") continue;
@@ -310,7 +311,6 @@ export function widenHits(prompt: string, hits: PartHit[], errors: Issue[]): Par
   }
   const merged = new Map(hits.map((h) => [h.part.id, h]));
   for (const h of extra) if (!merged.has(h.part.id)) merged.set(h.part.id, h);
-  void prompt;
   return [...merged.values()];
 }
 
@@ -433,17 +433,22 @@ export interface GenerateResult {
   candidates?: number;
   stats?: ProviderStats;
   elapsedMs?: number;
+  sessionDir?: string;
 }
 
 /** 需求 → Design IR，失败会把 schema 报错回灌给模型再试一次 */
 export async function generateDesign(
   userPrompt: string,
   images?: ImagePart[],
-  opts: { signal?: AbortSignal } = {},
+  opts: { signal?: AbortSignal; session?: boolean } = {},
 ): Promise<GenerateResult> {
   const provider = createProvider();
   if (!provider) throw new Error(NO_MODEL);
   const t0 = Date.now();
+  const session =
+    opts.session === false
+      ? null
+      : openSession({ prompt: userPrompt, model: `${provider.name}:${provider.model}`, attachments: images?.length });
 
   const built = systemPromptFor(userPrompt);
   const messages: ChatMessage[] = [
@@ -453,10 +458,13 @@ export async function generateDesign(
 
   let lastError = "";
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const raw = await provider.chat(messages, { signal: opts.signal });
+    const raw = await provider.chat(messages, { signal: opts.signal }).catch((e) => {
+      session?.fail(e);
+      throw e;
+    });
     try {
       const design = normalizeDesign(extractJson(raw));
-      return {
+      const result = {
         design,
         model: `${provider.name}:${provider.model}`,
         attempts: attempt,
@@ -465,8 +473,15 @@ export async function generateDesign(
         stats: { ...provider.stats },
         elapsedMs: Date.now() - t0,
       };
+      session?.finish(result);
+      return { ...result, sessionDir: session?.dir };
     } catch (e) {
       lastError = e instanceof Error ? e.message : String(e);
+      session?.writeRound(attempt, raw, {
+        round: attempt,
+        repaired: 0,
+        errors: [{ code: "SCHEMA", title: "JSON 结构不合法", detail: lastError }],
+      });
       messages.push({ role: "assistant", content: raw });
       messages.push({
         role: "user",
@@ -496,9 +511,16 @@ export interface ConvergeResult {
   stats: ProviderStats;
   /** 整段生成耗时（含校验与回灌等待） */
   elapsedMs: number;
+  /** 落盘目录，便于事后复盘每一轮原始输出 */
+  sessionDir?: string;
 }
 
-function feedback(issues: Issue[], previous: unknown): string {
+/**
+ * 回灌给模型的错误说明。
+ * 不再把上一版 JSON 贴一遍——它就在上一条 assistant 消息里，
+ * 重复粘贴等于每轮多付一份设计体积的 token（21 器件 ≈ 1k token/轮）。
+ */
+function feedback(issues: Issue[]): string {
   const list = issues
     .slice(0, 12)
     .map((i, k) => {
@@ -507,17 +529,14 @@ function feedback(issues: Issue[], previous: unknown): string {
     })
     .join("\n");
 
-  return `你上一版输出的设计结构合法，但没通过电气/参数校验，有 ${issues.length} 个错误：
+  return `上面那份 JSON 结构合法，但没通过电气/参数校验，有 ${issues.length} 个错误：
 
 ${list}
 
 要求：
-1. 在上一版基础上只修改必要的部分，不要改动已经正确的连接。
-2. 仍然只能使用器件库里已有的 part id。
-3. 输出完整 JSON，不要输出解释。
-
-上一版 JSON：
-${JSON.stringify(previous)}`;
+1. 在上一份 JSON 的基础上只改必要的部分，不要改动已经正确的连接。
+2. 仍然只能使用本轮候选清单里的 part id。
+3. 输出完整 JSON，不要输出解释。`;
 }
 
 /**
@@ -526,11 +545,22 @@ ${JSON.stringify(previous)}`;
  */
 export async function generateConverged(
   userPrompt: string,
-  opts: { maxRounds?: number; onRound?: (r: RoundReport) => void; images?: ImagePart[]; signal?: AbortSignal } = {},
+  opts: {
+    maxRounds?: number;
+    onRound?: (r: RoundReport) => void;
+    images?: ImagePart[];
+    signal?: AbortSignal;
+    /** 会话落盘：默认开；跑评测/假模型时传 false 免得刷一屏目录 */
+    session?: boolean;
+  } = {},
 ): Promise<ConvergeResult> {
   const provider = createProvider();
   if (!provider) throw new Error(NO_MODEL);
   const t0 = Date.now();
+  const session: Session | null =
+    opts.session === false
+      ? null
+      : openSession({ prompt: userPrompt, model: `${provider.name}:${provider.model}`, attachments: opts.images?.length });
 
   const maxRounds = opts.maxRounds ?? 4;
   const built = systemPromptFor(userPrompt);
@@ -542,12 +572,23 @@ export async function generateConverged(
 
   let schemaError = "";
   for (let round = 1; round <= maxRounds; round++) {
-    const raw = await provider.chat(messages, { signal: opts.signal });
+    let raw: string;
+    try {
+      raw = await provider.chat(messages, { signal: opts.signal });
+    } catch (e) {
+      session?.fail(e);
+      throw e;
+    }
     let design: unknown;
     try {
       design = normalizeDesign(extractJson(raw));
     } catch (e) {
       schemaError = describeParseError(e);
+      session?.writeRound(round, raw, {
+        round,
+        repaired: 0,
+        errors: [{ code: "SCHEMA", title: "JSON 结构不合法", detail: schemaError }],
+      });
       messages.push({ role: "assistant", content: raw });
       messages.push({
         role: "user",
@@ -561,10 +602,15 @@ export async function generateConverged(
     const errors = built2.issuesAfter.filter((i) => i.severity === "error");
     const report: RoundReport = { round, errors, repaired: built2.repairs.length };
     history.push(report);
+    session?.writeRound(round, raw, {
+      round,
+      repaired: built2.repairs.length,
+      errors: errors.map((e) => ({ code: e.code, title: e.title, detail: e.detail })),
+    });
     opts.onRound?.(report);
 
     if (errors.length === 0) {
-      return {
+      const result = {
         design,
         model: `${provider.name}:${provider.model}`,
         rounds: round,
@@ -575,20 +621,22 @@ export async function generateConverged(
         stats: { ...provider.stats },
         elapsedMs: Date.now() - t0,
       };
+      session?.finish(result);
+      return { ...result, sessionDir: session?.dir };
     }
 
     // 模型用了一个没进候选的型号：把相近的真件补进候选，下一轮它就能选到
-    const widened = widenHits(userPrompt, built.hits, errors);
+    const widened = widenHits(built.hits, errors);
     if (widened.length !== built.hits.length) {
       built.hits = widened;
       messages[0] = { role: "system", content: systemPromptFor(userPrompt, { extra: widened }).text };
     }
 
     messages.push({ role: "assistant", content: raw });
-    messages.push({ role: "user", content: feedback(errors, design) });
+    messages.push({ role: "user", content: feedback(errors) });
 
     if (round === maxRounds) {
-      return {
+      const result = {
         design,
         model: `${provider.name}:${provider.model}`,
         rounds: round,
@@ -599,6 +647,8 @@ export async function generateConverged(
         stats: { ...provider.stats },
         elapsedMs: Date.now() - t0,
       };
+      session?.finish(result);
+      return { ...result, sessionDir: session?.dir };
     }
   }
 

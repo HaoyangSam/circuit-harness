@@ -37,6 +37,29 @@ DesignModel（内存里的解析结果）
 设计 IR 可以停在任意一段：只要 `DesignModel` 在，原理图、BOM、封装、PCB 都能各自独立产出。
 这也是"产品做减法"的物理基础——砍掉哪一段，前面都还能用。
 
+### 1.1 生成侧的链路（模型只做决策）
+
+```
+用户需求（自然语言 + 图片）
+   │  src/library/search.ts   searchParts：按需求打分取 40 个候选（含完整引脚）
+   │  src/agent/index.ts      systemPromptFor：规则 + 候选清单 + 模板清单
+   ▼
+system prompt（约 12.8 KB，不再是 41.8 KB 的全量库）
+   │  src/agent/http.ts       postJson：超时 / 退避重试 / 取消 / 耗时
+   │  vendor API
+   ▼
+模型输出 JSON → src/ir/schema.ts 归一化 → src/pipeline.ts buildDesign（含自动修复）
+   │  校验不过：feedback() 只回灌错误清单，不重复贴整份 JSON
+   │  用了候选外的型号：widenHits() 把该型号检索出的近似真件补进下一轮候选
+   ▼
+Design IR + src/agent/session.ts 落盘（meta / 每轮原始输出 / 最终结果 / token 记账）
+```
+
+三个刻意的取舍：
+- **不把整库塞进提示词**：386 个器件 = 12k token/轮，4 轮就是 48k，与「300 器件」目标直接冲突；
+- **模型不产出坐标与图形**：它只写器件与网络，封装、位置、走线全由确定性代码推导；
+- **回灌只讲错误**：上一版 JSON 就在 assistant 消息里，重复贴一份是白付 token。
+
 ## 2. 四份契约与它们的版本
 
 跨模块/跨语言**只认 JSON 文件**（不许藏私有参数、不许靠函数调用传几何）。
@@ -103,6 +126,12 @@ DesignModel（内存里的解析结果）
    拿旧文件对账也能过。加 `source.checksum`（板文件哈希）是下一步。
 4. **大文件待拆**：`src/check/rules.ts`（519 行）、`src/emit/epru.ts`（1231 行）、
    `src/cli.ts`（604 行）、`tools/pcb_layout.py`（1373 行）。不搞一次性大重构，碰到哪块拆哪块。
+5. **会话文件不是契约**：`out/sessions/*` 只有人看和评测脚本读，格式随时会变，
+   不要让别的模块依赖它；真要长期存证，得另立一份带版本的格式。
+6. **生成侧仍是一次性整份输出**：模型每一轮都要重写整份 IR，没有 patch/diff 语义。
+   21 个器件还行，100 个以上会明显变慢变贵——这是下一刀要动的地方（先有评测再动刀）。
+7. **评测集只有 16 条**：够发现「改坏了」，不够证明「改好了」。
+   加用例的方法：从 `examples/` 里已跑通的真实设计倒推期望器件，别照着检索器的喜好编。
 
 ## 6. 加东西的清单
 
@@ -129,3 +158,11 @@ DesignModel（内存里的解析结果）
 1. 先想清楚是**加字段**（兼容，版本不动）还是**改含义**（必须升 schema 版本，两端一起改）；
 2. `npx tsx scripts/contract-check.ts`——它会告诉你哪边的字段/键没跟上；
 3. 顺手更新 `src/pcb/board-ir.ts` 的类型，别让它再变回没人看的影子。
+
+改提示词、换模型、动 `src/library/search.ts`：
+
+1. `npm run test:agent`——16 条用例的检索召回率必须 ≥ 90%，提示词体积不得反弹；
+2. `npm run test:converge`——坏设计→回灌→好设计的收敛链路，含「回灌不重复整份 JSON」；
+3. 有模型时跑 `npm run eval:agent -- --generate`，把合法率 / 用料符合 / 轮数 / token / 耗时记下来，
+   和上一次对比；没有模型就别声称「变好了」，那只是感觉。
+4. 改传输层（`src/agent/http.ts`）：`npm run test:transport`，四类坏情况（429/503/挂死/取消）都有断言。

@@ -233,6 +233,7 @@ app.post("/api/generate", async (req, res) => {
       candidates: g.candidates,
       stats: g.stats,
       elapsedMs: g.elapsedMs,
+      sessionDir: g.sessionDir,
     });
   } catch (e) {
     send("error", { error: e instanceof Error ? e.message : String(e) });

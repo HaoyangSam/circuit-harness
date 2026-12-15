@@ -71,16 +71,29 @@ circuit serve              # 起本地网页
 ## 测试与门禁
 
 ```bash
-npm test              # 快速层：类型检查 + 13 组回归，不需要人工干预
+npm test              # 快速层：类型检查 + 17 组回归，不需要人工干预
 npm run test:full     # 发布门禁：STRICT=1，任何 SKIP 都算失败
 npm run test:contract # 单独跑跨语言契约（TS 字段 ↔ Python 读的键 ↔ 磁盘 JSON）
 npm run test:roundtrip # 单独跑 .epro2 往返（写出去的要能读回来）
+npm run test:agent    # 器件检索召回率 + 提示词体积（不需模型）
+npm run test:transport # 模型传输层：超时/重试/取消/token 记账（本地假供应商）
+npm run test:converge # 收敛链路：坏设计 → 回灌 → 好设计，含会话落盘
+npm run eval:agent -- --generate   # 生成质量：合法率、用料符合、轮数、token、耗时（要真模型）
 npm run rules:doc     # 从规则注册表生成 docs/RULES.md
 ```
+
+**生成侧为什么要单独评测**：改提示词或换模型时，唯一靠得住的是同一批需求的实测数字。
+`examples/eval/cases.json` 里 16 条用例的期望器件是从已跑通的示例设计倒推的；
+不配模型时脚本只跑检索与体积，配置后加 `--generate` 才真调模型，
+报「合法率 / 用料符合 / 平均轮数 / 平均 token / 平均耗时」五项，没配模型就记 SKIP，不会假装跑过。
 
 **「绿」的诚实性**：以前缺 KiCad 的机器上，PCB/制造包/连通性三组用例会打印 SKIP 然后退出 0，看起来全过其实没跑。现在每个 SKIP 都会记进 `out/_gate/skips.json`，`npm test` 结尾统一播报「本次有 N 组用例没跑」；`npm run test:full` 里 SKIP 直接算失败。
 
 **契约不是文档，是测试**：`pcb-spec.json` 与 `board-ir.json` 是 TS 与 Python 之间唯一的数据通道。`scripts/contract-check.ts` 会从两边的源码里抠出字段名/键名做双向对账，并核对 schema 版本常量——改了 TS 字段没改 Python、或 Python 读了个 TS 没声明的键，都会当场变红。
+
+**器件不是塞进提示词，是按需求检索**：386 个器件全列出来是 41.8 KB ≈ 12k token，而 4 轮收敛要重发 4 次，这正是「器件一多就崩」的根因。现在 `src/library/search.ts` 按需求打分取 40 个候选（含完整引脚）写进提示词，其余只给类别总量；模型用到候选外的型号时，报错里的型号会被检索成近似真件补进下一轮候选，而不是原地重犯。实测提示词降到 30%、4 轮输入 token 降到 39%，16 条用例召回 100%。
+
+**模型调用不是裸 fetch**：`src/agent/http.ts` 统一负责超时（默认 120s）、指数退避重试（只重试 429/5xx/网络/超时）、外部取消（SSE 断开即停，不再白烧钱）与 token 记账；每次生成落盘到 `out/sessions/<时间>-<需求>/`（meta、每轮原始输出、最终结果），刷新页面也丢不了证据。
 
 ## 规则编号
 
@@ -99,7 +112,7 @@ src/layout/       布局两轮 + 约束推导
 src/emit/         原理图 SVG / KiCad / 立创 .epro2 / BOM / 制造包
 src/backends/     KiCad、pcbnew 调用
 src/library/      器件库（手写核验 + 从真实工程导入）
-src/agent/        LLM 生成器
+src/agent/        LLM 生成器（provider 适配 / 传输层 / 按需检索 / 会话落盘）
 tools/            Python 侧：几何门禁、DFM、KiCad PCB ↔ 立创互转
 web/              单文件前端
 docs/             架构、踩坑记录、规则清单、已知限制
