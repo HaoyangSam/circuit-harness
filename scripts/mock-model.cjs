@@ -51,8 +51,16 @@ const server = http.createServer((req, res) => {
         ? JSON.stringify({ ready: true, questions: [] })
         : JSON.stringify(INTAKE);
     }
+    // 假 usage：按字符数粗估，用来验证 token 记账这条链路真的接通了
+    const promptTokens = Math.round((system.length + userText.length) / 3);
+    const completionTokens = Math.round(content.length / 3);
     res.writeHead(200, { "content-type": "application/json" });
-    res.end(JSON.stringify({ choices: [{ message: { role: "assistant", content } }] }));
+    res.end(
+      JSON.stringify({
+        choices: [{ message: { role: "assistant", content } }],
+        usage: { prompt_tokens: promptTokens, completion_tokens: completionTokens },
+      }),
+    );
   });
 });
 

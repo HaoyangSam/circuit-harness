@@ -204,12 +204,19 @@ app.post("/api/generate", async (req, res) => {
   });
   const send = (event: string, data: unknown) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 
+  // 浏览器断开就别再烧上游调用了：SSE 的 close 事件是唯一可靠信号
+  const ctrl = new AbortController();
+  res.on("close", () => {
+    if (!res.writableEnded) ctrl.abort();
+  });
+
   try {
     if (!prompt) throw new Error("需求描述不能为空");
     const { generateConverged } = await import("./agent/index.js");
     const g = await generateConverged(prompt, {
       maxRounds: rounds,
       images: resolved.images,
+      signal: ctrl.signal,
       onRound: (r) => {
         send("round", {
           round: r.round,
@@ -218,7 +225,15 @@ app.post("/api/generate", async (req, res) => {
         });
       },
     });
-    send("done", { ok: g.ok, model: g.model, rounds: g.rounds, design: g.design });
+    send("done", {
+      ok: g.ok,
+      model: g.model,
+      rounds: g.rounds,
+      design: g.design,
+      candidates: g.candidates,
+      stats: g.stats,
+      elapsedMs: g.elapsedMs,
+    });
   } catch (e) {
     send("error", { error: e instanceof Error ? e.message : String(e) });
   }

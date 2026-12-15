@@ -1,0 +1,105 @@
+{
+  "note": "提示词评测集：每条给出「用户会怎么说」和「这次真该用到哪些 part id」。期望值来自 examples/ 里已跑通的真实设计，不是凭空写的。检索召回率 = 候选里命中的期望器件 / 期望器件总数。新增评测时优先从真实设计倒推，别照检索器喜好编。",
+  "cases": [
+    {
+      "id": "led-5v",
+      "prompt": "一个 2 针排针 5V 供电的小板，焊一颗红色贴片 LED 当电源指示灯，电流控制在 6mA 左右，入口加一颗去耦电容。",
+      "source": "examples/led-indicator.json",
+      "expect": ["HDR-1X02", "R-0402-220R", "LED-0805", "C-0402-100N"]
+    },
+    {
+      "id": "usb-c-5v",
+      "prompt": "USB-C 受电板：16 脚母座，CC1/CC2 各一颗 5.1k 下拉让充电器识别，VBUS 串肖特基防反接，再用 PMOS 做电源开关，两颗 1uF 做输入输出，LDO 把 5V 降到 3.3V 给后级，再加一颗电源指示灯。",
+      "source": "examples/usb-c-power.json",
+      "expect": ["USB-C-16P", "R-0402-4K7", "D-SCH-B5817W", "C-0603-1U", "LDO-ME6212C33", "LED-0805", "R-0402-220R", "Q-PMOS-CJ3401"]
+    },
+    {
+      "id": "usb-c-24p-switch",
+      "prompt": "24 脚 USB-C 接口板，VBUS 串肖特基防反接，再用 N 沟道 MOS 做 VBUS 通断，栅极加 10k 下拉，CC 两路 4.7k 下拉，LDO 转 3.3V 给后级，输出带 1uF 缓冲电容和电源指示灯。",
+      "source": "examples/usb-c-24p.json",
+      "expect": ["USB-C-24P", "R-0402-4K7", "D-SCH-B5817W", "C-0603-1U", "LDO-ME6212C33", "LED-0805", "R-0402-220R", "Q-NMOS-2N7002", "R-0402-10K"]
+    },
+    {
+      "id": "stm32-min",
+      "prompt": "STM32F103C8T6 最小系统板：AMS1117 把 5V 降到 3.3V，两顆 10uF 做输入输出储能，8MHz 无源晶振配两颗 33pF 负载电容，SWD 四针调试口、串口两针、复位上拉、电源指示灯、若干 100nF 去耦。",
+      "source": "examples/stm32-min.json",
+      "expect": ["STM32F103C8T6", "AMS1117-3.3", "C-0603-10U", "C-0402-100N", "C-0805-33P", "XTAL-8M", "HDR-1X02", "HDR-1X04", "R-0402", "R-0402-10K", "LED-0805"]
+    },
+    {
+      "id": "stm32-i2c-spi",
+      "prompt": "STM32 主控板，引出一路 I2C 四针接口（SDA/SCL 要加上拉）和两路 SPI 四针接口，3.3V 供电带 10uF 储能和几颗 100nF 去耦，留一个调试两针口。",
+      "source": "examples/bus-i2c-spi.json",
+      "expect": ["STM32F103C8T6", "HDR-1X02", "HDR-1X04", "C-0402-100N", "C-0603-10U", "R-0402-10K"]
+    },
+    {
+      "id": "esp32-c3-usb",
+      "prompt": "ESP32-C3 模组小板：USB-C 供电，CC1/CC2 各一颗 5.1k 下拉，LDO 出 3.3V，VBUS 上加 ESD 保护二极管，一个复位按键，一颗电源指示灯串 220R，I2C 和串口都引四针排针，去耦 100nF 和 10uF 各来几颗。",
+      "source": "examples/golden-path.json",
+      "expect": [
+        "IMP-ESP32-C3-WROOM-02-N4",
+        "USB-C-16P",
+        "LDO-ME6212C33",
+        "IMP-SD05C",
+        "IMP-0402WGF5101TCE",
+        "SW-PUSH",
+        "LED-0805",
+        "R-0402-220R",
+        "R-0402-10K",
+        "C-0402-100N",
+        "C-0603-10U",
+        "HDR-1X02",
+        "HDR-1X04"
+      ]
+    },
+    {
+      "id": "ldo-3v3-module",
+      "prompt": "5V 转 3.3V 稳压小板，用 ME6212 线性稳压器，输入输出各一颗 10uF，EN 脚通过 10k 上拉到输入，输入输出都引出排针。",
+      "expect": ["LDO-ME6212C33", "C-0603-10U", "R-0402-10K", "HDR-1X02"]
+    },
+    {
+      "id": "ldo-ams1117",
+      "prompt": "AMS1117-3.3 稳压电路，输入 5V 输出 3.3V，输入输出各 10uF 电解或贴片电容，输入输出地都接到两针端子上。",
+      "expect": ["AMS1117-3.3", "C-0603-10U", "HDR-1X02"]
+    },
+    {
+      "id": "crystal-8m",
+      "prompt": "给单片机做 8MHz 时钟，无源晶振两端各接一颗 33pF 负载电容到地，晶振要贴着主控放。",
+      "expect": ["XTAL-8M", "C-0805-33P"]
+    },
+    {
+      "id": "reset-button",
+      "prompt": "复位电路：轻触按键一端接地一端接 NRST，NRST 上拉 10k 到 3.3V，并联 100nF 电容做消抖。",
+      "expect": ["SW-PUSH", "R-0402-10K", "C-0402-100N"]
+    },
+    {
+      "id": "input-protect",
+      "prompt": "电源入口保护：两针端子进 5V，串一颗肖特基防反接，加一颗 ESD 保护二极管到地，后面接 10uF 储能电容。",
+      "expect": ["HDR-1X02", "D-SCH-B5817W", "IMP-SD05C", "C-0603-10U"]
+    },
+    {
+      "id": "led-array-4",
+      "prompt": "四路状态指示灯，每颗红色 0805 LED 串一颗 220R 限流电阻，共阳极接 3.3V，四路阴极引到四针排针上由主控拉低点亮。",
+      "expect": ["LED-0805", "R-0402-220R", "HDR-1X04"]
+    },
+    {
+      "id": "uart-debug",
+      "prompt": "给 STM32 留调试口：四针 SWD（3V3/SWDIO/SWCLK/GND）加两针串口 TX/RX，电源脚各加 100nF 去耦。",
+      "expect": ["STM32F103C8T6", "HDR-1X04", "HDR-1X02", "C-0402-100N"]
+    },
+    {
+      "id": "two-sheet-power-mcu",
+      "prompt": "分两页画：电源页放 AMS1117 稳压和 10uF 电容，主控页放 STM32 和四针接口，两页用 3V3 和 GND 同名网络连起来。",
+      "expect": ["AMS1117-3.3", "C-0603-10U", "STM32F103C8T6", "HDR-1X04"]
+    },
+    {
+      "id": "three-led-rails",
+      "prompt": "三个电源轨指示灯：5V、3.3V、1.8V 各一颗 LED 串 220R，地共在一起，三个阳极分别接各自电源轨，控制端引到四针排针。",
+      "expect": ["LED-0805", "R-0402-220R", "HDR-1X04"]
+    },
+    {
+      "id": "esp32-i2c-sensor",
+      "prompt": "ESP32-C3 通过 I2C 接一个传感器模块，SDA/SCL 各一颗 4.7k 上拉到 3.3V，传感器供电脚加 100nF 去耦，接口用四针排针引出。",
+      "expect": ["IMP-ESP32-C3-WROOM-02-N4", "R-0402-4K7", "C-0402-100N", "HDR-1X04"]
+    }
+  ]
+}

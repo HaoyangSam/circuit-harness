@@ -1,9 +1,11 @@
-import { allParts, coreParts } from "../library/parts.js";
+import { allParts, coreParts, type PartDef } from "../library/parts.js";
+import { searchParts, type PartHit } from "../library/search.js";
 import { describeParseError, normalizeDesign } from "../ir/schema.js";
 import { templateCatalog } from "../templates/index.js";
 import { buildDesign } from "../pipeline.js";
 import type { Issue } from "../ir/issues.js";
 import { activeProfile, type ModelProfile, type ThinkingLevel } from "./config.js";
+import { postJson } from "./http.js";
 
 export interface TextPart {
   type: "text";
@@ -64,10 +66,40 @@ function toOpenAIContent(content: string | ContentPart[]) {
   );
 }
 
+export interface ProviderStats {
+  calls: number;
+  /** 传输层重试次数（不含首次） */
+  retries: number;
+  inputTokens: number;
+  outputTokens: number;
+  lastMs: number;
+  totalMs: number;
+}
+
+export interface ChatOptions {
+  /** 取消：前端断开、用户点停止 */
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  retries?: number;
+}
+
 export interface Provider {
   name: string;
   model: string;
-  chat(messages: ChatMessage[]): Promise<string>;
+  /** 累计记账，供评测与前端显示 */
+  stats: ProviderStats;
+  chat(messages: ChatMessage[], opts?: ChatOptions): Promise<string>;
+}
+
+const newStats = (): ProviderStats => ({ calls: 0, retries: 0, inputTokens: 0, outputTokens: 0, lastMs: 0, totalMs: 0 });
+
+function record(stats: ProviderStats, r: { attempts: number; ms: number }, usage?: { input?: number; output?: number }): void {
+  stats.calls++;
+  stats.retries += Math.max(0, r.attempts - 1);
+  stats.lastMs = r.ms;
+  stats.totalMs += r.ms;
+  if (usage?.input) stats.inputTokens += usage.input;
+  if (usage?.output) stats.outputTokens += usage.output;
 }
 
 /** 思考等级 → Anthropic 的 thinking.budget_tokens */
@@ -92,10 +124,12 @@ export function createProvider(profile: ModelProfile | null = activeProfile()): 
   const model = profile.model;
 
   if (profile.kind === "anthropic") {
+    const stats = newStats();
     return {
       name: "anthropic",
       model,
-      async chat(messages) {
+      stats,
+      async chat(messages, opts = {}) {
         const system = messages.filter((m) => m.role === "system").map((m) => textOf(m.content)).join("\n\n");
         const rest = messages
           .filter((m) => m.role !== "system")
@@ -111,89 +145,173 @@ export function createProvider(profile: ModelProfile | null = activeProfile()): 
         } else {
           body.temperature = 0.2;
         }
-        const res = await fetch(`${base}/v1/messages`, {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            "x-api-key": key,
-            "anthropic-version": "2023-06-01",
+        const r = await postJson<{
+          content: Array<{ type: string; text?: string }>;
+          usage?: { input_tokens?: number; output_tokens?: number };
+        }>(
+          `${base}/v1/messages`,
+          {
+            headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
+            body,
           },
-          body: JSON.stringify(body),
-        });
-        if (!res.ok) throw new Error(`Anthropic ${res.status}: ${(await res.text()).slice(0, 400)}`);
-        const json = (await res.json()) as { content: Array<{ type: string; text?: string }> };
-        return json.content.filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
+          { label: "Anthropic", signal: opts.signal, timeoutMs: opts.timeoutMs, retries: opts.retries },
+        );
+        record(stats, r, { input: r.json.usage?.input_tokens, output: r.json.usage?.output_tokens });
+        return r.json.content.filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
       },
     };
   }
 
   if (profile.kind === "gemini") {
+    const stats = newStats();
     return {
       name: "gemini",
       model,
-      async chat(messages) {
+      stats,
+      async chat(messages, opts = {}) {
         const system = messages.filter((m) => m.role === "system").map((m) => textOf(m.content)).join("\n\n");
         const contents = messages
           .filter((m) => m.role !== "system")
           .map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: toGeminiParts(m.content) }));
         const generationConfig: Record<string, unknown> = { temperature: 0.2 };
         if (thinking) generationConfig.thinkingConfig = { thinkingBudget: GEMINI_BUDGET[thinking], includeThoughts: false };
-        const res = await fetch(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${key}`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig }),
-        });
-        if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 400)}`);
-        const json = (await res.json()) as {
+        const r = await postJson<{
           candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
-        };
-        const parts = json.candidates?.[0]?.content?.parts ?? [];
+          usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+        }>(
+          `${base}/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${key}`,
+          {
+            headers: { "content-type": "application/json" },
+            body: { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig },
+          },
+          { label: "Gemini", signal: opts.signal, timeoutMs: opts.timeoutMs, retries: opts.retries },
+        );
+        record(stats, r, { input: r.json.usageMetadata?.promptTokenCount, output: r.json.usageMetadata?.candidatesTokenCount });
+        const parts = r.json.candidates?.[0]?.content?.parts ?? [];
         return parts.filter((p) => !p.thought).map((p) => p.text ?? "").join("");
       },
     };
   }
 
+  const stats = newStats();
   return {
     name: "openai-compatible",
     model,
-    async chat(messages) {
+    stats,
+    async chat(messages, opts = {}) {
       const body: Record<string, unknown> = {
         model,
         messages: messages.map((m) => ({ role: m.role, content: toOpenAIContent(m.content) })),
       };
       if (thinking) body.reasoning_effort = OPENAI_EFFORT[thinking];
       else body.temperature = 0.2;
-      const res = await fetch(`${base}/chat/completions`, {
-        method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) throw new Error(`OpenAI 兼容接口 ${res.status}: ${(await res.text()).slice(0, 400)}`);
-      const json = (await res.json()) as {
+      const r = await postJson<{
         choices: Array<{ message: { content: string } }>;
-      };
-      return json.choices?.[0]?.message?.content ?? "";
+        usage?: { prompt_tokens?: number; completion_tokens?: number };
+      }>(
+        `${base}/chat/completions`,
+        { headers: { "content-type": "application/json", authorization: `Bearer ${key}` }, body },
+        { label: "OpenAI 兼容接口", signal: opts.signal, timeoutMs: opts.timeoutMs, retries: opts.retries },
+      );
+      record(stats, r, { input: r.json.usage?.prompt_tokens, output: r.json.usage?.completion_tokens });
+      return r.json.choices?.[0]?.message?.content ?? "";
     },
   };
 }
 
 const NO_MODEL = "未配置模型。请打开网页右上角「模型」填好供应商、模型与密钥，或设置 CIRCUIT_API_KEY 等环境变量。";
 
-function partsCatalog(): string {
+/** 旧做法：核心库全列引脚 + 导入库摘要。保留给度量脚本做对照，生成流程已不再使用 */
+export function partsCatalog(): string {
   const core = coreParts();
   const coreIds = new Set(core.map((p) => p.id));
-  const coreText = core
-    .map((p) => {
-      const pins = p.pins.map((x) => `${x.num}:${x.name}(${x.type})`).join(" ");
-      return `- ${p.id} | ${p.mpn} | ${p.kind} | ${p.footprint} | 引脚: ${pins}`;
-    })
-    .join("\n");
-  // 导入库有两百多个真实器件，逐条列引脚会把提示词撑爆，这里只给摘要
-  const importedText = allParts()
-    .filter((p) => !coreIds.has(p.id))
-    .map((p) => `- ${p.id} | ${p.mpn} | ${p.kind} | ${p.value ?? ""} | ${p.footprint} | ${p.pins.length}脚`)
-    .join("\n");
+  const coreText = core.map((p) => partLine(p, true)).join("\n");
+  const importedText = allParts().filter((p) => !coreIds.has(p.id)).map((p) => partLine(p, false)).join("\n");
   return `${coreText}\n\n真实工程导入库（摘要；引脚以库中定义为准，不要臆造脚号）：\n${importedText}`;
+}
+
+/** 一次生成最多带多少个候选器件（40 个一条一行，约 4 KB） */
+export const PROMPT_PART_LIMIT = 40;
+
+/** 引脚类型缩写：类型名占提示词的大头，缩成 3 个字母不影响模型理解 */
+const PIN_TYPE_SHORT: Record<string, string> = {
+  power_in: "pwr",
+  power_out: "pwrout",
+  ground: "gnd",
+  input: "in",
+  output: "out",
+  bidirectional: "io",
+  passive: "pass",
+  open_collector: "oc",
+  open_emitter: "oe",
+  no_connect: "nc",
+};
+
+function pinType(t: string): string {
+  return PIN_TYPE_SHORT[t] ?? t;
+}
+
+function partLine(p: PartDef, full: boolean): string {
+  if (!full) return `- ${p.id} | ${p.mpn} | ${p.kind} | ${p.value ?? ""} | ${p.footprint} | ${p.pins.length}脚`;
+  const pins = p.pins.map((x) => `${x.num}:${x.name}(${pinType(x.type)})`).join(" ");
+  const mpn = p.mpn === p.id ? "" : ` | ${p.mpn}`;
+  return `- ${p.id}${mpn} | ${p.kind} | ${p.footprint} | 引脚: ${pins}`;
+}
+
+function kindSummary(): string {
+  const counts = new Map<string, number>();
+  for (const p of allParts()) counts.set(p.kind, (counts.get(p.kind) ?? 0) + 1);
+  return [...counts].map(([k, n]) => `${k} ${n}`).join(" / ");
+}
+
+/** 检索出来的候选清单：只有这些 part id 是这次生成里「看得见」的 */
+export function retrievedCatalog(hits: PartHit[]): string {
+  const lines = hits.map((h) => partLine(h.part, true)).join("\n");
+  return `候选器件（按你的需求从 ${allParts().length} 个器件里检索出 ${hits.length} 个，含完整引脚；只能用这些 id）：
+${lines}
+
+库内总量：${kindSummary()}。
+候选里没有你要的型号时，不要自造型号：改用最接近的候选，并在 requirements.notes 里写清楚缺什么。`;
+}
+
+export interface PromptBuild {
+  text: string;
+  hits: PartHit[];
+}
+
+/**
+ * 按需求检索候选器件后拼系统提示词。
+ * 这是「整库塞提示词 → 按需检索」的开关：386 个器件全列是 36 KB，检索 40 个约 4 KB。
+ */
+export function systemPromptFor(query: string, opts: { limit?: number; extra?: PartHit[] } = {}): PromptBuild {
+  const limit = opts.limit ?? PROMPT_PART_LIMIT;
+  const merged = new Map<string, PartHit>();
+  for (const h of [...searchParts(query, { limit }), ...(opts.extra ?? [])]) {
+    const prev = merged.get(h.part.id);
+    if (!prev || prev.score < h.score) merged.set(h.part.id, h);
+  }
+  const hits = [...merged.values()].sort((a, b) => b.score - a.score || a.part.id.localeCompare(b.part.id));
+  const text = `${SYSTEM}${retrievedCatalog(hits)}\n\n子电路模板（templates）：\n${templateCatalog()}`;
+  return { text, hits };
+}
+
+/** 报错里有「器件不在库中」时，把模型想用却没检索到的型号补进候选，下一轮就能选到近似的真件 */
+export function widenHits(prompt: string, hits: PartHit[], errors: Issue[]): PartHit[] {
+  const missing = new Set<string>();
+  for (const e of errors) {
+    if (e.code !== "ERC002") continue;
+    const m = /part "([^"]+)"/.exec(e.detail);
+    if (m) missing.add(m[1]);
+  }
+  if (!missing.size) return hits;
+  const extra: PartHit[] = [];
+  for (const id of missing) {
+    for (const h of searchParts(id, { limit: 6 })) extra.push(h);
+  }
+  const merged = new Map(hits.map((h) => [h.part.id, h]));
+  for (const h of extra) if (!merged.has(h.part.id)) merged.set(h.part.id, h);
+  void prompt;
+  return [...merged.values()];
 }
 
 const SYSTEM = `你是一名资深硬件工程师，负责把需求转换成机器可校验的电路设计数据（Design IR）。
@@ -292,8 +410,8 @@ JSON 结构：
 器件库：
 `;
 
-/** 系统提示词 = 规则 + 器件库 + 模板清单，保证三份清单与实际代码一致 */
-function systemPrompt(): string {
+/** 系统提示词 = 规则 + 全量器件库 + 模板清单（旧做法，仅供度量对照） */
+export function systemPrompt(): string {
   return `${SYSTEM}${partsCatalog()}\n\n子电路模板（templates）：\n${templateCatalog()}`;
 }
 
@@ -311,24 +429,42 @@ export interface GenerateResult {
   model: string;
   attempts: number;
   raw?: string;
+  /** 这次实际带进提示词的候选器件数 */
+  candidates?: number;
+  stats?: ProviderStats;
+  elapsedMs?: number;
 }
 
 /** 需求 → Design IR，失败会把 schema 报错回灌给模型再试一次 */
-export async function generateDesign(userPrompt: string, images?: ImagePart[]): Promise<GenerateResult> {
+export async function generateDesign(
+  userPrompt: string,
+  images?: ImagePart[],
+  opts: { signal?: AbortSignal } = {},
+): Promise<GenerateResult> {
   const provider = createProvider();
   if (!provider) throw new Error(NO_MODEL);
+  const t0 = Date.now();
 
+  const built = systemPromptFor(userPrompt);
   const messages: ChatMessage[] = [
-    { role: "system", content: systemPrompt() },
+    { role: "system", content: built.text },
     userMessage(userPrompt, images),
   ];
 
   let lastError = "";
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const raw = await provider.chat(messages);
+    const raw = await provider.chat(messages, { signal: opts.signal });
     try {
       const design = normalizeDesign(extractJson(raw));
-      return { design, model: `${provider.name}:${provider.model}`, attempts: attempt, raw };
+      return {
+        design,
+        model: `${provider.name}:${provider.model}`,
+        attempts: attempt,
+        raw,
+        candidates: built.hits.length,
+        stats: { ...provider.stats },
+        elapsedMs: Date.now() - t0,
+      };
     } catch (e) {
       lastError = e instanceof Error ? e.message : String(e);
       messages.push({ role: "assistant", content: raw });
@@ -354,6 +490,12 @@ export interface ConvergeResult {
   history: RoundReport[];
   ok: boolean;
   raw?: string;
+  /** 最终这一轮提示词里带了多少个候选器件 */
+  candidates: number;
+  /** 本次生成的调用记账：耗时、重试、token */
+  stats: ProviderStats;
+  /** 整段生成耗时（含校验与回灌等待） */
+  elapsedMs: number;
 }
 
 function feedback(issues: Issue[], previous: unknown): string {
@@ -384,21 +526,23 @@ ${JSON.stringify(previous)}`;
  */
 export async function generateConverged(
   userPrompt: string,
-  opts: { maxRounds?: number; onRound?: (r: RoundReport) => void; images?: ImagePart[] } = {},
+  opts: { maxRounds?: number; onRound?: (r: RoundReport) => void; images?: ImagePart[]; signal?: AbortSignal } = {},
 ): Promise<ConvergeResult> {
   const provider = createProvider();
   if (!provider) throw new Error(NO_MODEL);
+  const t0 = Date.now();
 
   const maxRounds = opts.maxRounds ?? 4;
+  const built = systemPromptFor(userPrompt);
   const messages: ChatMessage[] = [
-    { role: "system", content: systemPrompt() },
+    { role: "system", content: built.text },
     userMessage(userPrompt, opts.images),
   ];
   const history: RoundReport[] = [];
 
   let schemaError = "";
   for (let round = 1; round <= maxRounds; round++) {
-    const raw = await provider.chat(messages);
+    const raw = await provider.chat(messages, { signal: opts.signal });
     let design: unknown;
     try {
       design = normalizeDesign(extractJson(raw));
@@ -413,21 +557,48 @@ export async function generateConverged(
       continue;
     }
 
-    const built = buildDesign(design, { repair: true });
-    const errors = built.issuesAfter.filter((i) => i.severity === "error");
-    const report: RoundReport = { round, errors, repaired: built.repairs.length };
+    const built2 = buildDesign(design, { repair: true });
+    const errors = built2.issuesAfter.filter((i) => i.severity === "error");
+    const report: RoundReport = { round, errors, repaired: built2.repairs.length };
     history.push(report);
     opts.onRound?.(report);
 
     if (errors.length === 0) {
-      return { design, model: `${provider.name}:${provider.model}`, rounds: round, history, ok: true, raw };
+      return {
+        design,
+        model: `${provider.name}:${provider.model}`,
+        rounds: round,
+        history,
+        ok: true,
+        raw,
+        candidates: built.hits.length,
+        stats: { ...provider.stats },
+        elapsedMs: Date.now() - t0,
+      };
+    }
+
+    // 模型用了一个没进候选的型号：把相近的真件补进候选，下一轮它就能选到
+    const widened = widenHits(userPrompt, built.hits, errors);
+    if (widened.length !== built.hits.length) {
+      built.hits = widened;
+      messages[0] = { role: "system", content: systemPromptFor(userPrompt, { extra: widened }).text };
     }
 
     messages.push({ role: "assistant", content: raw });
     messages.push({ role: "user", content: feedback(errors, design) });
 
     if (round === maxRounds) {
-      return { design, model: `${provider.name}:${provider.model}`, rounds: round, history, ok: false, raw };
+      return {
+        design,
+        model: `${provider.name}:${provider.model}`,
+        rounds: round,
+        history,
+        ok: false,
+        raw,
+        candidates: built.hits.length,
+        stats: { ...provider.stats },
+        elapsedMs: Date.now() - t0,
+      };
     }
   }
 
