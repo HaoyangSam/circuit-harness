@@ -19,7 +19,7 @@ import math
 import re
 import sys
 import zipfile
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -85,15 +85,88 @@ def rot(x: float, y: float, deg: float) -> tuple[float, float]:
     return x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)
 
 
+def arc_samples(p0, p1, sweep_deg, steps=8):
+    """按起终点 + 圆心角采样圆弧（包围盒用，8 段足够）。"""
+    if p0 is None:
+        return [p1]
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    chord = math.hypot(dx, dy)
+    if chord < 1e-9 or abs(sweep_deg) < 1e-6:
+        return [p1]
+    a = math.radians(sweep_deg)
+    s = math.sin(a / 2.0)
+    if abs(s) < 1e-9:
+        return [p1]
+    r = chord / (2 * s)
+    # 圆心在弦的中垂线上
+    mx, my = (p0[0] + p1[0]) / 2.0, (p0[1] + p1[1]) / 2.0
+    h = math.sqrt(max(r * r - (chord / 2) ** 2, 0.0))
+    nx, ny = -dy / chord, dx / chord
+    sign = 1.0 if sweep_deg > 0 else -1.0
+    cx, cy = mx + nx * h * sign, my + ny * h * sign
+    a0 = math.atan2(p0[1] - cy, p0[0] - cx)
+    pts = []
+    for k in range(1, steps + 1):
+        t = a0 + a * k / steps
+        pts.append((cx + r * math.cos(t), cy + r * math.sin(t)))
+    pts[-1] = p1
+    return pts
+
+
 def path_points(path: Any) -> list[tuple[float, float]]:
-    if not isinstance(path, list):
+    """把立创的路径 token 语言展开成点列。
+
+    真实工程里至少四种写法：
+      ["R", x, y, w, h, rot, radius]                 矩形（我们自己写回用这种）
+      [x0, y0, "L", x1, y1, x2, y2, ...]             折线，多个点连写
+      [x0, y0, "ARC", sweep, x1, y1, "L", ...]       圆弧
+      ["CIRCLE", cx, cy, r]                          整圆（定位孔/圆屏板）
+    之前只按“数字两两配对”读，遇到 "ARC"/"L" 会错位，甚至 float('L') 直接崩掉。
+    """
+    if not isinstance(path, list) or not path:
         return []
     out: list[tuple[float, float]] = []
+    last: tuple[float, float] | None = None
+    mode: str | None = None
     i = 0
-    while i < len(path):
-        if isinstance(path[i], (int, float)) and i + 1 < len(path):
-            out.append((float(path[i]), float(path[i + 1])))
+    n = len(path)
+
+    def num(idx: int) -> float:
+        v = path[idx]
+        if isinstance(v, (int, float)):
+            return float(v)
+        return float(str(v))
+
+    while i < n:
+        tok = path[i]
+        if isinstance(tok, str):
+            mode = tok.upper()
+            i += 1
+            if mode == "R" and i + 3 < n:
+                x, y, w, h = num(i), num(i + 1), num(i + 2), num(i + 3)
+                out.extend([(x, y), (x + w, y), (x + w, y + h), (x, y + h)])
+                i += 4
+                mode = "L"
+            elif mode == "CIRCLE" and i + 2 < n:
+                cx, cy, r = num(i), num(i + 1), num(i + 2)
+                for k in range(12):
+                    t = 2 * math.pi * k / 12
+                    out.append((cx + r * math.cos(t), cy + r * math.sin(t)))
+                i += 3
+                mode = "L"
+            continue
+        if mode in (None, "L") and i + 1 < n:
+            pt = (num(i), num(i + 1))
+            out.append(pt)
+            last = pt
+            mode = "L"
             i += 2
+        elif mode == "ARC" and i + 2 < n:
+            sweep, x, y = num(i), num(i + 1), num(i + 2)
+            pt = (x, y)
+            out.extend(arc_samples(last, pt, sweep))
+            last = pt
+            i += 3
         else:
             i += 1
     return out
@@ -156,6 +229,7 @@ class Pad:
     number: str
     box: tuple[float, float, float, float]  # x, y, w, h in mil
     layer: int
+    net: str = ""  # 来自 PAD_NET 记录（真实工程）：["PAD_NET", compId, padNum, netId] + padNet
 
 
 @dataclass
@@ -229,6 +303,9 @@ class Board:
     mounting_count: int
     layers: dict[int, str]
     layer_content: set[int] = field(default_factory=set)
+    # 只有板框写成 ["R", x, y, w, h, rot, r] 时才知道圆角半径；
+    # 真实立创工程的板框是多段线，圆角是算在路径里的，别假装知道。
+    corner_known: bool = False
 
     @property
     def board_area_mm2(self) -> float:
@@ -246,6 +323,19 @@ def build_board(path: Path) -> Board:
     for h, b in rows:
         if isinstance(b, dict):
             by_type[str(h.get("type"))].append(b)
+
+    # 焊盘网络：真实工程把绑定关系放在 PAD_NET 记录里，
+    # 行头 id 是 ["PAD_NET", 器件id, 焊盘号, 网络id]，payload 直接给 padNet 名字。
+    pad_nets: dict[tuple[str, str], str] = {}
+    for h, b in rows:
+        if str(h.get("type")) != "PAD_NET" or not isinstance(b, dict):
+            continue
+        try:
+            key = json.loads(str(h.get("id") or "[]"))
+        except json.JSONDecodeError:
+            continue
+        if isinstance(key, list) and len(key) >= 3:
+            pad_nets[(str(key[1]), str(key[2]))] = str(b.get("padNet") or "")
 
     # FOOTPRINT docs: pads and silk polygons
     footprints: dict[str, dict[str, Any]] = {}
@@ -270,8 +360,10 @@ def build_board(path: Path) -> Board:
 
     layers: dict[int, str] = {}
     for layer in by_type["LAYER"]:
+        # 真实工程的 LAYER 记录把 id 放在行头、payload 里只有 layerType/layerName，
+        # 所以不能按 payload["layerId"] 建表，按出现顺序编号即可（只用来数铜层）
         try:
-            layers[int(layer.get("layerId"))] = str(layer.get("layerType") or "")
+            layers[len(layers) + 1] = str(layer.get("layerType") or "")
         except Exception:
             pass
 
@@ -307,7 +399,14 @@ def build_board(path: Path) -> Board:
             if abs(angle) % 180 == 90:
                 w, h = h, w
             box = (cx + rx - w / 2, cy + ry - h / 2, w, h)
-            comp.pads.append(Pad(ref=ref, number=str(p.get("num") or ""), box=box, layer=int(p.get("layerId") or layer)))
+            num = str(p.get("num") or "")
+            comp.pads.append(Pad(
+                ref=ref,
+                number=num,
+                box=box,
+                layer=int(p.get("layerId") or layer),
+                net=pad_nets.get((uid, num), ""),
+            ))
         comps.append(comp)
 
     pads = [p for c in comps for p in c.pads]
@@ -335,21 +434,31 @@ def build_board(path: Path) -> Board:
     pours = [Pour(net=str(p.get("netName") or ""), layer=int(p.get("layerId") or 0)) for p in by_type["POUR"]]
 
     # board outline
-    outline = next((p for p in by_type["POLY"] if p.get("polyType") == "BOARD_OUTLINE"), None)
-    if not outline:
-        raise ValueError("没有 BOARD_OUTLINE")
-    op = outline.get("path") or []
-    if isinstance(op, list) and len(op) >= 7 and op[0] == "R":
-        _, x0, y0, w, h, rx, ry = op[:7]
-        width, height = float(w), float(h)
-        radius = max(float(rx or 0), float(ry or 0))
-    else:
-        pts = path_points(op)
-        if not pts:
-            raise ValueError("BOARD_OUTLINE 没有可读坐标")
-        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
-        width, height = max(xs) - min(xs), max(ys) - min(ys)
-        radius = 0.0
+    # 自家写回的文件带 polyType=BOARD_OUTLINE；真实立创工程多半只是“板框层(11)上的
+    # 普通多段线”，而且可能有好几段（挖孔、拼板）。这里取并集包围盒，
+    # 只要能把板子量出来就行。
+    polys = by_type["POLY"]
+    outlines = [p for p in polys if str(p.get("polyType") or "").upper() == "BOARD_OUTLINE"]
+    if not outlines:
+        outlines = [p for p in polys if p.get("layerId") == 11]
+    if not outlines:
+        raise ValueError("找不到板框（既没有 BOARD_OUTLINE，也没有板框层 11 上的多段线）")
+    pts_all: list[tuple[float, float]] = []
+    radius = 0.0
+    rect_outline = True
+    for outline in outlines:
+        op = outline.get("path") or []
+        if isinstance(op, list) and len(op) >= 7 and op[0] == "R":
+            x0, y0, w, h = (float(op[1]), float(op[2]), float(op[3]), float(op[4]))
+            pts_all.extend([(x0, y0), (x0 + w, y0), (x0 + w, y0 + h), (x0, y0 + h)])
+            radius = max(radius, float(op[5] or 0), float(op[6] or 0))
+        else:
+            rect_outline = False
+            pts_all.extend(path_points(op))
+    if not pts_all:
+        raise ValueError("板框多段线没有可读坐标")
+    xs, ys = [p[0] for p in pts_all], [p[1] for p in pts_all]
+    width, height = max(xs) - min(xs), max(ys) - min(ys)
 
     # visible designators only; hidden refs do not print, so they cannot clip
     silks: list[Silk] = []
@@ -419,6 +528,7 @@ def build_board(path: Path) -> Board:
         mounting_count=mounting_count,
         layers=layers,
         layer_content=layer_content,
+        corner_known=rect_outline and bool(pts_all),
     )
 
 
@@ -486,45 +596,71 @@ def run_rules(board: Board, rule_meta: dict[str, dict[str, Any]]) -> list[dict[s
             ))
 
     # VIA-001: via center inside a pad.
-    # Large power/thermal pads (exposed pads, connector tabs) routinely use
-    # vias and require plugging/filling; that is a warning. A via in a small
-    # signal pad is a real blocker for ordinary low-cost processes.
+    # 13 块真实量产板里有 6 块把 0.45~0.61mm 的过孔打在 0402 焊盘、连接器地焊盘上，
+    # 一样能批量生产（代价是要塞孔 / 加大钢网开窗）。所以“盘中孔”本身不能当红灯，
+    # 否则通用工具会否掉市面上很大一部分板子。
+    # 这里只报 warning，并把情况分清楚：
+    #   thermal    —— 大焊盘/地焊盘里的散热孔
+    #   filled     —— 过孔几乎盖满焊盘（等同过孔穿焊盘）
+    #   via_in_pad —— 典型盘中孔（焊盘留了边，会吸锡）
+    #   drilled    —— 连钻孔都比焊盘最小边还宽，只剩过孔自己的环在连
+    #   cross_net  —— 过孔网络和焊盘网络不一致；真短路，但也可能是焊盘网络读错，
+    #                 所以要求人工确认而不是直接拦死（PAD_NET 绑定尚未在立创实机上验过）
+    VIA_MARGIN_MM = 0.1
     via_hits = []
-    via_small = []
     for v in board.vias:
         for p in board.pads:
             if p.box[0] <= v.x <= p.box[0] + p.box[2] and p.box[1] <= v.y <= p.box[1] + p.box[3]:
                 pw, ph = p.box[2] * MIL_MM, p.box[3] * MIL_MM
                 area = pw * ph
+                dia = v.diameter * MIL_MM
+                drill = v.hole * MIL_MM
                 thermal_like = (
                     (is_gnd(v.net) and min(pw, ph) >= 0.5 and area >= 0.8)
                     or (area >= 1.5 and min(pw, ph) >= 0.8)
                 )
-                hit = {
+                covered = dia > 0 and min(pw, ph) - dia < VIA_MARGIN_MM
+                drilled = drill > 0 and drill >= min(pw, ph)
+                cross = bool(p.net and v.net and p.net != v.net)
+                if cross:
+                    kind = "cross_net"
+                elif thermal_like:
+                    kind = "thermal"
+                elif drilled:
+                    kind = "drilled"
+                elif covered:
+                    kind = "filled"
+                else:
+                    kind = "via_in_pad"
+                via_hits.append({
                     "via": [round(v.x, 2), round(v.y, 2)],
                     "ref": p.ref,
                     "pad": p.number,
                     "net": v.net,
+                    "padNet": p.net,
                     "padMm": [round(pw, 2), round(ph, 2)],
-                    "thermalLike": thermal_like,
-                }
-                via_hits.append(hit)
-                if not thermal_like:
-                    via_small.append(hit)
+                    "viaMm": round(dia, 2),
+                    "drillMm": round(drill, 2),
+                    "kind": kind,
+                })
                 break
-    if via_small:
+    if via_hits:
+        kinds = Counter(x["kind"] for x in via_hits)
+        parts = [f"{label} {kinds.get(key, 0)}" for key, label in (
+            ("thermal", "散热孔"),
+            ("filled", "盖满焊盘"),
+            ("via_in_pad", "盘中孔"),
+            ("drilled", "钻穿焊盘"),
+            ("cross_net", "网络不一致"),
+        ) if kinds.get(key)]
         findings.append(build_finding(
             rule_meta["DFM-VIA-001"],
-            f"{len(via_small)} 个过孔落在小信号焊盘内；普通工艺会漏锡/虚焊。",
-            refs=[x["ref"] for x in via_small],
-            details=via_small[:20],
-            severity="blocker",
-        ))
-    elif via_hits:
-        findings.append(build_finding(
-            rule_meta["DFM-VIA-001"],
-            f"{len(via_hits)} 个过孔位于大焊盘/地焊盘内；按散热孔或塞孔工艺处理，需在制板时确认。",
-            refs=[x["ref"] for x in via_hits],
+            (
+                f"{len(via_hits)} 个过孔落在焊盘内（{' / '.join(parts)}）；"
+                "量产板常见，但要按塞孔或加大钢网开窗处理，否则回流焊会吸锡、虚焊。"
+                "其中“网络不一致”若属实就是短路，必须人工确认。"
+            ),
+            refs=sorted({x["ref"] for x in via_hits}),
             details=via_hits[:20],
             severity="warning",
         ))
@@ -622,7 +758,9 @@ def run_rules(board: Board, rule_meta: dict[str, dict[str, Any]]) -> list[dict[s
         ))
 
     # EDGE-001: corner radius
-    if board.corner_radius * MIL_MM < 0.5:
+    # 真实工程的板框是多段线，圆角画在路径里，读不到“半径”这个数；读不到就不判，
+    # 免得把每块真实板都说成尖角。只有自家写回（["R", ...]）才真的知道。
+    if board.corner_known and board.corner_radius * MIL_MM < 0.5 - 1e-6:
         findings.append(build_finding(
             rule_meta["DFM-EDGE-001"],
             f"板框圆角半径 {board.corner_radius * MIL_MM:.2f}mm，小于 0.5mm；四角是尖角。",
@@ -773,6 +911,10 @@ def main() -> int:
     ap.add_argument("file", help="path to .epro2 or .epru")
     ap.add_argument("--json", metavar="PATH", help="write JSON report")
     ap.add_argument("--fail-on-warning", action="store_true", help="exit 1 if there are warnings too")
+    ap.add_argument(
+        "--audit", action="store_true",
+        help="审计外部工程：红灯降级为待确认项，只统计不拦出板（自家出板不要用这个开关）",
+    )
     args = ap.parse_args()
 
     path = Path(args.file)
@@ -788,6 +930,12 @@ def main() -> int:
 
     blockers = [f for f in findings if f["severity"] == "blocker"]
     warnings = [f for f in findings if f["severity"] == "warning"]
+    infos = [f for f in findings if f["severity"] == "info"]
+    if args.audit and blockers:
+        for f in blockers:
+            f["severity"] = "warning"
+        warnings = [f for f in findings if f["severity"] == "warning"]
+        blockers = []
     implemented = [r["id"] for r in meta_list if r.get("status") == "implemented"]
     planned = [r["id"] for r in meta_list if r.get("status") == "planned"]
 
@@ -811,6 +959,7 @@ def main() -> int:
         "summary": {
             "blockers": len(blockers),
             "warnings": len(warnings),
+            "infos": len(infos),
             "passedRules": len(implemented) - len({f["rule"] for f in findings if f["rule"] in implemented}),
             "implementedRules": implemented,
             "plannedRules": planned,
@@ -826,10 +975,10 @@ def main() -> int:
     b = report["board"]
     print(f"PCB DFM：{path.name}")
     print(f"板子：{b['widthMm']}×{b['heightMm']}mm，{b['components']} 器件 / {b['pads']} 焊盘 / {b['tracks']} 走线 / {b['vias']} 过孔 / {b['pours']} 铺铜")
-    print(f"结果：红灯 {len(blockers)} 项，黄灯 {len(warnings)} 项；已实现规则 {len(implemented)} 条，待实现 {len(planned)} 条")
+    print(f"结果：红灯 {len(blockers)} 项，黄灯 {len(warnings)} 项，提示 {len(infos)} 项；已实现规则 {len(implemented)} 条，待实现 {len(planned)} 条")
     print("")
     for f in findings:
-        tag = "红灯" if f["severity"] == "blocker" else "黄灯"
+        tag = {"blocker": "红灯", "warning": "黄灯"}.get(f["severity"], "提示")
         print(f"[{tag}] {f['rule']} {f['title']}")
         print(f"  {f['message']}")
         if f["refs"]:
@@ -842,6 +991,8 @@ def main() -> int:
     print("结论：" + ("红灯，不允许出板。" if blockers else "可以进入下一道检查（仍要看未实现规则和原理图检查）。"))
     if warnings and not blockers:
         print("注意：黄灯不阻断，但必须写进报告并由人确认。")
+    if infos:
+        print("提示项是可选的完善建议，量产板经常不做，不影响出板。")
 
     if args.fail_on_warning and warnings and not blockers:
         return 1

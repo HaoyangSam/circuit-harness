@@ -892,8 +892,11 @@ def write_epro2(base_text: str, ir: dict[str, Any], out_path: Path) -> dict[str,
                 continue
             pad_net_records.append(record(
                 "PAD_NET",
-                json.dumps(["PAD_NET", fp_uuid, str(pad.get("number") or ""), pad_id], ensure_ascii=False),
-                None,
+                # 真实立创工程的 PAD_NET id 是 ["PAD_NET", 器件id, 焊盘号, 网络id]，
+                # payload 里再写一遍 net 名。器件id 必须用实例 id（cid），
+                # 用封装 id 会让同一封装的多颗器件共用一条绑定。
+                json.dumps(["PAD_NET", cid, str(pad.get("number") or ""), pad_id], ensure_ascii=False),
+                {"partitionId": "", "padNet": net, "padLen": 0},
             ))
 
     for t in ir.get("tracks", []):
