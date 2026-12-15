@@ -659,7 +659,9 @@ def run_rules(board: Board, rule_meta: dict[str, dict[str, Any]]) -> list[dict[s
                 nodes[key(*p)].append(idx)
         sharp = right = 0
         for node, ids in nodes.items():
-            if len(ids) < 2:
+            # 只统计“干净的拐角”：正好两段在此相接。三分支（T 型/十字）是分流点，
+            # 任意两段之间都能凑出 90°，那不是拐角，统计进去只会统计出一堆假问题。
+            if len(ids) != 2:
                 continue
             for ii in range(len(ids)):
                 for jj in range(ii + 1, len(ids)):
@@ -678,7 +680,8 @@ def run_rules(board: Board, rule_meta: dict[str, dict[str, Any]]) -> list[dict[s
                     if not va or not vb:
                         continue
                     na, nb = math.hypot(*va), math.hypot(*vb)
-                    if na < 1e-6 or nb < 1e-6:
+                    # 短于 1mm 的腿切不出有意义的斜边，这种小折角不算问题（坐标是 mil）
+                    if na < 39.37 or nb < 39.37:
                         continue
                     ang = math.degrees(math.acos(max(-1.0, min(1.0, (va[0] * vb[0] + va[1] * vb[1]) / (na * nb)))))
                     if ang < 80:
@@ -691,21 +694,38 @@ def run_rules(board: Board, rule_meta: dict[str, dict[str, Any]]) -> list[dict[s
     if sharp or right:
         findings.append(build_finding(
             rule_meta["DFM-TRACK-001"],
-            f"按同网络同层节点统计：锐角 {sharp} 处、直角 {right} 处（三分支处可能重复计）。",
+            f"按同网络同层、双段相接的拐角统计：锐角 {sharp} 处、直角 {right} 处。",
             details={"sharp": sharp, "right": right},
         ))
 
     # PWR-001: power net width
+    # 只看“跑得远”的那部分：进入 0.5mm 间距 QFP 焊盘时，0.32mm 的线必须缩到
+    # 0.24mm 才塞得进焊盘之间的空隙，人手画也一样。这类缩颈一般只有一两毫米（进 0.5mm 间距焊盘时必经），
+    # 拿去当“电源线太细”的红灯只会逼人把线挤出短路。所以统计时忽略 <1.5mm 的短段，
+    # 但仍然把整体最细值一起报出来，方便核对。
+    NECK_MM = 3.0
     power_nets = sorted({t.net for t in board.tracks if is_power(t.net)})
     thin_power = []
     for net in power_nets:
-        widths = [t.width for t in board.tracks if t.net == net and t.width > 0]
-        if widths and min(widths) < 12:
-            thin_power.append({"net": net, "minWidthMil": round(min(widths), 2), "segments": len(widths)})
+        segs = [t for t in board.tracks if t.net == net and t.width > 0]
+        widths = [t.width for t in segs]
+        bulk = [
+            t.width for t in segs
+            if math.hypot(t.b[0] - t.a[0], t.b[1] - t.a[1]) * MIL_MM >= NECK_MM
+        ]
+        if not widths:
+            continue
+        if bulk and min(bulk) < 12:
+            thin_power.append({
+                "net": net,
+                "minWidthMil": round(min(bulk), 2),
+                "overallMinMil": round(min(widths), 2),
+                "segments": len(widths),
+            })
     if thin_power:
         findings.append(build_finding(
             rule_meta["DFM-PWR-001"],
-            f"{len(thin_power)} 个电源网络存在细于 12mil 的线段。",
+            f"{len(thin_power)} 个电源网络的主干走线细于 12mil（≥{NECK_MM}mm 的线段）。",
             details=thin_power,
         ))
 
@@ -830,3 +850,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

@@ -380,42 +380,82 @@ def audit_via_in_pad(board):
 
 
 def audit_track_corners(board):
+    """统计真正的拐角：同网络同层、正好两段相接。
+
+    三分支/十字是分流点，任意两段都能凑出 90°，算进来会报一堆假直角；
+    不同层共点也不是拐角（那是过孔或交叉）。
+    """
     tracks = [t for t in board.GetTracks() if not isinstance(t, pcbnew.PCB_VIA)]
+    ends = {}
+    for i, t in enumerate(tracks):
+        for p in (t.GetStart(), t.GetEnd()):
+            key = (round(mm(p.x), 2), round(mm(p.y), 2))
+            ends.setdefault(key, []).append(i)
     sharp = 0
     right = 0
-    for i, a in enumerate(tracks):
-        a0 = (mm(a.GetStart().x), mm(a.GetStart().y))
-        a1 = (mm(a.GetEnd().x), mm(a.GetEnd().y))
-        for b in tracks[i + 1:]:
-            if a.GetNetname() != b.GetNetname():
-                continue
-            b0 = (mm(b.GetStart().x), mm(b.GetStart().y))
-            b1 = (mm(b.GetEnd().x), mm(b.GetEnd().y))
-            shared = None
-            for pa in (a0, a1):
-                for pb in (b0, b1):
-                    if math.hypot(pa[0] - pb[0], pa[1] - pb[1]) < 1e-3:
-                        shared = pa
-            if shared is None:
-                continue
-            va = (a1[0] - a0[0], a1[1] - a0[1]) if math.hypot(a1[0] - shared[0], a1[1] - shared[1]) > 1e-6 else (a0[0] - a1[0], a0[1] - a1[1])
-            vb = (b1[0] - b0[0], b1[1] - b0[1]) if math.hypot(b1[0] - shared[0], b1[1] - shared[1]) > 1e-6 else (b0[0] - b1[0], b0[1] - b1[1])
-            na = math.hypot(*va)
-            nb = math.hypot(*vb)
-            if na < 1e-6 or nb < 1e-6:
-                continue
-            cosv = max(-1.0, min(1.0, (va[0] * vb[0] + va[1] * vb[1]) / (na * nb)))
-            ang = math.degrees(math.acos(cosv))
-            if ang < 80.0:
-                sharp += 1
-            elif ang < 100.0:
-                right += 1
+    for key, idxs in ends.items():
+        if len(idxs) != 2:
+            continue
+        a, b = tracks[idxs[0]], tracks[idxs[1]]
+        if a.GetLayer() != b.GetLayer() or a.GetNetname() != b.GetNetname():
+            continue
+        va = vb = None
+        for t, out in ((a, "a"), (b, "b")):
+            p0 = (mm(t.GetStart().x), mm(t.GetStart().y))
+            p1 = (mm(t.GetEnd().x), mm(t.GetEnd().y))
+            v = (p1[0] - key[0], p1[1] - key[1]) if math.hypot(p0[0] - key[0], p0[1] - key[1]) < 0.02 else (p0[0] - key[0], p0[1] - key[1])
+            if out == "a":
+                va = v
+            else:
+                vb = v
+        na, nb = math.hypot(*va), math.hypot(*vb)
+        # 短于 1mm 的腿切不出有意义的斜边（chamfer 也跳过），这种小折角不算问题
+        if na < 1.0 or nb < 1.0:
+            continue
+        cosv = max(-1.0, min(1.0, (va[0] * vb[0] + va[1] * vb[1]) / (na * nb)))
+        ang = math.degrees(math.acos(cosv))
+        if ang < 80.0:
+            sharp += 1
+        elif ang < 100.0:
+            right += 1
     return {"sharp": sharp, "right": right}
 
 
+def copper_clear(a, b, width_mm, net, pads, tracks, layer, min_mm=0.19):
+    """新加的一小段铜会不会擦到别人。
+
+    倒角/补线都是在“已经贴着规则边”的密集区里动刀，切出来的斜边很容易把
+    0.18mm 的间距挤到 0.15mm。这里先算一遍：擦到就放弃这一步，宁可留个直角。
+    """
+    for p in pads:
+        if p["net"] == net:
+            continue
+        if seg_rect_dist(a, b, p["rect"]) < min_mm + width_mm / 2.0:
+            return False, "%s.%s" % (p["ref"], p["num"])
+    for t in tracks:
+        if t.GetNetname() == net or t.GetLayer() != layer:
+            continue
+        t0 = (mm(t.GetStart().x), mm(t.GetStart().y))
+        t1 = (mm(t.GetEnd().x), mm(t.GetEnd().y))
+        if seg_seg_dist(a, b, t0, t1) < min_mm + (width_mm + mm(t.GetWidth())) / 2.0:
+            return False, "走线 %s" % t.GetNetname()
+    return True, ""
+
+
 def chamfer_right_angles(board):
-    """把 80–100° 的拐角切成 45° 斜边；T 型三通和不同层的节点不动。"""
+    """把 40–100° 的拐角切成 45° 斜边；T 型三通和不同层的节点不动。
+
+    切之前先算间距：切出来的斜边擦到别人就跳过这一处，宁可留直角也不制造短路。
+    """
     tracks = [t for t in board.GetTracks() if not isinstance(t, pcbnew.PCB_VIA)]
+    pad_snapshot = []
+    for fp in board.GetFootprints():
+        for pad in fp.Pads():
+            n = pad.GetNetname()
+            if not n:
+                continue
+            pad_snapshot.append({"ref": fp.GetReference(), "num": pad.GetNumber(), "net": n, "rect": box_of(pad)})
+    track_snapshot = list(tracks)
     ends = {}
     for i, t in enumerate(tracks):
         for p in (t.GetStart(), t.GetEnd()):
@@ -423,6 +463,7 @@ def chamfer_right_angles(board):
             ends.setdefault(key, []).append(i)
 
     changed = 0
+    skipped = 0
     used = set()
     for key, idxs in ends.items():
         if len(idxs) != 2:
@@ -453,12 +494,17 @@ def chamfer_right_angles(board):
             continue
         cosv = max(-1.0, min(1.0, (va[0] * vb[0] + va[1] * vb[1]) / (na * nb)))
         ang = math.degrees(math.acos(cosv))
-        if not (80.0 <= ang <= 100.0):
+        if not (40.0 <= ang <= 100.0):
             continue
 
         d = min(0.5, na * 0.4, nb * 0.4)
         ca = (key[0] + va[0] / na * d, key[1] + va[1] / na * d)
         cb = (key[0] + vb[0] / nb * d, key[1] + vb[1] / nb * d)
+        ok, why = copper_clear(ca, cb, mm(a.GetWidth()), a.GetNetname(),
+                               pad_snapshot, track_snapshot, a.GetLayer())
+        if not ok:
+            skipped += 1
+            continue
         if a_at_start:
             a.SetStart(pcbnew.VECTOR2I(MM(ca[0]), MM(ca[1])))
         else:
@@ -477,6 +523,8 @@ def chamfer_right_angles(board):
         used.add(ia)
         used.add(ib)
         changed += 1
+    if skipped:
+        print("chamfer_skipped:", skipped)
     return changed
 
 
@@ -717,3 +765,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

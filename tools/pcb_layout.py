@@ -64,6 +64,59 @@ def is_power_net(name):
     return bool(POWER_RE.match((name or "").strip()))
 
 
+def tune_design_rules(board, clearance_mm=0.2, track_mm=0.12, edge_mm=0.3):
+    """导出 DSN 前把布线规则定死，并留 0.02mm 余量。
+
+    Freerouting 会贴着规则走：规则 0.18 它就敢走到 0.180，SES 回导再按 0.001mm
+    取整、收尾倒角再切一点，最后 DRC 就报 0.1695 < 0.18。所以布线按 0.20 给，
+    验收按 0.18 判，多出来的 0.02 用来吃掉取整和倒角的误差。
+    """
+    try:
+        ds = board.GetDesignSettings()
+        ds.m_MinClearance = pcbnew.FromMM(clearance_mm)
+        ds.m_TrackMinWidth = pcbnew.FromMM(track_mm)
+        ds.m_CopperEdgeClearance = pcbnew.FromMM(edge_mm)
+        nc = ds.m_NetSettings.GetDefaultNetclass()
+        nc.SetClearance(pcbnew.FromMM(clearance_mm))
+        nc.SetTrackWidth(pcbnew.FromMM(track_mm))
+        return {"clearanceMm": clearance_mm, "trackMm": track_mm, "edgeMm": edge_mm}
+    except Exception:
+        return {}
+
+
+def apply_power_netclass(board, power_width_mm=0.32, clearance_mm=0.18,
+                         via_dia_mm=0.7, via_drill_mm=0.35):
+    """给电源网单独一个网络类：12mil 线宽 + 稍大的过孔。
+
+    必须在导出 DSN **之前**设置，Freerouting 会照着 DSN 里的 class 规则布线。
+    布完再改线宽是错的——密集区域挤不下，只会把 0.12mm 的线硬拉宽成 DRC 违规。
+    地网不设：它靠铺铜连通，铺铜不受走线线宽规则约束。
+    """
+    ns = board.GetDesignSettings().m_NetSettings
+    nets = []
+    for name, net in board.GetNetsByName().items():
+        n = str(name)
+        if net is None or not n or is_ground_net(n):
+            continue
+        if is_power_net(n):
+            nets.append(n)
+    if not nets:
+        return {"netclass": None, "nets": [], "widthMm": power_width_mm}
+    nc = pcbnew.NETCLASS("POWER")
+    nc.SetTrackWidth(pcbnew.FromMM(power_width_mm))
+    nc.SetClearance(pcbnew.FromMM(clearance_mm))
+    nc.SetViaDiameter(pcbnew.FromMM(via_dia_mm))
+    nc.SetViaDrill(pcbnew.FromMM(via_drill_mm))
+    ns.SetNetclass("POWER", nc)
+    for n in nets:
+        ns.SetNetclassPatternAssignment(n, "POWER")
+    try:
+        ns.RecomputeEffectiveNetclasses()
+    except Exception:
+        pass
+    return {"netclass": "POWER", "nets": nets, "widthMm": power_width_mm}
+
+
 def rect_gap(a, b):
     dx = max(a[0] - (b[0] + b[2]), b[0] - (a[0] + a[2]), 0.0)
     dy = max(a[1] - (b[1] + b[3]), b[1] - (a[1] + a[3]), 0.0)
@@ -1353,11 +1406,18 @@ def main():
     cpl_path = os.path.join(os.path.dirname(pcb_path), "cpl-jlcpcb.csv")
     cpl = write_cpl(board, cpl_path)
 
+    # 电源网 12mil：必须在导出 DSN 之前落到网络类里，否则 Freerouting 全按 0.12mm 布
+    rules = tune_design_rules(board)
+    netclass = apply_power_netclass(board, power_width_mm=float(spec.get("powerWidthMm", 0.32)))
     pcbnew.ExportSpecctraDSN(board, dsn_path)
 
     print("components:", len(placed))
     print("board_mm:", round(board_w, 1), "x", round(board_h, 1))
     print("cpl_smd:", cpl["smd"], "cpl_tht:", cpl["tht"])
+    if netclass["nets"]:
+        print("power_netclass: %s %s %.2fmm" % (
+            netclass["netclass"], ",".join(netclass["nets"]), netclass["widthMm"]))
+    layout["mechanical"]["powerNetclass"] = netclass
     print("layout_ok:", layout["ok"])
     print("layout_violations:", len(layout["violations"]))
     for v in layout["violations"]:
