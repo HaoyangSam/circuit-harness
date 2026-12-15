@@ -145,8 +145,24 @@ export interface PcbLayoutReport {
   outside: string[];
   connectors: Array<{ ref: string; edgeMm: number; ok: boolean }>;
   decoupling: PcbDecapCheck[];
+  /** 关键网络布局约束的实测结果（晶振/复位/去耦/贴边） */
+  constraints?: PcbConstraintCheck[];
+  constraintNotes?: string[];
   violations: string[];
   warnings: string[];
+}
+
+export interface PcbConstraintCheck {
+  kind: "near" | "edge";
+  a?: string;
+  b?: string;
+  ref?: string;
+  maxMm?: number;
+  edgeMm?: number;
+  nets?: string[];
+  gapMm?: number;
+  ok: boolean;
+  moved?: boolean;
 }
 
 export interface PcbFinishReport {
@@ -159,6 +175,9 @@ export interface PcbFinishReport {
   widenedTracks?: number;
   chamferedCorners?: number;
   trackCorners?: { sharp: number; right: number };
+  /** 收尾阶段自动补上的“差一点点就连上”的断头线数量 */
+  stitchedTracks?: number;
+  stitchSkipped?: Array<{ ref: string; pad: string; net: string; reason: string }>;
   violations?: string[];
   warnings?: string[];
 }

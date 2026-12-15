@@ -480,6 +480,154 @@ def chamfer_right_angles(board):
     return changed
 
 
+def seg_seg_dist(a0, a1, b0, b1):
+    def cross(o, p, q):
+        return (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0])
+
+    d1, d2 = cross(b0, b1, a0), cross(b0, b1, a1)
+    d3, d4 = cross(a0, a1, b0), cross(a0, a1, b1)
+    if ((d1 > 0) != (d2 > 0)) and ((d3 > 0) != (d4 > 0)):
+        return 0.0
+    return min(
+        point_seg_dist(a0, b0, b1),
+        point_seg_dist(a1, b0, b1),
+        point_seg_dist(b0, a0, a1),
+        point_seg_dist(b1, a0, a1),
+    )
+
+
+def seg_rect_dist(a, b, r):
+    corner = ((r[0], r[1]), (r[0] + r[2], r[1]), (r[0] + r[2], r[1] + r[3]), (r[0], r[1] + r[3]))
+    for i in range(4):
+        if seg_seg_dist(a, b, corner[i], corner[(i + 1) % 4]) == 0.0:
+            return 0.0
+    if r[0] <= a[0] <= r[0] + r[2] and r[1] <= a[1] <= r[1] + r[3]:
+        return 0.0
+    return min(
+        point_seg_dist((r[0], r[1]), a, b),
+        point_seg_dist((r[0] + r[2], r[1] + r[3]), a, b),
+        point_seg_dist(corner[0], a, b),
+        point_seg_dist(corner[1], a, b),
+        point_seg_dist(corner[2], a, b),
+        point_seg_dist(corner[3], a, b),
+    )
+
+
+def stitch_dangling_tracks(board, max_gap_mm=1.2, clearance_mm=0.2):
+    """补死“差一点点连上焊盘”的断头线。
+
+    Freerouting 偶尔会在焊盘铜皮前 0.2~0.5mm 收手（走线端点落在焊盘外沿），
+    出板后表现为一根悬空线 + DRC 报“未连接”。这里只在缺口很小、且补的这段
+    不会擦到别的网络的铜时，从断头点接一小段到焊盘中心；其余情况一律不动，
+    留给 DRC 门禁报错——宁可报错，也不要偷偷连错。
+    """
+    pads = []
+    for fp in board.GetFootprints():
+        for pad in fp.Pads():
+            net = pad.GetNetname()
+            if not net:
+                continue
+            c = pad.GetPosition()
+            pads.append({
+                "ref": fp.GetReference(), "num": pad.GetNumber(), "net": net,
+                "rect": box_of(pad), "center": (mm(c.x), mm(c.y)),
+            })
+    ground = {"GND", "AGND", "DGND", "VSS", "0V"}
+    tracks = [t for t in board.GetTracks() if not isinstance(t, pcbnew.PCB_VIA)]
+    vias = [t for t in board.GetTracks() if isinstance(t, pcbnew.PCB_VIA)]
+
+    def endpoints_of(net):
+        out = []
+        for t in tracks:
+            if t.GetNetname() != net:
+                continue
+            for p in (t.GetStart(), t.GetEnd()):
+                out.append(((mm(p.x), mm(p.y)), mm(t.GetWidth()), t.GetLayer()))
+        for v in vias:
+            if v.GetNetname() != net:
+                continue
+            p = v.GetPosition()
+            # GetWidth() 不带层参数会触发 KiCad 断言并返回无效值（曾导致补线阈值失真）
+            out.append(((mm(p.x), mm(p.y)), mm(v.GetWidth(pcbnew.F_Cu)), None))
+        return out
+
+    stitched = 0
+    skipped = []
+    for pad in pads:
+        if pad["net"] in ground:
+            continue
+        net = pad["net"]
+        cx, cy = pad["center"]
+        pts = endpoints_of(net)
+        if not pts:
+            continue
+        # 已经连通：同网络的走线端点/过孔就落在焊盘上，或者走线从焊盘铜皮上穿过
+        connected = False
+        for (px, py), w, layer in pts:
+            if hit((px, py, 0.001, 0.001), expand(pad["rect"], 0.02), 0.0):
+                connected = True
+                break
+        if not connected:
+            for t in tracks:
+                if t.GetNetname() != net:
+                    continue
+                a = (mm(t.GetStart().x), mm(t.GetStart().y))
+                b = (mm(t.GetEnd().x), mm(t.GetEnd().y))
+                if seg_rect_dist(a, b, expand(pad["rect"], -0.01)) == 0.0:
+                    connected = True
+                    break
+        if connected:
+            continue
+
+        best = None
+        for (px, py), w, layer in pts:
+            if not (0.0 < w < 5.0):
+                continue
+            gap = math.hypot(px - cx, py - cy)
+            if gap <= max_gap_mm and (best is None or gap < best[0]):
+                best = (gap, (px, py), w, layer)
+        if best is None:
+            skipped.append({"ref": pad["ref"], "pad": pad["num"], "net": net, "reason": "缺口>%.1fmm" % max_gap_mm})
+            continue
+
+        gap, start, width, layer = best
+        if layer is None:
+            layer = pcbnew.F_Cu
+        # 补的这段不能擦到别的网络
+        blocked = None
+        for other in pads:
+            if other["net"] == net:
+                continue
+            if seg_rect_dist(start, (cx, cy), expand(other["rect"], clearance_mm)) == 0.0:
+                blocked = "%s.%s(%s)" % (other["ref"], other["num"], other["net"])
+                break
+        if not blocked:
+            for t in tracks:
+                if t.GetNetname() == net or t.GetLayer() != layer:
+                    continue
+                a = (mm(t.GetStart().x), mm(t.GetStart().y))
+                b = (mm(t.GetEnd().x), mm(t.GetEnd().y))
+                if seg_seg_dist(start, (cx, cy), a, b) < clearance_mm + width / 2:
+                    blocked = "走线 %s (%.2f,%.2f)->(%.2f,%.2f)" % (t.GetNetname(), a[0], a[1], b[0], b[1])
+                    break
+        if blocked:
+            skipped.append({"ref": pad["ref"], "pad": pad["num"], "net": net,
+                            "reason": "补线会擦到 " + blocked})
+            continue
+
+        seg = pcbnew.PCB_TRACK(board)
+        seg.SetStart(pcbnew.VECTOR2I(MM(start[0]), MM(start[1])))
+        seg.SetEnd(pcbnew.VECTOR2I(MM(cx), MM(cy)))
+        seg.SetWidth(MM(width))
+        seg.SetLayer(layer)
+        seg.SetNet(board.FindNet(net))
+        board.Add(seg)
+        stitched += 1
+        print("stitch: %s.%s %s %.2fmm" % (pad["ref"], pad["num"], net, gap))
+
+    return {"count": stitched, "skipped": skipped}
+
+
 def main():
     pcb_path = sys.argv[1]
     out_dir = sys.argv[2]
@@ -506,6 +654,8 @@ def main():
     set_min_track_rule(board)
     widened = normalize_track_widths(board)
     chamfered = chamfer_right_angles(board)
+    # 倒角会把断头线再挪动一点，所以补线放在倒角之后、重填铺铜之前
+    stitch = stitch_dangling_tracks(board)
     # 加粗/倒角都会改走线几何，铺铜必须放在最后重填一次：
     # 否则铜皮还按旧线宽算避让，DRC 会报“实际间距比规则小”（例如 0.197 < 0.3）。
     try:
@@ -527,6 +677,8 @@ def main():
         "viaInPad": via_in_pad,
         "widenedTracks": widened,
         "chamferedCorners": chamfered,
+        "stitchedTracks": stitch["count"],
+        "stitchSkipped": stitch["skipped"],
         "trackCorners": corners,
         "violations": [],
         "warnings": [],
@@ -545,6 +697,11 @@ def main():
         report["warnings"].append("直角走线 %d 处（80–100°）" % corners["right"])
     if pour.get("zones") and not pour.get("filled"):
         report["warnings"].append("GND 铺铜未填充：%s" % pour.get("reason", ""))
+    if stitch["skipped"]:
+        report["warnings"].append(
+            "有 %d 个焊盘的断头线没补（缺口过大或会短路）：%s"
+            % (len(stitch["skipped"]), ", ".join("%s.%s" % (s["ref"], s["pad"]) for s in stitch["skipped"][:6]))
+        )
 
     pcbnew.SaveBoard(pcb_path, board)
     with open(os.path.join(out_dir, "pcb-finish-report.json"), "w", encoding="utf-8") as f:
@@ -553,6 +710,7 @@ def main():
     print("silk_moved:", silk["moved"], "silk_overlaps:", silk["overlaps"])
     print("gnd_zones:", pour.get("zones", 0), "filled:", pour.get("filled", False))
     print("stitch_vias:", len(vias))
+    print("stitch_tracks:", stitch["count"], "skipped:", len(stitch["skipped"]))
     print("via_in_pad:", len(via_in_pad), "sharp:", corners["sharp"], "right:", corners["right"])
     print("finish_ok:", report["ok"])
 

@@ -152,7 +152,10 @@ export function deriveLayoutConstraints(model: DesignModel): DerivedConstraints 
       .map((r) => byRef.get(r))
       .filter((c): c is ResolvedComponent => !!c && !!ic && c.ref !== ic.ref && isPassive(c));
     for (const p of passives) {
-      addNear(out, p.ref, ic.ref, 5, [net.name], "复位 RC 贴复位脚", notes);
+      // 复位是 RC 滤波，不是时序网络：100nF + 10k 的时间常数是毫秒级，
+      // 6mm 走线的几个 nH 完全不影响。这里给 8mm 是“贴身但不硬挤”的上限，
+      // 真按 5mm 卡，晶振占住 MCU 左边后复位电容只能被甩到板角，反而更差。
+      addNear(out, p.ref, ic.ref, 8, [net.name], "复位 RC 贴复位脚", notes);
     }
   }
 

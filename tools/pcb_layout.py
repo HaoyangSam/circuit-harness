@@ -13,6 +13,7 @@ spec.json: {
 }
 """
 import csv
+import itertools
 import json
 import math
 import os
@@ -619,28 +620,149 @@ def main():
             else:
                 rect_of["__ring_%s_B" % ref] = (px, py + ph2, pw2, depth)
 
-    def attach_to_parent(child, parent, mx, nets):
-        """把 child 摆到 parent 在 nets 上的焊盘旁边（≤mx），成功返回 True"""
-        if child not in fp_of or parent not in fp_of or child in attached_set:
-            return child in attached_set
-        fa, fb = fp_of[child], fp_of[parent]
-        keep_pos = fa.GetPosition()  # 试摆失败要退回原位，否则器件会留在半路的试探点上
-        bx, by, bw, bh = rect_of[parent]
-        w, h = size_mm(fa)
+    # ---- 簇：必须彼此挨着的几颗器件，作为一块整体去找位置 ----
+    # 晶振是典型：Y1 要贴 MCU 的 OSC 脚，C8/C9 又要贴 Y1。如果让 Y1 先落位、
+    # 电容再逐颗找空位，第一颗能贴住，第二颗只能往外一层——C9 就是这么跑到
+    # 6.4mm 的。改成先把三颗的相对位置算好，再整体搬进去，间距就是设计值。
+    def pad_offsets(ref):
+        """焊盘相对本器件包围盒左上角的偏移，跟器件当前摆在哪无关"""
+        x0, y0, _, _ = raw_bbox(fp_of[ref])
+        out = []
+        for pad in fp_of[ref].Pads():
+            bb = pad.GetBoundingBox()
+            out.append(
+                (
+                    str(pad.GetNumber()),
+                    bb.GetX() / 1e6 - x0,
+                    bb.GetY() / 1e6 - y0,
+                    bb.GetWidth() / 1e6,
+                    bb.GetHeight() / 1e6,
+                )
+            )
+        return out
+
+    pad_cache = {}
+
+    def pad_off(ref):
+        if ref not in pad_cache:
+            pad_cache[ref] = pad_offsets(ref)
+        return pad_cache[ref]
+
+    def virtual_gap(a_ref, a_org, b_ref, b_org, nets):
+        """两块“虚拟摆放”的器件之间，指定网络焊盘的最近间距"""
+        best = None
+        for numa, ax, ay, aw, ah in pad_off(a_ref):
+            if (spec_of[a_ref].get("pads") or {}).get(numa) not in nets:
+                continue
+            for numb, bx2, by2, bw2, bh2 in pad_off(b_ref):
+                if (spec_of[b_ref].get("pads") or {}).get(numb) not in nets:
+                    continue
+                gx = max(
+                    a_org[0] + ax - (b_org[0] + bx2 + bw2),
+                    b_org[0] + bx2 - (a_org[0] + ax + aw),
+                    0.0,
+                )
+                gy = max(
+                    a_org[1] + ay - (b_org[1] + by2 + bh2),
+                    b_org[1] + by2 - (a_org[1] + ay + ah),
+                    0.0,
+                )
+                g = math.hypot(gx, gy)
+                if best is None or g < best:
+                    best = g
+        return best
+
+    kid_meta = {}
+    for _p, _items in kids_of.items():
+        for _c, _mx, _n in _items:
+            kid_meta.setdefault(_p, {})[_c] = (_mx, _n or set())
+
+    cluster_roots = {r for r in kids_of if r in child_refs and r in fp_of}
+    cluster_cache = {}
+
+    def build_local(root, members, assign, gapv=0.7):
+        """按 assign（每颗贴哪条边）算出相对 root 左上角的坐标"""
+        rw, rh = size_mm(fp_of[root])
+        out = []
+        for side in "LTRB":
+            group = [m for m, s in zip(members, assign) if s == side]
+            if not group:
+                continue
+            if side in "LR":
+                total = sum(size_mm(fp_of[m])[1] for m in group) + gapv * (len(group) - 1)
+                cur = (rh - total) / 2
+                for m in group:
+                    w, h = size_mm(fp_of[m])
+                    x = (-clearance - w) if side == "L" else (rw + clearance)
+                    out.append((m, x, cur, w, h))
+                    cur += h + gapv
+            else:
+                total = sum(size_mm(fp_of[m])[0] for m in group) + gapv * (len(group) - 1)
+                cur = (rw - total) / 2
+                for m in group:
+                    w, h = size_mm(fp_of[m])
+                    y = (-clearance - h) if side == "T" else (rh + clearance)
+                    out.append((m, cur, y, w, h))
+                    cur += w + gapv
+        return out
+
+    def cluster_layout(root):
+        """挑一种“每颗贴哪条边”的组合，判据是：先满足距离上限，再取最紧的"""
+        if root in cluster_cache:
+            return cluster_cache[root]
+        members = [m for m in kid_meta.get(root, {}) if m in fp_of and m not in attached_set]
+        if not members:
+            cluster_cache[root] = None
+            return None
+        _par, side = kid_side.get(root, (None, None))
+        facing = {"L": "R", "R": "L", "T": "B", "B": "T"}.get(side)
+        free = [s for s in "LTRB" if s != facing]
+        best = None
+        for assign in itertools.product(free, repeat=len(members)):
+            # 同一条边最多两颗；三颗会排成长条，把整簇撑得没法塞进环里
+            if any(assign.count(s) > 2 for s in free):
+                continue
+            rects = build_local(root, members, assign)
+            worst_over = 0.0
+            worst_gap = 0.0
+            for m, dx, dy, w, h in rects:
+                mx, nets = kid_meta[root][m]
+                g = virtual_gap(m, (dx, dy), root, (0.0, 0.0), nets)
+                if g is None:
+                    g = 99.0
+                worst_over = max(worst_over, g - mx)
+                worst_gap = max(worst_gap, g)
+            xs = [dx for _m, dx, _dy, w, _h in rects] + [0.0]
+            ys = [dy for _m, _dx, dy, _w, h in rects] + [0.0]
+            rw, rh = size_mm(fp_of[root])
+            x1 = max([dx + w for _m, dx, _dy, w, _h in rects] + [rw])
+            y1 = max([dy + h for _m, _dx, dy, _w, h in rects] + [rh])
+            area = (x1 - min(xs)) * (y1 - min(ys))
+            score = (round(max(worst_over, 0.0), 2), round(worst_gap, 2), round(area, 1))
+            if best is None or score < best[0]:
+                best = (score, rects, assign)
+        cluster_cache[root] = (best[1], best[2])
+        return cluster_cache[root]
+
+    def anchor_rects(parent, nets, child=None):
+        """父器件上、属于 nets 的焊盘（父器件当前坐标下的绝对矩形）"""
         pc = spec_of[parent]
-        anchor_nets = set(nets or []) & set((spec_of[child].get("pads") or {}).values())
-        if not anchor_nets:
-            anchor_nets = set(nets or [])
+        want = set(nets or [])
+        if child is not None:
+            shared = want & set((spec_of[child].get("pads") or {}).values())
+            if shared:
+                want = shared
         anchors = []
-        for pad in fb.Pads():
-            if (pc.get("pads") or {}).get(str(pad.GetNumber())) not in anchor_nets:
+        for pad in fp_of[parent].Pads():
+            if (pc.get("pads") or {}).get(str(pad.GetNumber())) not in want:
                 continue
             bb = pad.GetBoundingBox()
             anchors.append((bb.GetX() / 1e6, bb.GetY() / 1e6, bb.GetWidth() / 1e6, bb.GetHeight() / 1e6))
+        return anchors
 
-        # 不走“全板栅格瞎扫”，而是按边槽位落子：先看锚点焊盘在哪条边，
-        # 再在离焊盘最近的位置贴上去，沿边小步挪。这样出来的位置可解释，
-        # 也不会因为栅格刚好跨过窄缝就放弃。
+    def edge_cands(prect, w, h, anchors):
+        """贴着锚点焊盘所在的那条边，由近及远列候选位置"""
+        bx, by, bw, bh = prect
         cxp, cyp = bx + bw / 2, by + bh / 2
         order = []
         for ax, ay, aw, ah in anchors:
@@ -656,7 +778,6 @@ def main():
                 order.append(s)
 
         def edge_anchor(side):
-            """这条边上、离锚点焊盘最近的那个坐标（沿边方向）"""
             if side in "LR":
                 ys = [ay + ah / 2 for ax, ay, aw, ah in anchors] or [cyp]
                 return min(ys)
@@ -678,7 +799,66 @@ def main():
                     else:
                         x, y = base - w / 2 + d, by + bh + clearance
                     cands.append((rank, abs(d), x, y))
-        for _, _, x, y in sorted(cands):
+        return sorted(cands)
+
+    def attach_cluster(root, parent, mx, nets):
+        """整簇一起搬：root 贴 parent，root 的子器件跟着走，间距在设计时就定了"""
+        plan = cluster_layout(root)
+        if not plan:
+            return False
+        rects, _assign = plan
+        fa = fp_of[root]
+        moves = [root] + [m for m, _dx, _dy, _w, _h in rects]
+        keep = {r: fp_of[r].GetPosition() for r in moves}
+        rw, rh = size_mm(fa)
+        anchors = anchor_rects(parent, nets, root)
+        for _, _, x, y in edge_cands(rect_of[parent], rw, rh, anchors):
+            if not fits((x, y, rw, rh), ignore=root, allow_ring=parent):
+                continue
+            set_center(fa, x + rw / 2, y + rh / 2)
+            if nets:
+                g = pad_gap(spec_of[root], pad_rects(fa), spec_of[parent], pad_rects(fp_of[parent]), nets)
+                if g is not None and g > mx:
+                    continue
+            ok = True
+            for m, dx, dy, w, h in rects:
+                mr = (x + dx, y + dy, w, h)
+                if not fits(mr, ignore=m, allow_ring=parent):
+                    ok = False
+                    break
+            if not ok:
+                continue
+            # 记录 root 的位置，再把子器件搬到设计好的相对位置
+            rect_of[root] = (x, y, rw, rh)
+            for m, dx, dy, w, h in rects:
+                fm = fp_of[m]
+                set_center(fm, x + dx + w / 2, y + dy + h / 2)
+                rect_of[m] = (x + dx, y + dy, w, h)
+            attached_set.add(root)
+            attached_set.update(m for m, _a, _b, _c, _d in rects)
+            register_rings(root)
+            return True
+        for r in moves:
+            fp_of[r].SetPosition(keep[r])
+        return False
+
+    def attach_to_parent(child, parent, mx, nets):
+        """把 child 摆到 parent 在 nets 上的焊盘旁边（≤mx），成功返回 True"""
+        if child not in fp_of or parent not in fp_of or child in attached_set:
+            return child in attached_set
+        if child in cluster_roots and attach_cluster(child, parent, mx, nets):
+            return True
+        fa, fb = fp_of[child], fp_of[parent]
+        keep_pos = fa.GetPosition()  # 试摆失败要退回原位，否则器件会留在半路的试探点上
+        bx, by, bw, bh = rect_of[parent]
+        w, h = size_mm(fa)
+        pc = spec_of[parent]
+        anchors = anchor_rects(parent, nets, child)
+
+        # 不走“全板栅格瞎扫”，而是按边槽位落子：先看锚点焊盘在哪条边，
+        # 再在离焊盘最近的位置贴上去，沿边小步挪。这样出来的位置可解释，
+        # 也不会因为栅格刚好跨过窄缝就放弃。
+        for _, _, x, y in edge_cands((bx, by, bw, bh), w, h, anchors):
             set_center(fa, x + w / 2, y + h / 2)
             rb = raw_bbox(fa)
             if not fits(rb, ignore=child, allow_ring=parent):
@@ -964,6 +1144,7 @@ def main():
                 return None
         return "四条边都没有空位"
 
+    edge_pending = []
     for con in spec.get("constraints", []):
         if con.get("kind") == "near":
             a, b, mx = con["a"], con["b"], float(con.get("maxMm", 5))
@@ -985,28 +1166,19 @@ def main():
                 "gapMm": round(g, 3), "ok": g <= mx, "moved": fixed,
             })
         elif con.get("kind") == "edge":
+            # 板框是“内容 + 边距”反推出来的，此刻还没有最终尺寸，
+            # 只能先把连接器贴到临时边界；真实“离板边多远”等板框定稿后再算。
             ref = con["ref"]
-            r = rect_of.get(ref)
-            if r is None:
+            if ref not in rect_of:
                 violations.append("%s 不存在，无法贴边" % ref)
                 constraint_report.append({"kind": "edge", "ref": ref, "ok": False})
                 continue
-            if r[0] <= margin + 0.6:
-                print("constraint_ok: %s on edge" % ref)
-                constraint_report.append({
-                    "kind": "edge", "ref": ref, "edgeMm": round(r[0], 3), "ok": True, "moved": False,
-                })
-                continue
             why = move_to_edge(ref)
-            r = rect_of[ref]
             if why:
                 violations.append("%s 未能贴边（%s）" % (ref, why))
             else:
                 print("constraint_fix: %s -> edge" % ref)
-            constraint_report.append({
-                "kind": "edge", "ref": ref, "edgeMm": round(r[0], 3),
-                "ok": r[0] <= margin + 0.6, "moved": not why,
-            })
+            edge_pending.append({"ref": ref, "moved": not why})
 
     real_rects = [r for k, r in rect_of.items() if not k.startswith("__ring_")]
     max_x = max(x + w for x, y, w, h in real_rects)
@@ -1151,6 +1323,21 @@ def main():
     pcbnew.SaveBoard(pcb_path, board)
 
     layout = review_layout(board, rect_of, board_w, board_h, spec.get("powerNets", []))
+    # 板框定稿后才知道“离板边”到底有多远，这里补算连接器的真实贴边距离。
+    for item in edge_pending:
+        ref = item["ref"]
+        r = rect_of.get(ref)
+        if r is None:
+            continue
+        x, y, w, h = r
+        gap = min(x, y, board_w - (x + w), board_h - (y + h))
+        ok = gap <= 2.0
+        if not ok:
+            violations.append("%s 距板边 %.2fmm，超过 2.0mm" % (ref, gap))
+        constraint_report.append({
+            "kind": "edge", "ref": ref, "edgeMm": round(gap, 3),
+            "ok": ok, "moved": item["moved"],
+        })
     layout["constraints"] = constraint_report
     layout["constraintNotes"] = spec.get("constraintNotes", [])
     layout["mechanical"] = {

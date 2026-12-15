@@ -96,6 +96,37 @@ if (!py) {
     const r = buildPcb(model, outDir, { route: false });
     return checkReport(r, model.components.length);
   });
+
+  // 晶振必须贴着 MCU 的 OSC 脚：只靠“外框靠近”曾经判过，实际 Y1 离 OSC_IN 有 9.7mm。
+  // 这里锁定簇排布的结果，避免以后改布局逻辑又把晶振甩出去。
+  run("晶振簇：Y1 贴 MCU 的 OSC 焊盘、C8/C9 跟着 Y1，全部关键约束达标", () => {
+    const outDir = "out/_check-pcb/regression-cluster";
+    const model = buildFrom("examples/stm32-min.json").model;
+    mkdirSync(outDir, { recursive: true });
+    const r = buildPcb(model, outDir, { route: false });
+    const problems = checkReport(r, model.components.length);
+    const cons = r.layout?.constraints ?? [];
+    if (!cons.length) problems.push("布局报告没有 constraints 段");
+    for (const c of cons) {
+      if (!c.ok) {
+        problems.push(
+          c.kind === "near"
+            ? `${c.a} 距 ${c.b} ${c.gapMm}mm > ${c.maxMm}mm`
+            : `${c.ref} 距板边 ${c.edgeMm}mm > 2mm`,
+        );
+      }
+    }
+    const near = (a: string, b: string) => cons.find((c) => c.kind === "near" && c.a === a && c.b === b);
+    const y1 = near("Y1", "U1");
+    if (!y1) problems.push("缺少 Y1↔U1（晶振↔MCU）约束");
+    else if (!(y1.gapMm !== undefined && y1.gapMm <= 4)) problems.push(`Y1 距 U1 ${y1.gapMm}mm，应 ≤4mm`);
+    for (const cap of ["C8", "C9"]) {
+      const c = near(cap, "Y1");
+      if (!c) problems.push(`缺少 ${cap}↔Y1（负载电容↔晶振）约束`);
+      else if (!(c.gapMm !== undefined && c.gapMm <= 2)) problems.push(`${cap} 距 Y1 ${c.gapMm}mm，应 ≤2mm`);
+    }
+    return problems;
+  });
 }
 
 console.log(failed === 0 ? "\nPCB 布局评审全部符合预期" : `\n${failed} 个 PCB 布局用例不符合预期`);
