@@ -1034,18 +1034,28 @@ function parseObj(text: string, i: number): [any, number] {
   throw new Error(`位置 ${i} 处的 JSON 没闭合`);
 }
 
+/**
+ * DOCHEAD 记录头。
+ *
+ * 刻意用正则而不是常量字符串 `{"type":"DOCHEAD"`：空格风格各家不一样。
+ * 我们自己的 Python 写回（tools/kicad_pcb_ir.py）产出的是 `{"type": "DOCHEAD"`，
+ * 立创导出的文件同样带空格。以前拿常量去 indexOf，读到这类文件会一条文档都找不到，
+ * 而且**不报错**——返回空数组，上层以为「这文件没东西」。往返测试就是撞在这上面。
+ */
+const DOCHEAD_RE = /\{\s*"type"\s*:\s*"DOCHEAD"/g;
+
+/** 位置 p 处是不是一个 DOCHEAD 记录头（用于切段循环里的提前退出判断） */
+function docHeadAt(text: string, p: number): boolean {
+  return /^\{\s*"type"\s*:\s*"DOCHEAD"/.test(text.slice(p, p + 40));
+}
+
 export function parseEpru(text: string): ParsedDoc[] {
   // 真实工程里偶尔会有解析器不认识的记录（例如某些版本的图元写法），
   // 逐条推进会被带偏，所以先按 DOCHEAD 把文件切成段，每段独立解析；
   // 某一段解析失败只丢这一段，不会把后面的符号/器件库一起吞掉。
   const starts: number[] = [];
-  let scan = 0;
-  for (;;) {
-    const at = text.indexOf('{"type":"DOCHEAD"', scan);
-    if (at < 0) break;
-    starts.push(at);
-    scan = at + 18;
-  }
+  DOCHEAD_RE.lastIndex = 0;
+  for (let m = DOCHEAD_RE.exec(text); m; m = DOCHEAD_RE.exec(text)) starts.push(m.index);
 
   const docs: ParsedDoc[] = [];
   for (let k = 0; k < starts.length; k++) {
@@ -1065,7 +1075,7 @@ export function parseEpru(text: string): ParsedDoc[] {
       const records: ParsedDoc["records"] = [];
       while (p < end) {
         while (p < end && /\s/.test(text[p])) p++;
-        if (p >= end || text.startsWith('{"type":"DOCHEAD"', p)) break;
+        if (p >= end || docHeadAt(text, p)) break;
         const [rh, rhEnd] = parseObj(text, p);
         // 记录格式固定为 head||payload|；payload 可以为空（真实工程里有
         // `...}|||` 这种空负载记录）。这里必须按分隔符逐个推进：
