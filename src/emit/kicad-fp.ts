@@ -43,10 +43,27 @@ function drillOf(pad: EpruPad): string {
   return Math.abs(w - h) < EPS ? `(drill ${mm(w)})` : `(drill oval ${mm(w)} ${mm(h)})`;
 }
 
+/**
+ * PTH 焊盘最小孔环兜底。
+ *
+ * 正常路径上 `footprintFor()` 已经用 legalPads() 把铜皮撑开过了；
+ * 这里再算一遍是防止有人拿原始 EpruPad 直接来生成封装，
+ * 或者以后绕过 footprintFor 加新几何源。幂等，多算一次没有副作用。
+ */
+const MIN_ANNULAR_MIL = 0.15 / MIL; // 0.15mm 换算成 mil
+
+function withAnnularRing(w: number, h: number, hole: { w: number; h: number }): { w: number; h: number } {
+  return {
+    w: Math.max(w, hole.w + 2 * MIN_ANNULAR_MIL),
+    h: Math.max(h, hole.h + 2 * MIN_ANNULAR_MIL),
+  };
+}
+
 function padToKicad(pad: EpruPad): string {
   const at = `(at ${mm(pad.x)} ${mm(-pad.y)})`;
-  const size = `(size ${mm(pad.w)} ${mm(pad.h)})`;
   const tht = Boolean(pad.hole) || pad.layerId === 12;
+  const sizeOf = pad.hole ? withAnnularRing(pad.w, pad.h, pad.hole) : { w: pad.w, h: pad.h };
+  const size = `(size ${mm(sizeOf.w)} ${mm(sizeOf.h)})`;
 
   let shape: string;
   if (pad.shape === "RECT") shape = "rect";
@@ -65,6 +82,88 @@ function rect(layer: string, x0: number, y0: number, x1: number, y1: number, wid
   return `  (fp_rect (start ${mm(x0)} ${mm(y0)}) (end ${mm(x1)} ${mm(y1)}) (stroke (width ${width}) (type solid)) (fill none) (layer "${layer}"))`;
 }
 
+/** 丝印线宽（mm）与阻焊外扩（mm）：DRC 的 silk_over_copper 就是拿这两个数比出来的 */
+const SILK_WIDTH_MM = 0.12;
+const MASK_EXPANSION_MM = 0.1;
+const SILK_TO_MASK_MM = 0.05;
+
+export interface SilkLine {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/**
+ * 生成封装的丝印线（mm，y 已翻成 KiCad 方向）。
+ *
+ * 踩过的坑：以前固定画一整圈在焊盘包围盒外 0.15mm，线宽 0.12 → 丝印内沿离焊盘
+ * 只有 0.09mm，比阻焊外扩（0.1mm）还小。DRC 于是报一屏 `silk_over_copper`
+ * （USB-C 一个件就 44 条），真警告全被淹了，印出来也是白线糊在焊盘上。
+ *
+ * 现在按边分开算：每条边从 0.2mm 起逐档往外试，压到焊盘就换下一档，
+ * 全都不行这条边就不画（0402 这种小件只有上下两条，正是官方库的样子）。
+ * 宁可少画一条，也不画一条压在焊盘上的。
+ */
+export function silkLines(geom: FootprintGeom): SilkLine[] {
+  if (!geom.pads.length) return [];
+  const xs = geom.pads.flatMap((p) => [p.x - p.w / 2, p.x + p.w / 2]);
+  const ys = geom.pads.flatMap((p) => [-p.y - p.h / 2, -p.y + p.h / 2]);
+  const x0 = Math.min(...xs) / MIL;
+  const x1 = Math.max(...xs) / MIL;
+  const y0 = Math.min(...ys) / MIL;
+  const y1 = Math.max(...ys) / MIL;
+
+  const pads = geom.pads.map((p) => ({
+    x0: (p.x - p.w / 2) / MIL - MASK_EXPANSION_MM,
+    x1: (p.x + p.w / 2) / MIL + MASK_EXPANSION_MM,
+    y0: -p.y / MIL - p.h / 2 / MIL - MASK_EXPANSION_MM,
+    y1: -p.y / MIL + p.h / 2 / MIL + MASK_EXPANSION_MM,
+  }));
+  const half = SILK_WIDTH_MM / 2 + SILK_TO_MASK_MM;
+
+  const sides = ["top", "bottom", "left", "right"] as const;
+  const out: SilkLine[] = [];
+  for (const side of sides) {
+    for (const marginMm of [0.2, 0.3, 0.4, 0.5]) {
+      const m = marginMm;
+      const band =
+        side === "top"
+          ? { x0: x0 - m, x1: x1 + m, y0: y0 - m - half, y1: y0 - m + half }
+          : side === "bottom"
+            ? { x0: x0 - m, x1: x1 + m, y0: y1 + m - half, y1: y1 + m + half }
+            : side === "left"
+              ? { x0: x0 - m - half, x1: x0 - m + half, y0: y0 - m, y1: y1 + m }
+              : { x0: x1 + m - half, x1: x1 + m + half, y0: y0 - m, y1: y1 + m };
+      const clash = pads.some(
+        (p) => p.x0 < band.x1 && p.x1 > band.x0 && p.y0 < band.y1 && p.y1 > band.y0,
+      );
+      if (clash) continue;
+      out.push(
+        side === "top"
+          ? { x0: x0 - m, y0: y0 - m, x1: x1 + m, y1: y0 - m }
+          : side === "bottom"
+            ? { x0: x0 - m, y0: y1 + m, x1: x1 + m, y1: y1 + m }
+            : side === "left"
+              ? { x0: x0 - m, y0: y0 - m, x1: x0 - m, y1: y1 + m }
+              : { x0: x1 + m, y0: y0 - m, x1: x1 + m, y1: y1 + m },
+      );
+      break;
+    }
+  }
+  return out;
+}
+
+function silkToKicad(lines: SilkLine[]): string {
+  return lines
+    .map(
+      (l) =>
+        `  (fp_line (start ${mm(l.x0 / MIL)} ${mm(l.y0 / MIL)}) (end ${mm(l.x1 / MIL)} ${mm(l.y1 / MIL)}) ` +
+        `(stroke (width ${SILK_WIDTH_MM}) (type solid)) (layer "F.SilkS"))`,
+    )
+    .join("\n");
+}
+
 /** 单个封装 → .kicad_mod 文本（KiCad 8 起的 s-expression 格式，新版本可直接读） */
 export function footprintToKicadMod(geom: FootprintGeom): string {
   if (!geom.pads.length) throw new Error(`封装 ${geom.name} 没有任何焊盘，无法生成 .kicad_mod`);
@@ -73,7 +172,7 @@ export function footprintToKicadMod(geom: FootprintGeom): string {
   }
   const pads = geom.pads.map(padToKicad).join("\n");
 
-  // 封装外形：丝印框、装配框（F.Fab）、 courtyard（F.CrtYd）各自留不同余量。
+  // 封装外形：丝印（按边裁剪，见 silkLines）、装配框（F.Fab）、courtyard（F.CrtYd）。
   // KiCad 的 y 轴向下，所以这里统一用 -y 后的坐标算包围盒。
   const xs = geom.pads.flatMap((p) => [p.x - p.w / 2, p.x + p.w / 2]);
   const ys = geom.pads.flatMap((p) => [-p.y - p.h / 2, -p.y + p.h / 2]);
@@ -81,11 +180,15 @@ export function footprintToKicadMod(geom: FootprintGeom): string {
   const x1 = Math.max(...xs);
   const y0 = Math.min(...ys);
   const y1 = Math.max(...ys);
+
+  const silk = silkToKicad(silkLines(geom));
   const outline = [
-    rect("F.SilkS", x0 - 0.15, y0 - 0.15, x1 + 0.15, y1 + 0.15, 0.12),
+    silk,
     rect("F.Fab", x0, y0, x1, y1, 0.1),
     rect("F.CrtYd", x0 - 0.25, y0 - 0.25, x1 + 0.25, y1 + 0.25, 0.05),
-  ].join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   return [
     `(footprint ${JSON.stringify(geom.name)}`,

@@ -28,6 +28,11 @@ export interface PcbSpec {
   footprintLibs?: Record<string, string>;
   /** 需要生成 .kicad_mod 的封装；只在本进程内用，不写进 pcb-spec.json */
   generated?: FootprintGeom[];
+  /**
+   * 本该用官方封装、但本机 KiCad 库里找不到，退回样本几何的器件。
+   * 写进日志让人知道「这块板的哪个器件用的不是官方库」。
+   */
+  fallbackNotes?: string[];
 }
 
 export interface PcbFinishOptions {
@@ -43,13 +48,23 @@ export interface PcbFinishOptions {
   silkCleanup: boolean;
 }
 
-/** 粗略估算板宽：按器件数量扩容，避免一列排到底 */
-export function buildPcbSpec(model: DesignModel): PcbSpec {
+/**
+ * 粗略估算板宽：按器件数量扩容，避免一列排到底
+ *
+ * @param opts.footprintExists 判断「这个官方封装名在本机 KiCad 库里是否真的存在」。
+ *   不传时假定都存在（纯函数行为不变）；真正出板时由 backends/pcb.ts 传真实实现。
+ */
+export function buildPcbSpec(
+  model: DesignModel,
+  opts: { footprintExists?: (name: string) => boolean } = {},
+): PcbSpec {
   const n = model.components.length;
   const width = n <= 12 ? 55 : n <= 25 ? 65 : 90;
 
+  const exists = opts.footprintExists ?? (() => true);
   const generated = new Map<string, FootprintGeom>();
   const missing: string[] = [];
+  const fallbackNotes: string[] = [];
 
   const components = model.components
     .slice()
@@ -66,7 +81,11 @@ export function buildPcbSpec(model: DesignModel): PcbSpec {
       }
 
       let footprint = c.footprint;
-      if (!isOfficialFootprint(footprint)) {
+      const official = isOfficialFootprint(footprint);
+      // 名字像官方封装还不够，得确认这台机器的 KiCad 库里真有这个件。
+      // 升级 KiCad 会改名/删件，只按名字判断会在建板时炸在 Python 里。
+      const officialUsable = official && exists(footprint);
+      if (!officialUsable) {
         try {
           const geom = footprintFor(footprint, {
             pins: c.part.pins.map((p) => p.num),
@@ -75,6 +94,12 @@ export function buildPcbSpec(model: DesignModel): PcbSpec {
           const file = generatedFootprintName(geom.name);
           generated.set(file, geom);
           footprint = `gen:${file}`;
+          if (official) {
+            fallbackNotes.push(
+              `${c.ref}（${c.part.id}）的官方封装 ${c.footprint} 在本机 KiCad 库里不存在，` +
+                `改用样本几何生成（${geom.pads.length} 个焊盘）`,
+            );
+          }
         } catch (e) {
           missing.push(`${c.ref}（${c.part.id}）${e instanceof Error ? `：${e.message}` : ""}`);
         }
@@ -118,5 +143,6 @@ export function buildPcbSpec(model: DesignModel): PcbSpec {
       silkCleanup: true,
     },
     generated: [...generated.values()],
+    fallbackNotes,
   };
 }

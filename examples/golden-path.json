@@ -1,0 +1,142 @@
+{
+  "meta": {
+    "name": "黄金路径参考板：ESP32-C3 + USB-C 供电 + I2C",
+    "rev": 1,
+    "targets": ["kicad", "lceda", "spice"]
+  },
+  "requirements": {
+    "title": "ESP32-C3 小系统（USB-C 供电 + LDO + I2C + UART）",
+    "summary": "这是「黄金路径」的参考设计：一句话需求的典型形态——USB-C 插进去就能供 3.3V，一颗 ESP32-C3 跑起来，I2C / UART 各引一路排针，带复位与 BOOT 按键、电源指示灯。用来验证「器件 + 网络」之后的所有环节：ERC、原理图、BOM、KiCad 工程、立创工程、制造包。",
+    "vin": 5,
+    "rails": [
+      { "name": "VBUS", "voltage": 5, "imax": 1 },
+      { "name": "3V3", "voltage": 3.3, "imax": 0.5 }
+    ],
+    "interfaces": ["USB2.0", "I2C", "UART"],
+    "notes": [
+      "CC1/CC2 各一颗 5.1k 下拉，声明成 Sink 设备",
+      "VBUS 入口一颗 SD05C TVS，压住插拔浪涌",
+      "EN 由 10k 上拉 + 100nF 构成上电复位，按键可手动复位",
+      "IO9 是 ESP32-C3 的 BOOT 拉低脚，单独一颗按键 + 10k 上拉"
+    ]
+  },
+  "components": [
+    { "ref": "J1", "part": "USB-C-16P", "value": "USB-C 16P" },
+    { "ref": "R1", "part": "IMP-0402WGF5101TCE", "value": "5.1k" },
+    { "ref": "R2", "part": "IMP-0402WGF5101TCE", "value": "5.1k" },
+    { "ref": "D1", "part": "IMP-SD05C", "value": "SD05C" },
+    { "ref": "U2", "part": "LDO-ME6212C33", "value": "ME6212C33" },
+    { "ref": "C1", "part": "C-0603-10U", "value": "10uF" },
+    { "ref": "C2", "part": "C-0603-10U", "value": "10uF" },
+    { "ref": "C3", "part": "C-0402-100N", "value": "100nF" },
+    { "ref": "U1", "part": "IMP-ESP32-C3-WROOM-02-N4", "value": "ESP32-C3-WROOM-02" },
+    { "ref": "R3", "part": "R-0402-10K", "value": "10k" },
+    { "ref": "C4", "part": "C-0402-100N", "value": "100nF" },
+    { "ref": "SW1", "part": "SW-PUSH", "value": "RESET" },
+    { "ref": "R4", "part": "R-0402-220R", "value": "220R" },
+    { "ref": "D2", "part": "LED-0805", "value": "PWR" },
+    { "ref": "J2", "part": "HDR-1X04", "value": "I2C" },
+    { "ref": "J3", "part": "HDR-1X04", "value": "UART" },
+    { "ref": "R5", "part": "R-0402-10K", "value": "10k" },
+    { "ref": "SW2", "part": "SW-PUSH", "value": "BOOT" },
+    { "ref": "J4", "part": "HDR-1X02", "value": "5V OUT" }
+  ],
+  "nets": [
+    {
+      "name": "VBUS",
+      "class": "power",
+      "voltage": 5,
+      "nodes": [
+        { "ref": "J1", "pin": "2" },
+        { "ref": "J1", "pin": "11" },
+        { "ref": "D1", "pin": "1" },
+        { "ref": "U2", "pin": "1" },
+        { "ref": "U2", "pin": "3" },
+        { "ref": "C1", "pin": "1" },
+        { "ref": "J4", "pin": "1" }
+      ]
+    },
+    {
+      "name": "GND",
+      "class": "ground",
+      "nodes": [
+        { "ref": "J1", "pin": "1" },
+        { "ref": "J1", "pin": "12" },
+        { "ref": "J1", "pin": "13" },
+        { "ref": "J1", "pin": "14" },
+        { "ref": "D1", "pin": "2" },
+        { "ref": "U2", "pin": "2" },
+        { "ref": "C1", "pin": "2" },
+        { "ref": "C2", "pin": "2" },
+        { "ref": "C3", "pin": "2" },
+        { "ref": "C4", "pin": "2" },
+        { "ref": "U1", "pin": "9" },
+        { "ref": "U1", "pin": "19" },
+        { "ref": "R1", "pin": "2" },
+        { "ref": "R2", "pin": "2" },
+        { "ref": "SW1", "pin": "3" },
+        { "ref": "SW2", "pin": "3" },
+        { "ref": "D2", "pin": "1" },
+        { "ref": "J2", "pin": "4" },
+        { "ref": "J3", "pin": "4" },
+        { "ref": "J4", "pin": "2" }
+      ]
+    },
+    { "name": "CC1", "class": "signal", "nodes": [{ "ref": "J1", "pin": "4" }, { "ref": "R1", "pin": "1" }] },
+    { "name": "CC2", "class": "signal", "nodes": [{ "ref": "J1", "pin": "10" }, { "ref": "R2", "pin": "1" }] },
+    {
+      "name": "3V3",
+      "class": "power",
+      "voltage": 3.3,
+      "nodes": [
+        { "ref": "U2", "pin": "5" },
+        { "ref": "C2", "pin": "1" },
+        { "ref": "C3", "pin": "1" },
+        { "ref": "U1", "pin": "1" },
+        { "ref": "R3", "pin": "1" },
+        { "ref": "R4", "pin": "1" },
+        { "ref": "R5", "pin": "1" },
+        { "ref": "J2", "pin": "1" },
+        { "ref": "J3", "pin": "1" }
+      ]
+    },
+    {
+      "name": "EN",
+      "class": "signal",
+      "nodes": [
+        { "ref": "U1", "pin": "2" },
+        { "ref": "R3", "pin": "2" },
+        { "ref": "C4", "pin": "1" },
+        { "ref": "SW1", "pin": "1" }
+      ]
+    },
+    { "name": "LED_A", "class": "signal", "nodes": [{ "ref": "R4", "pin": "2" }, { "ref": "D2", "pin": "2" }] },
+    { "name": "SDA", "class": "signal", "nodes": [{ "ref": "U1", "pin": "3" }, { "ref": "J2", "pin": "2" }] },
+    { "name": "SCL", "class": "signal", "nodes": [{ "ref": "U1", "pin": "4" }, { "ref": "J2", "pin": "3" }] },
+    {
+      "name": "BOOT",
+      "class": "signal",
+      "nodes": [
+        { "ref": "U1", "pin": "8" },
+        { "ref": "R5", "pin": "2" },
+        { "ref": "SW2", "pin": "1" }
+      ]
+    },
+    { "name": "UART_TXD", "class": "signal", "nodes": [{ "ref": "U1", "pin": "12" }, { "ref": "J3", "pin": "2" }] },
+    { "name": "UART_RXD", "class": "signal", "nodes": [{ "ref": "U1", "pin": "11" }, { "ref": "J3", "pin": "3" }] }
+  ],
+  "buses": [
+    {
+      "type": "i2c",
+      "id": "i2c1",
+      "sda": "SDA",
+      "scl": "SCL",
+      "rail": "3V3",
+      "speed": 400000,
+      "members": [
+        { "ref": "U1" },
+        { "ref": "J2", "address": "0x3C", "vdd": "3V3" }
+      ]
+    }
+  ]
+}

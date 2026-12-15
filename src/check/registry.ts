@@ -19,7 +19,7 @@
  * 这三条由 `scripts/rules-registry-check.ts` 双向校验，`npm test` 里跑。
  */
 
-export type RuleModule = "circuit" | "board" | "params" | "bus" | "reuse";
+export type RuleModule = "circuit" | "board" | "params" | "bus" | "reuse" | "geo" | "dfm";
 
 /** live = 已实现并会报；planned = 已占号未实现；retired = 废弃但保留编号 */
 export type RuleStatus = "live" | "planned" | "retired";
@@ -96,6 +96,36 @@ export const RULES: RuleMeta[] = [
   // ---- 已占号、未实现（计划中）----
   { id: "ERC043", title: "VBUS 限流：多口 HUB/负载开关每口是否有限流与过流反馈", module: "circuit", status: "planned", cases: "none", note: "路线图原定用 ERC031，与跨页检查撞车，改用本号" },
   { id: "ERC044", title: "差分对：USB/HDMI 的 D±、SS 对是否成对且跨页不断开", module: "circuit", status: "planned", cases: "none", note: "路线图原定用 ERC032，与跨页检查撞车，改用本号" },
+
+  // ---- 几何（tools/pcb_geom_check.py 发射）----
+  // 这些规则不在 TS 里，以前只存在于 Python 的字符串里，报表统计不到。
+  // 现在一起注册：加规则时先来这认号，别在 Python 里随手编。
+  { id: "GEO-CALIB-001", title: "坐标系没对齐（断网比例过高），几何结论仅供参考", module: "geo", status: "live", cases: "none", note: "只对外部工程生效；--own 自查时永不降级" },
+  { id: "GEO-OPEN-001", title: "走线端点悬空（没碰到任何焊盘/过孔/走线）", module: "geo", status: "live", cases: "both" },
+  { id: "GEO-CONN-001", title: "同一网络的焊盘没有连成一整块铜（断路）", module: "geo", status: "live", cases: "both" },
+  { id: "GEO-UNROUTED-001", title: "板子还没布线：所有网络都靠飞线", module: "geo", status: "live", cases: "none", note: "只对自家出板生效（--own）" },
+  { id: "GEO-ISLAND-001", title: "有一坨铜没接到任何焊盘（废铜）", module: "geo", status: "live", cases: "none" },
+  { id: "GEO-NETWARN-001", title: "走线端点在铜上，但网络名和焊盘不一致", module: "geo", status: "live", cases: "none" },
+  { id: "GEO-SHORT-001", title: "不同网络的铜贴在一起（短路）", module: "geo", status: "live", cases: "both" },
+  { id: "GEO-CLEAR-001", title: "不同网络间距过小（未短路但贴太近）", module: "geo", status: "live", cases: "none" },
+  { id: "GEO-POUR-001", title: "铺铜是空框（没灌铜）", module: "geo", status: "live", cases: "none" },
+  { id: "GEO-NET-001", title: "走线网络名不在网络表里", module: "geo", status: "live", cases: "none" },
+
+  // ---- 可制造性（tools/pcb_dfm.py 发射）----
+  { id: "DFM-CONN-001", title: "连接器/大件的摆放或方向不利于装配", module: "dfm", status: "live", cases: "none" },
+  { id: "DFM-EDGE-001", title: "器件/铜离板边太近（铣边会切到）", module: "dfm", status: "live", cases: "none" },
+  { id: "DFM-MH-001", title: "安装孔与器件/铜冲突", module: "dfm", status: "live", cases: "none" },
+  { id: "DFM-OSC-001", title: "晶振离主控太远", module: "dfm", status: "live", cases: "none" },
+  { id: "DFM-OSC-002", title: "晶振下方走了其他信号", module: "dfm", status: "live", cases: "none" },
+  { id: "DFM-SILK-001", title: "丝印压焊盘", module: "dfm", status: "live", cases: "none" },
+  { id: "DFM-SILK-002", title: "丝印互相重叠 / 位号看不清", module: "dfm", status: "live", cases: "none" },
+  { id: "DFM-VIA-001", title: "过孔打在焊盘上 / 过孔太小", module: "dfm", status: "live", cases: "none" },
+  { id: "DFM-TRACK-001", title: "走线太细 / 电源线没加粗", module: "dfm", status: "live", cases: "none" },
+  { id: "DFM-PWR-001", title: "电源路径载流不足", module: "dfm", status: "live", cases: "none" },
+  { id: "DFM-LAYER-001", title: "层叠不合理（厚度/铜厚/层数）", module: "dfm", status: "live", cases: "none" },
+  { id: "DFM-DENSITY-001", title: "板面密度过高 / 布局拥挤", module: "dfm", status: "live", cases: "none" },
+  { id: "DFM-GND-001", title: "地铺铜不完整（被切碎/有孤岛）", module: "dfm", status: "live", cases: "none" },
+  { id: "DFM-GND-002", title: "地平面缺少缝合过孔", module: "dfm", status: "live", cases: "none" },
 ];
 
 export const RULES_BY_ID: ReadonlyMap<string, RuleMeta> = new Map(

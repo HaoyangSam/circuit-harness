@@ -1306,7 +1306,6 @@ def main():
         mounting_holes = add_mounting_holes(board, board_w, board_h, finish, rect_of)
         if mounting_holes:
             print("mounting_rail: +%.1fmm, board %.2f x %.2f" % (rail, board_w, board_h))
-    corner_r = add_rounded_outline(board, board_w, board_h, finish.get("cornerRadiusMm", 0))
 
     # 分配网络
     for c, fp in placed:
@@ -1372,6 +1371,57 @@ def main():
     real_rects = [r for k, r in rect_of.items() if not k.startswith("__ring_")]
     board_w = max(board_w, max(x + w for x, y, w, h in real_rects) + margin)
     board_h = max(board_h, max(y + h for x, y, w, h in real_rects) + margin)
+
+    # 板框尺寸定稿之后，再把连接器按“垂直最近边”推回板边。
+    #
+    # 为什么非补这一步：贴边 → 加安装边 → 去重叠 是三步独立位移，
+    # 每一步都可能把连接器推离板边。实测黄金路径上 USB-C 被推到离边 7mm——
+    # 板子电气完全正常，但线插不进去，等于白做。约束必须在几何定稿后
+    # 再确认一次，不能在“还没定尺寸”的时候就当它满足了。
+    def snap_connectors(limit_mm=2.0):
+        moved = []
+        for item in edge_pending:
+            ref = item["ref"]
+            r = rect_of.get(ref)
+            f = fp_by_ref.get(ref)
+            if r is None or f is None:
+                continue
+            x, y, w, h = r
+            gaps = {
+                "left": x,
+                "top": y,
+                "right": board_w - (x + w),
+                "bottom": board_h - (y + h),
+            }
+            side = min(gaps, key=gaps.get)
+            if gaps[side] <= limit_mm:
+                continue
+            nx, ny = x, y
+            if side == "left":
+                nx = margin
+            elif side == "right":
+                nx = board_w - w - margin
+            elif side == "top":
+                ny = margin
+            else:
+                ny = board_h - h - margin
+            set_center(f, nx + w / 2, ny + h / 2)
+            rect_of[ref] = raw_bbox(f)
+            moved.append("%s->%s(%.1fmm)" % (ref, side, gaps[side]))
+        return moved
+
+    snapped = snap_connectors()
+    if snapped:
+        resolve_overlaps(4)
+        for ref, fp in fp_by_ref.items():
+            rect_of[ref] = raw_bbox(fp)
+        real_rects = [r for k, r in rect_of.items() if not k.startswith("__ring_")]
+        board_w = max(board_w, max(x + w for x, y, w, h in real_rects) + margin)
+        board_h = max(board_h, max(y + h for x, y, w, h in real_rects) + margin)
+        print("snap_edge:", " ".join(snapped))
+
+    # 板框在所有位移之后才画，避免“器件被推到框外”这种自相矛盾
+    corner_r = add_rounded_outline(board, board_w, board_h, finish.get("cornerRadiusMm", 0))
 
     pcbnew.SaveBoard(pcb_path, board)
 

@@ -1,5 +1,5 @@
 import { execFile, spawnSync } from "node:child_process";
-import { readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 
@@ -248,4 +248,83 @@ export async function kicadVerify(schPath: string, outDir: string): Promise<KiCa
   }
 
   return result;
+}
+
+/* ---------------- 官方封装库是否真的有这个件 ---------------- */
+
+/**
+ * KiCad 官方封装库根目录候选。
+ *
+ * 刻意不依赖 pcbnew：pcbnew 只在真建板时才可用，而这里要在
+ * 「决定用官方封装还是自己生成」的那一刻就给出答案。
+ */
+function footprintRoots(): string[] {
+  const out: string[] = [];
+  addCandidate(out, cleanEnvPath(process.env.KICAD_FOOTPRINT_DIR));
+
+  if (process.platform === "win32") {
+    for (const root of ["C:\\Program Files\\KiCad", "C:\\Program Files (x86)\\KiCad"]) {
+      if (!isDir(root)) continue;
+      for (const ver of safeReaddir(root)) {
+        addCandidate(out, join(root, ver, "share", "kicad", "footprints"));
+      }
+    }
+    const local = process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, "Programs", "KiCad") : null;
+    if (local && isDir(local)) {
+      for (const ver of safeReaddir(local)) addCandidate(out, join(local, ver, "share", "kicad", "footprints"));
+    }
+  } else if (process.platform === "darwin") {
+    for (const app of macAppRoots()) {
+      addCandidate(out, join(app, "Contents", "SharedSupport", "footprints"));
+    }
+  } else {
+    for (const dir of [
+      "/usr/share/kicad/footprints",
+      "/usr/local/share/kicad/footprints",
+      "/snap/kicad/current/usr/share/kicad/footprints",
+      "/opt/kicad/share/kicad/footprints",
+    ]) {
+      addCandidate(out, dir);
+    }
+  }
+  return out.filter(isDir);
+}
+
+const fpExistsCache = new Map<string, boolean>();
+
+/**
+ * 官方封装名（`Lib:Name`）在这台机器的 KiCad 库里是否真的存在。
+ *
+ * 为什么需要：器件库里写的是「当年那版 KiCad 的封装名」。升级 KiCad 之后
+ * 官方库会改名或删件——比如 `USB_C_Receptacle_USB2.0_16P` 在 KiCad 10 里
+ * 就没有了。如果只看字符串像不像官方名就把名字丢给 pcbnew，会在建板时抛
+ * 「封装未找到」，整块板直接出不来，而且报错点在 Python，很难定位到这里。
+ *
+ * 一个封装库根目录都找不到时返回 true：宁可维持旧行为（让 pcbnew 去报），
+ * 也不要因为路径猜错把所有官方封装都降级成本地生成。
+ */
+export function officialFootprintExists(name: string): boolean {
+  const hit = fpExistsCache.get(name);
+  if (hit !== undefined) return hit;
+
+  const roots = footprintRoots();
+  if (!roots.length) {
+    fpExistsCache.set(name, true);
+    return true;
+  }
+
+  let ok = false;
+  const idx = name.indexOf(":");
+  if (idx > 0) {
+    const lib = name.slice(0, idx);
+    const fp = name.slice(idx + 1);
+    for (const root of roots) {
+      if (existsSync(join(root, `${lib}.pretty`, `${fp}.kicad_mod`))) {
+        ok = true;
+        break;
+      }
+    }
+  }
+  fpExistsCache.set(name, ok);
+  return ok;
 }

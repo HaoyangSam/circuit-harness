@@ -400,13 +400,32 @@ function sampleGeom(name: string, pins?: string[]): FootprintGeom | undefined {
 }
 
 /**
+ * PTH 焊盘的最小孔环（单边），0.15mm ≈ 6mil，板厂常规能力。
+ *
+ * 立创样本里的外壳脚/长槽脚经常画成「孔比铜皮还宽」：USB-C 16P 的 SHIELD
+ * 槽是 1.5×0.6mm，而铜皮只有 1.1×2.0mm。那是示意图。照抄的后果是孔环比 0，
+ * KiCad DRC 报 annular_width 错误，真下单也做不出来（没有可焊的环）。
+ */
+export const MIN_ANNULAR_MIL = 0.15 / 0.0254;
+
+/** 撑开铜皮让孔环成立；钻孔一律不动（那是连接器的机械尺寸，改了装不进去） */
+export function legalPads(pads: EpruPad[]): EpruPad[] {
+  return pads.map((p) => {
+    if (!p.hole) return p;
+    const w = Math.max(p.w, p.hole.w + 2 * MIN_ANNULAR_MIL);
+    const h = Math.max(p.h, p.hole.h + 2 * MIN_ANNULAR_MIL);
+    return w === p.w && h === p.h ? p : { ...p, w, h };
+  });
+}
+
+/**
  * 解析封装几何：手写核验表 → 样本几何表。
  * 样本几何直接来自真实工程的 FOOTPRINT 文档，焊盘尺寸不需要再抄一遍。
  */
 export function footprintFor(kicadName: string, req: FootprintRequest = {}): FootprintGeom {
   const lcedaName = BY_KICAD_NAME[kicadName];
   const geom = lcedaName ? TABLE.get(lcedaName) : undefined;
-  if (geom) return geom;
+  if (geom) return { ...geom, pads: legalPads(geom.pads) };
 
   const candidates = [
     req.sourceName,
@@ -416,9 +435,9 @@ export function footprintFor(kicadName: string, req: FootprintRequest = {}): Foo
   for (const name of candidates) {
     if (!name) continue;
     const direct = TABLE.get(name);
-    if (direct) return direct;
+    if (direct) return { ...direct, pads: legalPads(direct.pads) };
     const sample = sampleGeom(name, req.pins);
-    if (sample) return sample;
+    if (sample) return { ...sample, pads: legalPads(sample.pads) };
   }
 
   const extra = req.sourceName && req.sourceName !== kicadName ? `（立创名 ${req.sourceName}）` : "";

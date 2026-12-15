@@ -2,7 +2,7 @@
 
 > 本文件由 `tsx scripts/rules-registry-check.ts --doc` 从 `src/check/registry.ts` 生成，不要手改。
 
-共 38 个编号：已实现 36，计划中 2。
+共 62 个编号：已实现 60，计划中 2。
 
 ## 已实现
 
@@ -44,6 +44,30 @@
 | ERC040 | 跨板同名网络未声明互连 | 多板 | 正反例 | `src/check/boards.ts` |
 | ERC041 | 复用实例端口没接到外部电路 | 复用块 | 正反例 | `src/reuse/check.ts` |
 | ERC042 | 复用块端口没接线 / 指向不存在的网络 | 复用块 | 正反例 | `src/reuse/check.ts` |
+| GEO-CALIB-001 | 坐标系没对齐（断网比例过高），几何结论仅供参考 | 几何 | 无 | `tools/pcb_geom_check.py` |
+| GEO-OPEN-001 | 走线端点悬空（没碰到任何焊盘/过孔/走线） | 几何 | 正反例 | `tools/pcb_geom_check.py` |
+| GEO-CONN-001 | 同一网络的焊盘没有连成一整块铜（断路） | 几何 | 正反例 | `tools/pcb_geom_check.py` |
+| GEO-UNROUTED-001 | 板子还没布线：所有网络都靠飞线 | 几何 | 无 | `tools/pcb_geom_check.py` |
+| GEO-ISLAND-001 | 有一坨铜没接到任何焊盘（废铜） | 几何 | 无 | `tools/pcb_geom_check.py` |
+| GEO-NETWARN-001 | 走线端点在铜上，但网络名和焊盘不一致 | 几何 | 无 | `tools/pcb_geom_check.py` |
+| GEO-SHORT-001 | 不同网络的铜贴在一起（短路） | 几何 | 正反例 | `tools/pcb_geom_check.py` |
+| GEO-CLEAR-001 | 不同网络间距过小（未短路但贴太近） | 几何 | 无 | `tools/pcb_geom_check.py` |
+| GEO-POUR-001 | 铺铜是空框（没灌铜） | 几何 | 无 | `tools/pcb_geom_check.py` |
+| GEO-NET-001 | 走线网络名不在网络表里 | 几何 | 无 | `tools/pcb_geom_check.py` |
+| DFM-CONN-001 | 连接器/大件的摆放或方向不利于装配 | 可制造性 | 无 | `tools/pcb_dfm.py` |
+| DFM-EDGE-001 | 器件/铜离板边太近（铣边会切到） | 可制造性 | 无 | `tools/pcb_dfm.py` |
+| DFM-MH-001 | 安装孔与器件/铜冲突 | 可制造性 | 无 | `tools/pcb_dfm.py` |
+| DFM-OSC-001 | 晶振离主控太远 | 可制造性 | 无 | `tools/pcb_dfm.py` |
+| DFM-OSC-002 | 晶振下方走了其他信号 | 可制造性 | 无 | `tools/pcb_dfm.py` |
+| DFM-SILK-001 | 丝印压焊盘 | 可制造性 | 无 | `tools/pcb_dfm.py` |
+| DFM-SILK-002 | 丝印互相重叠 / 位号看不清 | 可制造性 | 无 | `tools/pcb_dfm.py` |
+| DFM-VIA-001 | 过孔打在焊盘上 / 过孔太小 | 可制造性 | 无 | `tools/pcb_dfm.py` |
+| DFM-TRACK-001 | 走线太细 / 电源线没加粗 | 可制造性 | 无 | `tools/pcb_dfm.py` |
+| DFM-PWR-001 | 电源路径载流不足 | 可制造性 | 无 | `tools/pcb_dfm.py` |
+| DFM-LAYER-001 | 层叠不合理（厚度/铜厚/层数） | 可制造性 | 无 | `tools/pcb_dfm.py` |
+| DFM-DENSITY-001 | 板面密度过高 / 布局拥挤 | 可制造性 | 无 | `tools/pcb_dfm.py` |
+| DFM-GND-001 | 地铺铜不完整（被切碎/有孤岛） | 可制造性 | 无 | `tools/pcb_dfm.py` |
+| DFM-GND-002 | 地平面缺少缝合过孔 | 可制造性 | 无 | `tools/pcb_dfm.py` |
 
 ## 已占号、未实现
 
@@ -74,3 +98,24 @@
 - **ERC023** 稳压器输入电压不足
 - **ERC024** 稳压器压差偏小
 - **ERC026** 电阻功率超标
+- **GEO-CALIB-001** 坐标系没对齐（断网比例过高），几何结论仅供参考
+- **GEO-UNROUTED-001** 板子还没布线：所有网络都靠飞线
+- **GEO-ISLAND-001** 有一坨铜没接到任何焊盘（废铜）
+- **GEO-NETWARN-001** 走线端点在铜上，但网络名和焊盘不一致
+- **GEO-CLEAR-001** 不同网络间距过小（未短路但贴太近）
+- **GEO-POUR-001** 铺铜是空框（没灌铜）
+- **GEO-NET-001** 走线网络名不在网络表里
+- **DFM-CONN-001** 连接器/大件的摆放或方向不利于装配
+- **DFM-EDGE-001** 器件/铜离板边太近（铣边会切到）
+- **DFM-MH-001** 安装孔与器件/铜冲突
+- **DFM-OSC-001** 晶振离主控太远
+- **DFM-OSC-002** 晶振下方走了其他信号
+- **DFM-SILK-001** 丝印压焊盘
+- **DFM-SILK-002** 丝印互相重叠 / 位号看不清
+- **DFM-VIA-001** 过孔打在焊盘上 / 过孔太小
+- **DFM-TRACK-001** 走线太细 / 电源线没加粗
+- **DFM-PWR-001** 电源路径载流不足
+- **DFM-LAYER-001** 层叠不合理（厚度/铜厚/层数）
+- **DFM-DENSITY-001** 板面密度过高 / 布局拥挤
+- **DFM-GND-001** 地铺铜不完整（被切碎/有孤岛）
+- **DFM-GND-002** 地平面缺少缝合过孔

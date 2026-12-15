@@ -54,24 +54,88 @@ if (unresolved.length > 80) fail(`未收录封装过多（${unresolved.length}�
 // 生成的 .kicad_mod：文件名唯一、焊盘数与几何一致
 const names = new Map<string, string>();
 let modChecked = 0;
+let silkCovered = 0;
+let ringChecked = 0;
+const ringBad: string[] = [];
 for (const r of resolved) {
   const file = generatedFootprintName(r.geom.name);
   const prev = names.get(file);
   if (prev && prev !== r.geom.name) fail(`生成封装撞名：${prev} / ${r.geom.name} → ${file}`);
   names.set(file, r.geom.name);
+
+  // 孔环比数：钻孔在任何一轴上都不能 ≥ 铜皮（否则孔环 0，DRC 报 annular_width，
+  // 真下单也做不出来）。立创样本里外壳脚常画成孔比铜大，导出时必须撑开铜皮。
+  for (const p of r.geom.pads) {
+    if (!p.hole) continue;
+    ringChecked++;
+    if (p.hole.w >= p.w || p.hole.h >= p.h) {
+      ringBad.push(`${r.geom.name} 焊盘 ${p.number}：铜皮 ${p.w}×${p.h} mil，钻孔 ${p.hole.w}×${p.hole.h} mil`);
+    }
+  }
+
   if (modChecked >= 40) continue;
   const mod = footprintToKicadMod(r.geom);
   const pads = (mod.match(/\(pad /g) ?? []).length;
   if (pads !== r.geom.pads.length) fail(`${r.geom.name} 生成的 .kicad_mod 焊盘数 ${pads} ≠ ${r.geom.pads.length}`);
   if (/NaN|undefined/.test(mod)) fail(`${r.geom.name} 生成的 .kicad_mod 含非法数值`);
-  for (const layer of ["F.SilkS", "F.Fab", "F.CrtYd"]) {
+  for (const layer of ["F.Fab", "F.CrtYd"]) {
     if (!new RegExp(`\\(fp_rect[^\\n]*\\(layer "${layer.replace(".", "\\.")}"\\)`).test(mod)) {
       fail(`${r.geom.name} 生成的 .kicad_mod 缺少 ${layer} 外框`);
     }
   }
+  // 丝印不许压焊盘：这条以前没查，结果 USB-C 一个件在 DRC 里报了 44 条 silk_over_copper。
+  // 这里从**生成的文本**里读坐标复核，不复用生成逻辑，免得自己验自己。
+  const silk = [...mod.matchAll(/\(fp_line \(start ([-\d.]+) ([-\d.]+)\) \(end ([-\d.]+) ([-\d.]+)\).*?F\.SilkS/g)]
+    .map((m) => ({ x0: Number(m[1]), y0: Number(m[2]), x1: Number(m[3]), y1: Number(m[4]) }));
+  const padBoxes = [...mod.matchAll(/\(pad "[^"]*" \w+ \w+ \(at ([-\d.]+) ([-\d.]+)\) \(size ([\d.]+) ([\d.]+)\)/g)]
+    .map((m) => {
+      const [cx, cy, w, h] = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])];
+      const e = 0.1; // 阻焊外扩
+      return { x0: cx - w / 2 - e, x1: cx + w / 2 + e, y0: cy - h / 2 - e, y1: cy + h / 2 + e };
+    });
+  for (const s of silk) {
+    const band = {
+      x0: Math.min(s.x0, s.x1) - 0.06,
+      x1: Math.max(s.x0, s.x1) + 0.06,
+      y0: Math.min(s.y0, s.y1) - 0.06,
+      y1: Math.max(s.y0, s.y1) + 0.06,
+    };
+    for (const p of padBoxes) {
+      if (p.x0 < band.x1 && p.x1 > band.x0 && p.y0 < band.y1 && p.y1 > band.y0) {
+        fail(`${r.geom.name} 丝印压在焊盘上（silk ${s.x0},${s.y0}→${s.x1},${s.y1}）`);
+        break;
+      }
+    }
+  }
+  if (silk.length) silkCovered++;
   modChecked++;
 }
 pass(`生成 .kicad_mod 抽查 ${modChecked} 个`);
+if (silkCovered < modChecked * 0.7) {
+  fail(`只有 ${silkCovered}/${modChecked} 个封装画出了丝印，丝印裁剪可能裁过头了`);
+} else {
+  pass(`丝印覆盖 ${silkCovered}/${modChecked} 个封装，且没有一条压焊盘`);
+}
+
+// 生成的文本层面也要复核：thru_hole 的 drill 必须真的小于 size
+for (const r of resolved.slice(0, 40)) {
+  const mod = footprintToKicadMod(r.geom);
+  for (const m of mod.matchAll(/\(pad "([^"]*)" thru_hole [^\n]*?\(size ([\d.]+) ([\d.]+)\).*?\(drill (?:oval )?([\d.]+) ?([\d.]*)\)/g)) {
+    const [, num, sw, sh, dw, dh] = m;
+    const dx = Number(dw);
+    const dy = dh ? Number(dh) : dx;
+    if (dx >= Number(sw) || dy >= Number(sh)) {
+      fail(`${r.geom.name} 焊盘 ${num} 导出的 drill(${dx}×${dy}) ≥ size(${sw}×${sh})`);
+    }
+  }
+}
+
+if (ringBad.length) {
+  for (const m of ringBad.slice(0, 6)) fail(`孔环为 0：${m}`);
+  fail(`共 ${ringBad.length} 个焊盘钻孔大于等于铜皮`);
+} else {
+  pass(`孔环检查 ${ringChecked} 个 PTH 焊盘：钻孔全部小于铜皮`);
+}
 
 // examples 全部能导出 .epro2（这是「真能导出」的底线）
 const examples = ["stm32-min", "led-indicator", "usb-c-power", "usb-c-24p", "bus-i2c-spi", "templates-stm32", "reuse-led", "boards-two"];

@@ -654,7 +654,7 @@ def check_connectivity(b: dict[str, Any], pads: list[dict[str, Any]]) -> dict[st
     }
 
 
-def check(path: Path) -> dict[str, Any]:
+def check(path: Path, own: bool = False) -> dict[str, Any]:
     b = load(path)
     pads = [p for c in b["components"] for p in c["pads"]]
     tracks, vias, pours = b["tracks"], b["vias"], b["pours"]
@@ -669,7 +669,12 @@ def check(path: Path) -> dict[str, Any]:
     broken_n = len(conn["broken"])
     # 小板上断两三根线是很正常的事，这时候一律按“解析没问题”处理，绝不降级；
     # 只有大板子、断得又多又离谱，才认为是我自己没对齐坐标。
-    calibrated = broken_n <= 4 or broken_n / nets_total <= 0.30
+    #
+    # own=True 是看自己生成的文件：坐标就是我们自己写进去的，不存在“没对齐”这回事，
+    # 所以永远不降级。否则一块自己导出的、根本没布线的板会被判成“几何连通性通过”，
+    # 这正是“假绿灯”——比报错更危险。
+    calibrated = True if own else (broken_n <= 4 or broken_n / nets_total <= 0.30)
+    unrouted = own and not tracks and not vias and conn["nets"] > 1
 
     # 1) 每条走线的首尾端点都必须落在铜上（焊盘/过孔/同层别的走线/铺铜）。
     # 真实立创工程里 LINE.netName 和 PAD_NET.padNet 常常不同名（走线还留着 $1N 自动名），
@@ -728,7 +733,16 @@ def check(path: Path) -> dict[str, Any]:
     # 2) 同一网络的焊盘必须在同一坨铜上。
     # 上面那条只问“线头有没有戳到铜”，问不出“这张网到底通没通”：
     # 一根线戳在焊盘上、另一头掉在半空，端点检查是过的，但网是断的。
-    if conn["broken"] and calibrated:
+    if unrouted:
+        # 一根线都没有，就不必逐网报“断路 12”了：真正的问题是“这板还没布线”。
+        # 不布线 = 焊出来全是飞的，不能算通过。
+        blockers.append({
+            "rule": "GEO-UNROUTED-001",
+            "title": "板子还没布线：所有网络都靠飞线，焊出来的板不通",
+            "count": 1,
+            "items": [{"nets": conn["nets"], "tracks": 0, "vias": 0}],
+        })
+    elif conn["broken"] and calibrated:
         blockers.append({
             "rule": "GEO-CONN-001", "title": "同一网络的焊盘没有连成一整块铜（断路）",
             "count": len(conn["broken"]), "items": conn["broken"][:12],
@@ -851,8 +865,12 @@ def main() -> int:
         "--audit", action="store_true",
         help="审计外部工程：红灯降级为待确认项，只统计不拦出板（自家出板不要用这个开关）",
     )
+    ap.add_argument(
+        "--own", action="store_true",
+        help="检查本工具自己生成的文件：不做“未校准”降级（自家坐标不存在对不齐），没布线单独点名",
+    )
     args = ap.parse_args()
-    result = check(Path(args.board))
+    result = check(Path(args.board), own=args.own)
     if args.audit:
         result["audit"] = True
         result["auditFindings"] = result["blockers"] + result["warnings"]

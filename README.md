@@ -14,8 +14,8 @@
 | SVG 原理图、框图、引脚表、复刻手册 | 可用 | 纯代码渲染，无外部依赖 |
 | KiCad 原理图 / PCB 导出 | 可用 | 需要 KiCad 的 Python（pcbnew） |
 | 立创 EDA `.epro2` 导出 | 可用，需人工确认 | 原理图页 + 板框 + 焊盘 + 走线 + 铺铜写回 |
-| 自动布局（两轮 + 约束推导） | 可用，限小板 | 舒适区约 50 器件以内 |
-| 自动布线 | 可用，质量有限 | 电源加粗、倒角守卫；复杂板仍需人工重布 |
+| 自动布局（两轮 + 约束推导） | 可用，限小板 | 舒适区约 50 器件以内；连接器会补一次「板框定稿后贴边」 |
+| 自动布线 | 可用，质量有限 | 黄金路径 12 网络全通、DRC 0 错；复杂板仍需人工重布 |
 | Gerber / 钻孔 / BOM / CPL / 制造包 | 可用 | 需要 KiCad CLI |
 | 自研几何/DFM 检查 | **仅供辅助** | 第三方工程会有误报，见下 |
 | LLM 一句话生成设计 | 实验性 | 20~30 器件可用，再大就超上下文 |
@@ -29,6 +29,15 @@ npx tsx src/cli.ts build examples/stm32-min.json --out out/stm32-min
 npx tsx src/cli.ts pcb examples/stm32-min.json --out out/stm32-min-pcb
 npm test
 ```
+
+想看完整一条龙（含自动布线 + 制造包），跑黄金路径：
+
+```bash
+npx tsx src/cli.ts pcb examples/golden-path.json --out out/golden --route
+```
+
+21 器件 / 12 网络 / 66×33mm 两层板，实测 KiCad DRC 0 错误 0 警告 0 未连接，
+全流程约 100 秒。数字和复现命令都在 [`docs/GOLDEN_PATH.md`](docs/GOLDEN_PATH.md)。
 
 产物在 `--out` 目录：`schematic.svg`、`bom.csv`、`pinout.md`、`kicad/`；加 `--kicad` 出 KiCad 工程，
 `pcb` 命令额外出 `fab/`（Gerber/钻孔/BOM/CPL/manifest/zip）和 `.epro2`（可用 `--no-epro2` 关掉）。

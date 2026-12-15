@@ -1,9 +1,11 @@
 /**
  * 规则注册表校验 + 覆盖度报表
  *
- * 做两件事：
+ * 做三件事：
  *   1. 静态扫描 src 下所有 `code: "ERCxxx"` 发射点，和 src/check/registry.ts 双向对账；
- *   2. 打印覆盖度报表（哪些规则有正反例、哪些一条用例都没有）。
+ *   2. 静态扫描 tools/*.py 里 `"GEO-xxx-001"` / `"DFM-xxx-001"` 的发射点，同样对账
+ *      （几何和 DFM 规则是 Python 写的，不扫就等于注册表只覆盖了一半）；
+ *   3. 打印覆盖度报表（哪些规则有正反例、哪些一条用例都没有）。
  *
  * `--doc` 会把报表写成 docs/RULES.md。
  */
@@ -18,6 +20,8 @@ import {
 } from "../src/check/registry.js";
 
 const CODE_RE = /\bcode:\s*"((?:ERC|LAY|DFM|GEO)\d{3})"/g;
+/** Python 侧规则号形如 "GEO-CONN-001"，出现在 raise/report 的字符串里 */
+const PY_CODE_RE = /"((?:GEO|DFM)-[A-Z]+-\d{3})"/g;
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -28,12 +32,36 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
+function walkPy(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) {
+      if (name === "__pycache__") continue;
+      walkPy(p, out);
+    } else if (p.endsWith(".py")) out.push(p);
+  }
+  return out;
+}
+
 const files = walk("src");
 const emitted = new Set<string>();
 const where = new Map<string, string[]>();
 for (const f of files) {
   const text = readFileSync(f, "utf8");
   for (const m of text.matchAll(CODE_RE)) {
+    const code = m[1];
+    emitted.add(code);
+    const rel = relative(".", f).replace(/\\/g, "/");
+    const list = where.get(code) ?? [];
+    if (!list.includes(rel)) list.push(rel);
+    where.set(code, list);
+  }
+}
+
+// Python 侧的发射点：同一个号在一个文件里出现多次只记一次
+for (const f of walkPy("tools")) {
+  const text = readFileSync(f, "utf8");
+  for (const m of text.matchAll(PY_CODE_RE)) {
     const code = m[1];
     emitted.add(code);
     const rel = relative(".", f).replace(/\\/g, "/");
@@ -78,6 +106,8 @@ if (process.argv.includes("--doc")) {
     params: "参数",
     bus: "总线",
     reuse: "复用块",
+    geo: "几何",
+    dfm: "可制造性",
   };
   const casesName: Record<string, string> = { both: "正反例", positive: "仅正例", none: "无" };
   for (const r of RULES.filter((x) => x.status === "live")) {

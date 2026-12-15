@@ -7,7 +7,7 @@ import { buildDesignEpro2 } from "../emit/epro2-design.js";
 import { writeEpro2 } from "../emit/epru.js";
 import { writeGeneratedFootprints } from "../emit/kicad-fp.js";
 import { writeLcedaBundle } from "../emit/lceda.js";
-import { findKicadCli, findKicadPython } from "./kicad.js";
+import { findKicadCli, findKicadPython, officialFootprintExists } from "./kicad.js";
 
 /**
  * PCB 后端：复用 KiCad 自带的 pcbnew（Python 绑定）与 Freerouting。
@@ -289,7 +289,7 @@ export function exportPcbEpro2(model: DesignModel, outDir: string, pcbPath: stri
   const geomPath = join(outDir, "geom.json");
   const geom = spawnSync(
     py,
-    [resolve("tools", "pcb_geom_check.py"), outPath, "--json", geomPath],
+    [resolve("tools", "pcb_geom_check.py"), outPath, "--json", geomPath, "--own"],
     { cwd: resolve("."), encoding: "utf8", timeout: 120000 },
   );
   for (const line of `${geom.stdout ?? ""}${geom.stderr ?? ""}`.trim().split("\n").filter(Boolean)) {
@@ -322,11 +322,14 @@ export function buildPcb(model: DesignModel, outDir: string, opts: { route?: boo
 
   let spec: PcbSpec;
   try {
-    spec = buildPcbSpec(model);
+    // 传真实的官方库检查：封装名对得上、库里也真有这个件，才交给 pcbnew
+    spec = buildPcbSpec(model, { footprintExists: officialFootprintExists });
   } catch (e) {
     log.push(`封装解析失败：${e instanceof Error ? e.message : String(e)}`);
     return { specPath, pcbPath, dsnPath, routed: false, ok: false, log, constraintViolations: [] };
   }
+
+  for (const note of spec.fallbackNotes ?? []) log.push(`! ${note}`);
 
   // 官方库里没有的封装用样本几何生成本地 .kicad_mod，pcb_layout.py 优先从这里加载
   const { generated, ...body } = spec;
@@ -413,12 +416,22 @@ export function buildPcb(model: DesignModel, outDir: string, opts: { route?: boo
     };
   }
 
+  // 参数不是随手写的，每个都是踩过坑之后定的：
+  //   -Xmx2g  —— Freerouting 曾经在 12 核机器上跑到 4.4GB、烧 12 分钟 CPU 还不出结果，
+  //              把整台机器拖死。给个硬上限，宁可它早失败。
+  //   -mt 2    —— 默认线程数是「逻辑核数/2」，12 核就是 6 线程，内存随线程数涨。
+  //              这块板不到 200 段线，2 线程足够，行为也更稳定。
+  //   -mp 30   —— 之前是 100 遍。这个尺寸的板 30 遍早就收敛了，多出来的只有时间。
   const route = run(
     "java",
-    ["-jar", jar, "-de", dsnPath, "-do", sesPath, "-mp", "100"],
-    600000,
+    ["-Xmx2g", "-jar", jar, "-de", dsnPath, "-do", sesPath, "-mp", "30", "-mt", "2"],
+    240000,
   );
-  log.push(route.ok ? "Freerouting 布线完成" : `布线失败：${route.out.split("\n").slice(-3).join(" | ")}`);
+  log.push(
+    route.ok
+      ? "Freerouting 布线完成"
+      : `布线失败或超时（${Math.round(240000 / 1000)}s）：${route.out.split("\n").slice(-3).join(" | ") || "无输出"}`,
+  );
   if (!route.ok || !existsSync(sesPath)) return { specPath, pcbPath, dsnPath, routed: false, ok: true, log, constraintViolations };
 
   const imp = run(py, [resolve("tools", "pcb_import_ses.py"), pcbPath, sesPath], 180000);
