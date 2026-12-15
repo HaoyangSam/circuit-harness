@@ -344,6 +344,7 @@ def build_board(path: Path) -> Board:
             continue
         uid = str((d.get("meta") or {}).get("uuid") or "")
         pads, polys = [], []
+        origin = (0.0, 0.0)
         for h, b in d["rows"]:
             if not isinstance(b, dict):
                 continue
@@ -351,7 +352,13 @@ def build_board(path: Path) -> Board:
                 pads.append(b)
             elif h.get("type") == "POLY":
                 polys.append(b)
-        footprints[uid] = {"pads": pads, "polys": polys, "meta": d.get("meta") or {}}
+            elif h.get("type") == "CANVAS":
+                # 封装里的焊盘坐标是相对“画布原点”的，而器件位置对的是画布原点，
+                # 不是焊盘坐标原点。忽略它会整体错半个焊盘间距（0402 就是 0.5mm），
+                # 走线看起来全都没接到焊盘上。单位是 mil（与 PAD 一致）。
+                origin = (float(b.get("originX") or 0), float(b.get("originY") or 0))
+        footprints[uid] = {"pads": pads, "polys": polys, "meta": d.get("meta") or {},
+                           "origin": origin}
 
     attrs = by_type["ATTR"]
     by_parent: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -394,7 +401,9 @@ def build_board(path: Path) -> Board:
             w, h = float(default.get("width") or 0), float(default.get("height") or 0)
             if w <= 0 or h <= 0:
                 continue
-            rx, ry = rot(float(p.get("centerX") or 0), float(p.get("centerY") or 0), angle)
+            ox, oy = fp.get("origin") or (0.0, 0.0)
+            rx, ry = rot(float(p.get("centerX") or 0) - ox,
+                         float(p.get("centerY") or 0) - oy, angle)
             # axis-aligned bbox; 90/270 deg swap the extents
             if abs(angle) % 180 == 90:
                 w, h = h, w
