@@ -1,0 +1,106 @@
+/**
+ * 规则注册表校验 + 覆盖度报表
+ *
+ * 做两件事：
+ *   1. 静态扫描 src 下所有 `code: "ERCxxx"` 发射点，和 src/check/registry.ts 双向对账；
+ *   2. 打印覆盖度报表（哪些规则有正反例、哪些一条用例都没有）。
+ *
+ * `--doc` 会把报表写成 docs/RULES.md。
+ */
+import { readFileSync, readdirSync, writeFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import {
+  RULES,
+  auditRegistry,
+  coverageSummary,
+  nextFreeRuleId,
+  unusedGaps,
+} from "../src/check/registry.js";
+
+const CODE_RE = /\bcode:\s*"((?:ERC|LAY|DFM|GEO)\d{3})"/g;
+
+function walk(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) walk(p, out);
+    else if (p.endsWith(".ts")) out.push(p);
+  }
+  return out;
+}
+
+const files = walk("src");
+const emitted = new Set<string>();
+const where = new Map<string, string[]>();
+for (const f of files) {
+  const text = readFileSync(f, "utf8");
+  for (const m of text.matchAll(CODE_RE)) {
+    const code = m[1];
+    emitted.add(code);
+    const rel = relative(".", f).replace(/\\/g, "/");
+    const list = where.get(code) ?? [];
+    if (!list.includes(rel)) list.push(rel);
+    where.set(code, list);
+  }
+}
+
+const problems = auditRegistry(emitted);
+for (const p of problems) {
+  console.log(`FAIL [${p.kind}] ${p.id} — ${p.detail}`);
+}
+
+const cov = coverageSummary();
+console.log("");
+console.log(`规则注册表：${cov.total} 个编号（已实现 ${cov.live} / 计划中 ${cov.planned}）`);
+console.log(`源码发射点：${emitted.size} 个不同编号，分布在 ${new Set([...where.values()].flat()).size} 个文件`);
+console.log(`有正反例 ${cov.byCases.both.length} 个 / 只有正例 ${cov.byCases.positive.length} 个 / 无用例 ${cov.byCases.none.length} 个`);
+if (cov.gaps.length) {
+  console.log(`\n没有专门用例的规则（按编号）：${cov.gaps.map((r) => r.id).join(" ")}`);
+}
+console.log(`\n下一个可用编号：${nextFreeRuleId("ERC")}`);
+const gapsId = unusedGaps("ERC");
+if (gapsId.length) console.log(`历史空洞（不建议回填）：${gapsId.join(" ")}`);
+
+if (process.argv.includes("--doc")) {
+  const lines: string[] = [];
+  lines.push("# 规则清单");
+  lines.push("");
+  lines.push("> 本文件由 `tsx scripts/rules-registry-check.ts --doc` 从 `src/check/registry.ts` 生成，不要手改。");
+  lines.push("");
+  lines.push(`共 ${cov.total} 个编号：已实现 ${cov.live}，计划中 ${cov.planned}。`);
+  lines.push("");
+  lines.push("## 已实现");
+  lines.push("");
+  lines.push("| 编号 | 规则 | 模块 | 回归 | 发射点 |");
+  lines.push("| --- | --- | --- | --- | --- |");
+  const moduleName: Record<string, string> = {
+    circuit: "电路语义",
+    board: "多板",
+    params: "参数",
+    bus: "总线",
+    reuse: "复用块",
+  };
+  const casesName: Record<string, string> = { both: "正反例", positive: "仅正例", none: "无" };
+  for (const r of RULES.filter((x) => x.status === "live")) {
+    const src = (where.get(r.id) ?? []).map((p) => "`" + p + "`").join(" ");
+    lines.push(`| ${r.id} | ${r.title} | ${moduleName[r.module] ?? r.module} | ${casesName[r.cases]} | ${src || "（缺）"} |`);
+  }
+  const planned = RULES.filter((x) => x.status === "planned");
+  if (planned.length) {
+    lines.push("");
+    lines.push("## 已占号、未实现");
+    lines.push("");
+    lines.push("| 编号 | 计划内容 | 备注 |");
+    lines.push("| --- | --- | --- |");
+    for (const r of planned) lines.push(`| ${r.id} | ${r.title} | ${r.note ?? ""} |`);
+  }
+  if (cov.gaps.length) {
+    lines.push("");
+    lines.push("## 待补用例");
+    lines.push("");
+    lines.push(cov.gaps.map((r) => `- **${r.id}** ${r.title}`).join("\n"));
+  }
+  writeFileSync("docs/RULES.md", lines.join("\n") + "\n", "utf8");
+  console.log("\n已写出 docs/RULES.md");
+}
+
+process.exitCode = problems.length === 0 ? 0 : 1;

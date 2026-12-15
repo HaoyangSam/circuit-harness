@@ -1,0 +1,106 @@
+# circuit-harness
+
+从「器件 + 网络」这一层意图，生成能打开、能下单、能检查的 EDA 产物。核心是一条纪律：
+
+> **Design IR 是唯一真相源。模型只描述电路，不产出任何坐标和图形。**
+
+所有坐标、封装、走线、铺铜都由确定性代码从 IR 推导出来。这样出错时能二分定位（是 IR 错了、还是渲染错了），而不是对着一坨模型生成的几何猜。
+
+## 现在能做什么
+
+| 能力 | 状态 | 说明 |
+| --- | --- | --- |
+| 设计 IR 解析与校验 | 可用 | 器件/网络/多页/多板/复用块/总线对象，36 条已实现规则 |
+| SVG 原理图、框图、引脚表、复刻手册 | 可用 | 纯代码渲染，无外部依赖 |
+| KiCad 原理图 / PCB 导出 | 可用 | 需要 KiCad 的 Python（pcbnew） |
+| 立创 EDA `.epro2` 导出 | 可用，需人工确认 | 原理图页 + 板框 + 焊盘 + 走线 + 铺铜写回 |
+| 自动布局（两轮 + 约束推导） | 可用，限小板 | 舒适区约 50 器件以内 |
+| 自动布线 | 可用，质量有限 | 电源加粗、倒角守卫；复杂板仍需人工重布 |
+| Gerber / 钻孔 / BOM / CPL / 制造包 | 可用 | 需要 KiCad CLI |
+| 自研几何/DFM 检查 | **仅供辅助** | 第三方工程会有误报，见下 |
+| LLM 一句话生成设计 | 实验性 | 20~30 器件可用，再大就超上下文 |
+
+## 5 分钟跑起来
+
+```bash
+npm install
+npm run doctor                      # 看本机缺什么后端
+npx tsx src/cli.ts build examples/stm32-min.json --out out/stm32-min
+npx tsx src/cli.ts pcb examples/stm32-min.json --out out/stm32-min-pcb
+npm test
+```
+
+产物在 `--out` 目录：`schematic.svg`、`bom.csv`、`pinout.md`、`kicad/`；加 `--kicad` 出 KiCad 工程，
+`pcb` 命令额外出 `fab/`（Gerber/钻孔/BOM/CPL/manifest/zip）和 `.epro2`（可用 `--no-epro2` 关掉）。
+
+### 外部依赖
+
+| 依赖 | 用途 | 缺了会怎样 |
+| --- | --- | --- |
+| Node 20+ | 全部 | 跑不了 |
+| KiCad 8~10（`pcbnew` Python + `kicad-cli`） | PCB 生成、Gerber、官方 ERC/DRC | PCB 相关用例 SKIP，`npm run test:full` 直接失败 |
+| Java 17+ | Freerouting 自动布线 | 只能人工布线 |
+| Freerouting jar | 自动布线 | 同上（jar 不入库，需自行下载） |
+
+`npm run doctor` 会逐项检查并给出安装位置。
+
+## 命令一览
+
+```bash
+circuit build <spec>       # IR → 原理图/KiCad/BOM/引脚表
+circuit check <spec>       # 只跑自检
+circuit pcb <spec> --route # IR → PCB + 制造包
+circuit epro2 <spec>       # IR → 立创工程（含写回自检）
+circuit gen "<需求>"       # LLM 一句话生成 IR
+circuit auto "<需求>"      # 生成 + 出板一条龙
+circuit parts [关键字]     # 查器件库
+circuit lcsc               # 看料号绑定情况
+circuit doctor             # 环境体检
+circuit serve              # 起本地网页
+```
+
+## 测试与门禁
+
+```bash
+npm test              # 快速层：类型检查 + 11 组回归，不需要人工干预
+npm run test:full     # 发布门禁：STRICT=1，任何 SKIP 都算失败
+npm run rules:doc     # 从规则注册表生成 docs/RULES.md
+```
+
+**「绿」的诚实性**：以前缺 KiCad 的机器上，PCB/制造包/连通性三组用例会打印 SKIP 然后退出 0，看起来全过其实没跑。现在每个 SKIP 都会记进 `out/_gate/skips.json`，`npm test` 结尾统一播报「本次有 N 组用例没跑」；`npm run test:full` 里 SKIP 直接算失败。
+
+## 规则编号
+
+规则编号在 `src/check/registry.ts` 统一登记，加规则前先在那里认领。`scripts/rules-registry-check.ts` 会双向校验：
+
+- 源码里发射的每个 `code:` 必须已登记；
+- 登记为「已实现」的必须有发射点；
+- 编号不许重复，不许把「计划中」的号提前用掉。
+
+## 目录
+
+```
+src/ir/           Design IR schema + 版本迁移
+src/check/        电路语义规则（ERC）、自动修复护栏、规则注册表
+src/layout/       布局两轮 + 约束推导
+src/emit/         原理图 SVG / KiCad / 立创 .epro2 / BOM / 制造包
+src/backends/     KiCad、pcbnew 调用
+src/library/      器件库（手写核验 + 从真实工程导入）
+src/agent/        LLM 生成器
+tools/            Python 侧：几何门禁、DFM、KiCad PCB ↔ 立创互转
+web/              单文件前端
+docs/             架构、踩坑记录、规则清单、已知限制
+```
+
+## 能力边界
+
+**必读**：[`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md)。几条最容易踩的：
+
+- 自研几何/DFM 检查对第三方工程会误报，**最终裁决以 KiCad DRC/ERC 和立创自身 ERC 为准**；
+- 自动布线只保证「通」和「不太难看」，不保证信号完整性；
+- 生成的板子**还没有经过真实打样与上电验证**；
+- `.epro2` 写回格式按真实文件逆向得出，尚未在立创实机上逐步验证。
+
+## 许可
+
+未定。仓库目前没有 LICENSE，属私有工程；对外分发前需要先确定许可证，并核对 `src/library/imported*.ts` 中导入器件/封装的来源与授权。

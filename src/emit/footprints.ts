@@ -332,21 +332,71 @@ for (const f of IMPORTED_FOOTPRINTS) {
   SAMPLES.set(f.name, list);
 }
 
+/**
+ * 与键顺序无关的序列化，用来给几何做指纹。
+ * 直接用 JSON.stringify 会受对象字面量键顺序影响，两个内容相同的焊盘
+ * 可能得到不同字符串，排序就又不确定了。
+ */
+function canonical(v: unknown): string {
+  if (Array.isArray(v)) return "[" + v.map(canonical).join(",") + "]";
+  if (v && typeof v === "object") {
+    const obj = v as Record<string, unknown>;
+    return (
+      "{" +
+      Object.keys(obj)
+        .sort()
+        .map((k) => JSON.stringify(k) + ":" + canonical(obj[k]))
+        .join(",") +
+      "}"
+    );
+  }
+  return JSON.stringify(v) ?? "null";
+}
+
+/**
+ * 从多个变体里挑一个。
+ *
+ * 打分：引脚齐全优先（1000 分）+ 命中引脚数。
+ * 打平时不能「取先导入的」——那样输出会依赖 import 顺序，同一份 IR 在
+ * 不同机器上可能得到不同的焊盘坐标，属于不可复现的数据。
+ * 平票时的确定性规则：
+ *   1. 焊盘包围盒中心更靠近原点的优先（原点=几何中心的封装贴板不会整体偏）；
+ *   2. 再按焊盘坐标序列的字典序，保证结果与输入顺序无关。
+ */
+export function pickSampleVariant(variants: EpruPad[][], pins?: string[]): EpruPad[] {
+  const scoreOf = (pads: EpruPad[]) => {
+    const nums = new Set(pads.map((p) => p.number));
+    const hit = pins ? pins.filter((n) => nums.has(n)).length : 0;
+    return (pins && hit === pins.length ? 1000 : 0) + hit;
+  };
+  const centerDist = (pads: EpruPad[]) => {
+    if (!pads.length) return Number.POSITIVE_INFINITY;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const p of pads) {
+      minX = Math.min(minX, p.x - p.w / 2);
+      maxX = Math.max(maxX, p.x + p.w / 2);
+      minY = Math.min(minY, p.y - p.h / 2);
+      maxY = Math.max(maxY, p.y + p.h / 2);
+    }
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    return Math.hypot(cx, cy);
+  };
+  const fingerprint = (pads: EpruPad[]) => canonical(pads);
+
+  return [...variants].sort((a, b) => {
+    const d = scoreOf(b) - scoreOf(a);
+    if (d !== 0) return d;
+    const cd = centerDist(a) - centerDist(b);
+    if (cd !== 0) return cd;
+    return fingerprint(a).localeCompare(fingerprint(b), "en");
+  })[0];
+}
+
 function sampleGeom(name: string, pins?: string[]): FootprintGeom | undefined {
   const variants = SAMPLES.get(name);
   if (!variants?.length) return undefined;
-  let best = variants[0];
-  let bestScore = -1;
-  for (const pads of variants) {
-    const nums = new Set(pads.map((p) => p.number));
-    const hit = pins ? pins.filter((n) => nums.has(n)).length : 0;
-    const score = (pins && hit === pins.length ? 1000 : 0) + hit;
-    if (score > bestScore) {
-      bestScore = score;
-      best = pads;
-    }
-  }
-  return { name, source: "lceda-sample", pads: best };
+  return { name, source: "lceda-sample", pads: pickSampleVariant(variants, pins) };
 }
 
 /**

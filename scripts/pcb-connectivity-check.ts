@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { skipOrFail } from "./_gate.js";
 
 /**
  * 网络连通性门禁回归（GEO-CONN-001 / GEO-ISLAND-001）。
@@ -45,8 +46,8 @@ function findPython(): string | null {
 
 const py = findPython();
 if (!py) {
-  console.log("SKIP 没有可用的 Python，连通性门禁回归跳过");
-  process.exit(0);
+  skipOrFail("几何连通性回归", "可用的 Python");
+  process.exit(process.exitCode ?? 0);
 }
 
 const root = resolve(".");
@@ -138,4 +139,4 @@ run("连通性：断线的板必须被拦，并说清断成几坨", () => {
 });
 
 console.log(failed === 0 ? "连通性门禁回归全部通过" : `连通性门禁回归失败 ${failed} 项`);
-process.exit(failed === 0 ? 0 : 1);
+if (failed > 0) process.exitCode = 1;

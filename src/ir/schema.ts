@@ -199,10 +199,25 @@ export const LayoutHintsSchema = z.object({
 });
 export type LayoutHints = z.infer<typeof LayoutHintsSchema>;
 
+/**
+ * Design IR 的当前版本号。
+ *
+ * 改 IR 结构（加必填字段、改字段含义、换单位）就必须 +1，
+ * 同时在 DESIGN_MIGRATIONS 里补一条 `v → v+1` 的迁移函数。
+ * 只加可选字段且旧文件语义不变时不算破坏性变更，可以不 +1。
+ *
+ * 为什么必须有这个号：Design IR 是唯一真相源，网表、原理图、.epro2、BOM
+ * 全都从它派生。没有版本号，几个月后打不开旧设计，也没法判断
+ * 「是文件坏了还是我改了结构」。
+ */
+export const DESIGN_SCHEMA_VERSION = 1;
+
 export const DesignSchema = z.object({
   meta: z.object({
     name: z.string(),
     rev: z.number().int().default(1),
+    /** Design IR 结构版本；由 migrateDesign 负责迁移与回填，不要手改 */
+    schemaVersion: z.number().int().min(1).default(DESIGN_SCHEMA_VERSION),
     targets: z.array(z.string()).default(["kicad", "lceda", "spice"]),
     /** 导出的 KiCad 原理图格式版本：6/7/8/9，默认 8。部分导入器只认特定版本 */
     kicadVersion: z.number().int().min(6).max(9).default(8),
@@ -415,6 +430,49 @@ export const DesignSchema = z.object({
     }
   }
 });
+
+/**
+ * 逐版本迁移函数：`DESIGN_MIGRATIONS[n]` 负责把 v(n) 的原始对象改写成 v(n+1)。
+ * 只动传入的对象，不要返回新对象。
+ */
+const DESIGN_MIGRATIONS: Record<number, (d: Record<string, unknown>) => void> = {
+  // 示例（等真的升到 v2 时照这个写）：
+  // 1: (d) => { d.newField = []; },
+};
+
+/**
+ * 把外部读进来的原始 IR 迁移到当前版本。
+ *
+ * - 版本比程序新 → 直接报错，不猜字段含义（用旧代码硬读新文件最容易静默出错）；
+ * - 版本比程序旧 → 逐级迁移；
+ * - 没写版本 → 按 v1 处理（历史文件都是 v1）。
+ */
+export function migrateDesign(input: unknown): unknown {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return input;
+  const obj = input as Record<string, unknown>;
+  const meta = (obj.meta && typeof obj.meta === "object" ? obj.meta : {}) as Record<string, unknown>;
+
+  let version = Number(meta.schemaVersion ?? 1);
+  if (!Number.isFinite(version) || version < 1) version = 1;
+
+  if (version > DESIGN_SCHEMA_VERSION) {
+    throw new Error(
+      `这份设计的 schemaVersion=${version}，比本程序支持的 ${DESIGN_SCHEMA_VERSION} 新。` +
+        `请升级 circuit-harness 再打开——旧版本按老字段硬读，可能静默改坏设计。`,
+    );
+  }
+
+  while (version < DESIGN_SCHEMA_VERSION) {
+    const step = DESIGN_MIGRATIONS[version];
+    if (!step) throw new Error(`缺少 v${version} → v${version + 1} 的迁移函数`);
+    step(obj);
+    version += 1;
+  }
+
+  obj.meta = { ...meta, schemaVersion: DESIGN_SCHEMA_VERSION };
+  return obj;
+}
+
 export type Design = z.infer<typeof DesignSchema>;
 
 /** 自动提供默认值的工厂，避免模型少写字段就报错 */
@@ -428,8 +486,10 @@ export function describeParseError(e: unknown): string {
 }
 
 export function normalizeDesign(input: unknown): Design {
-  // 顺序：模板生成基础网络 → 复用块实例化（要看到已有位号分配新位号）→ 总线补上拉
-  return DesignSchema.parse(expandBuses(expandReuse(expandTemplates(input))));
+  // 顺序：先按 schemaVersion 迁移旧文件 → 模板生成基础网络 → 复用块实例化
+  // （要看到已有位号才能分配新位号）→ 总线补上拉
+  const migrated = migrateDesign(input);
+  return DesignSchema.parse(expandBuses(expandReuse(expandTemplates(migrated))));
 }
 
 /** 展开后的单页视图：单页设计把顶层内容包成默认页 */

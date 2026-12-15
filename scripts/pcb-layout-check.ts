@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { buildDesign } from "../src/pipeline.js";
 import { buildPcb, type PcbResult } from "../src/backends/pcb.js";
 import { findKicadPython } from "../src/backends/kicad.js";
+import { skipOrFail } from "./_gate.js";
 
 /**
  * PCB 布局评审回归：
@@ -72,7 +73,7 @@ function checkReport(r: PcbResult, expectedParts: number): string[] {
 
 const py = findKicadPython();
 if (!py) {
-  console.log("SKIP PCB 布局评审：本机没有 KiCad Python（pcbnew）");
+  skipOrFail("PCB 布局评审", "KiCad Python（pcbnew）");
 } else {
   run("two-sheet：20 器件板框收边、无重叠/越界、连接器贴边、去耦达标", () => {
     const outDir = "out/_check-pcb/regression-two-sheet";
@@ -130,4 +131,4 @@ if (!py) {
 }
 
 console.log(failed === 0 ? "\nPCB 布局评审全部符合预期" : `\n${failed} 个 PCB 布局用例不符合预期`);
-process.exitCode = failed === 0 ? 0 : 1;
+if (failed > 0) process.exitCode = 1;

@@ -241,7 +241,15 @@ GET  /api/example
   });
 
 const port = Number(process.env.PORT ?? 5178);
-app.listen(port, () => {
-  console.log(`circuit-harness server → http://localhost:${port}`);
+// 默认只监听本机回环：这个服务能改设计、能读本地文件、还没有鉴权，
+// 绑 0.0.0.0 等于把编辑器和 API Key 一起暴露到局域网。
+// 确实要从别的机器访问时，显式设 HOST=0.0.0.0 并自己承担风险。
+const host = process.env.HOST ?? "127.0.0.1";
+app.listen(port, host, () => {
+  const where = host === "127.0.0.1" || host === "localhost" ? `http://localhost:${port}` : `http://${host}:${port}`;
+  console.log(`circuit-harness server → ${where}`);
+  if (host !== "127.0.0.1" && host !== "localhost") {
+    console.log(`警告：监听在 ${host}，本服务没有鉴权，同网段的人可以直接调用接口。`);
+  }
   if (!findKicadCli()) console.log("提示：未检测到 kicad-cli，官方 ERC 校验暂不可用");
 });

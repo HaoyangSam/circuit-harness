@@ -6,6 +6,7 @@ import { buildPcb, exportFabrication, findFreerouting } from "../src/backends/pc
 import { findKicadCli, findKicadPython } from "../src/backends/kicad.js";
 import { missingLcscRefs, writeFabPackage } from "../src/emit/fab.js";
 import { readZipEntries } from "../src/emit/zip.js";
+import { skipOrFail } from "./_gate.js";
 
 /**
  * 制造包回归：
@@ -35,7 +36,7 @@ const py = findKicadPython();
 const cli = findKicadCli();
 
 if (!py || !cli) {
-  console.log("SKIP 制造包：本机缺 KiCad Python（pcbnew）或 kicad-cli");
+  skipOrFail("制造包回归", "KiCad Python（pcbnew）或 kicad-cli");
 } else {
   run("two-sheet：Gerber/钻孔/BOM/CPL/manifest/zip 一键出包", () => {
     const outDir = "out/_check-fab/regression-two-sheet";
@@ -137,4 +138,4 @@ if (!py || !cli) {
 }
 
 console.log(failed === 0 ? "\n制造包全部符合预期" : `\n${failed} 个制造包用例不符合预期`);
-process.exitCode = failed === 0 ? 0 : 1;
+if (failed > 0) process.exitCode = 1;
