@@ -20,7 +20,7 @@ meta = {r["id"]: r for r in (RULES["rules"] if isinstance(RULES, dict) else RULE
 
 totals = {"blocker": Counter(), "warning": Counter(), "info": Counter()}
 rows = []
-for p in sorted(glob.glob(str(ROOT / "_samples" / "*.epro2"))):
+for p in sorted(glob.glob(str(ROOT / "_samples" / "**" / "*.epro2"), recursive=True)):
     try:
         b = D.build_board(Path(p))
     except Exception as e:  # noqa: BLE001
