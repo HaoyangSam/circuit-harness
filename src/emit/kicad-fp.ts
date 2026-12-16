@@ -107,18 +107,22 @@ export interface SilkLine {
  */
 export function silkLines(geom: FootprintGeom): SilkLine[] {
   if (!geom.pads.length) return [];
-  const xs = geom.pads.flatMap((p) => [p.x - p.w / 2, p.x + p.w / 2]);
-  const ys = geom.pads.flatMap((p) => [-p.y - p.h / 2, -p.y + p.h / 2]);
-  const x0 = Math.min(...xs) / MIL;
-  const x1 = Math.max(...xs) / MIL;
-  const y0 = Math.min(...ys) / MIL;
-  const y1 = Math.max(...ys) / MIL;
+  // 注意单位：geom.pads 是 mil，后面留边量（0.2、0.05…）是 mm。
+  // 以前这里写的是 /MIL，两头一起放大 39.37 倍，比较时看着还"自洽"，
+  // 写进 kicad_mod 就成了 ±15112 mm 的丝印线（KiCad 存盘时被截到 ±2147 mm），
+  // 顶层丝印 Gerber 跑到 ±2.1 米。必须 *MIL 换成 mm。
+  const xs = geom.pads.flatMap((p) => [p.x - p.w / 2, p.x + p.w / 2]).map((v) => v * MIL);
+  const ys = geom.pads.flatMap((p) => [-p.y - p.h / 2, -p.y + p.h / 2]).map((v) => v * MIL);
+  const x0 = Math.min(...xs);
+  const x1 = Math.max(...xs);
+  const y0 = Math.min(...ys);
+  const y1 = Math.max(...ys);
 
   const pads = geom.pads.map((p) => ({
-    x0: (p.x - p.w / 2) / MIL - MASK_EXPANSION_MM,
-    x1: (p.x + p.w / 2) / MIL + MASK_EXPANSION_MM,
-    y0: -p.y / MIL - p.h / 2 / MIL - MASK_EXPANSION_MM,
-    y1: -p.y / MIL + p.h / 2 / MIL + MASK_EXPANSION_MM,
+    x0: (p.x - p.w / 2) * MIL - MASK_EXPANSION_MM,
+    x1: (p.x + p.w / 2) * MIL + MASK_EXPANSION_MM,
+    y0: (-p.y - p.h / 2) * MIL - MASK_EXPANSION_MM,
+    y1: (-p.y + p.h / 2) * MIL + MASK_EXPANSION_MM,
   }));
   const half = SILK_WIDTH_MM / 2 + SILK_TO_MASK_MM;
 
@@ -154,11 +158,13 @@ export function silkLines(geom: FootprintGeom): SilkLine[] {
   return out;
 }
 
+const fmtMm = (v: number): string => String(Math.round(v * 1000) / 1000);
+
 function silkToKicad(lines: SilkLine[]): string {
   return lines
     .map(
       (l) =>
-        `  (fp_line (start ${mm(l.x0 / MIL)} ${mm(l.y0 / MIL)}) (end ${mm(l.x1 / MIL)} ${mm(l.y1 / MIL)}) ` +
+        `  (fp_line (start ${fmtMm(l.x0)} ${fmtMm(l.y0)}) (end ${fmtMm(l.x1)} ${fmtMm(l.y1)}) ` +
         `(stroke (width ${SILK_WIDTH_MM}) (type solid)) (layer "F.SilkS"))`,
     )
     .join("\n");

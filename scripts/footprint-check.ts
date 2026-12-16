@@ -117,6 +117,36 @@ if (silkCovered < modChecked * 0.7) {
   pass(`丝印覆盖 ${silkCovered}/${modChecked} 个封装，且没有一条压焊盘`);
 }
 
+// 样本封装（从立创工程抄来的那批）单独全量查一次：它们的焊盘坐标是 mil、丝印留边是 mm，
+// 混了单位会整体放大 1550 倍——生成的 kicad_mod 里丝印线跑到 ±15112 mm，KiCad 存盘截到
+// ±2147 mm，顶层丝印 Gerber 里出现 ±2.1 米的线。丝印只能贴在封装自己身上：坐标必须落在
+// 焊盘外接框外扩 3mm 以内。
+{
+  const bad: string[] = [];
+  let n = 0;
+  for (const name of sampledFootprints()) {
+    let g: ReturnType<typeof footprintFor>;
+    try {
+      g = footprintFor(name);
+    } catch {
+      continue;
+    }
+    const mod = footprintToKicadMod(g);
+    const mm = (mil: number) => mil * 0.0254;
+    const xs = g.pads.flatMap((p) => [mm(p.x - p.w / 2), mm(p.x + p.w / 2)]);
+    const ys = g.pads.flatMap((p) => [mm(-p.y - p.h / 2), mm(-p.y + p.h / 2)]);
+    const lo = Math.min(...xs, ...ys) - 3;
+    const hi = Math.max(...xs, ...ys) + 3;
+    const coords = [...mod.matchAll(/\(fp_line \(start ([-\d.]+) ([-\d.]+)\) \(end ([-\d.]+) ([-\d.]+)\).*?F\.SilkS/g)].flatMap((m) =>
+      [m[1], m[2], m[3], m[4]].map(Number),
+    );
+    if (coords.some((v) => v < lo || v > hi)) bad.push(`${name}（丝印坐标跑到 ${Math.max(...coords.map(Math.abs))} mm）`);
+    n++;
+  }
+  if (bad.length) fail(`样本封装丝印坐标越界 ${bad.length} 个：${bad.slice(0, 3).join("；")}`);
+  else pass(`样本封装全量（${n} 个）生成的丝印都在焊盘外接框 ±3mm 内`);
+}
+
 // 生成的文本层面也要复核：thru_hole 的 drill 必须真的小于 size
 for (const r of resolved.slice(0, 40)) {
   const mod = footprintToKicadMod(r.geom);
