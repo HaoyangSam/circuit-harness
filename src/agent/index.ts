@@ -1,5 +1,6 @@
 import { allParts, coreParts, type PartDef } from "../library/parts.js";
 import { searchParts, type PartHit } from "../library/search.js";
+import { applyPatches, canPatch, compactDesign } from "../ir/patch.js";
 import { describeParseError, normalizeDesign } from "../ir/schema.js";
 import { templateCatalog } from "../templates/index.js";
 import { buildDesign } from "../pipeline.js";
@@ -513,6 +514,10 @@ export interface ConvergeResult {
   elapsedMs: number;
   /** 落盘目录，便于事后复盘每一轮原始输出 */
   sessionDir?: string;
+  /** 累计生效的补丁条数（非补丁模式为 0） */
+  patches?: number;
+  /** 最后一轮用的输出格式 */
+  mode?: "full" | "patch";
 }
 
 /**
@@ -520,23 +525,55 @@ export interface ConvergeResult {
  * 不再把上一版 JSON 贴一遍——它就在上一条 assistant 消息里，
  * 重复粘贴等于每轮多付一份设计体积的 token（21 器件 ≈ 1k token/轮）。
  */
-function feedback(issues: Issue[]): string {
-  const list = issues
+function errorList(issues: Issue[]): string {
+  return issues
     .slice(0, 12)
     .map((i, k) => {
       const at = i.anchor?.ref ? `${i.anchor.ref}${i.anchor.pin ? "." + i.anchor.pin : ""}` : "-";
       return `${k + 1}. [${i.code}] ${i.title}（位号 ${at}）\n   依据：${i.detail}${i.hint ? `\n   建议：${i.hint}` : ""}`;
     })
     .join("\n");
+}
 
+function feedback(issues: Issue[]): string {
   return `上面那份 JSON 结构合法，但没通过电气/参数校验，有 ${issues.length} 个错误：
 
-${list}
+${errorList(issues)}
 
 要求：
 1. 在上一份 JSON 的基础上只改必要的部分，不要改动已经正确的连接。
 2. 仍然只能使用本轮候选清单里的 part id。
 3. 输出完整 JSON，不要输出解释。`;
+}
+
+const PATCH_SPEC = `只输出补丁 JSON，不要输出整份设计：
+{"patches":[{"op":"setPart","ref":"R2","value":"220R"},{"op":"connect","net":"3V3","ref":"U1","pin":"24"}]}
+可用 op（每条只做一件事）：
+- setPart：{ref, part?, value?} 换型号或改值
+- addComponent：{ref, part, value?} / removeComponent：{ref}
+- connect：{net, ref, pin} 给网络加一个节点 / disconnect：{net, ref, pin} 删一个节点
+- addNet：{net, netClass?, voltage?} 新建空网络 / setNet：{net, netClass?, voltage?} 改已有网络属性
+- removeNet：{net}
+只能改上面「当前设计」里已有的位号与网络；不要顺手重排位号、不要顺手改对的连接。`;
+
+/** 补丁轮的回灌：先给当前设计的紧凑视图（模型改的时候必须看见真实现状），再给错误 */
+function patchFeedback(design: unknown, issues: Issue[]): string {
+  return `当前设计（紧凑视图，权威版本）：
+${compactDesign(design)}
+
+没通过校验的 ${issues.length} 个错误：
+${errorList(issues)}
+
+${PATCH_SPEC}`;
+}
+
+/** 宽松取 JSON：模型可能加解释或代码块 */
+function tryExtractJson(text: string): unknown | undefined {
+  try {
+    return extractJson(text);
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -571,6 +608,11 @@ export async function generateConverged(
   const history: RoundReport[] = [];
 
   let schemaError = "";
+  let current: unknown = null; // 最近一版能解析的设计，补丁以它为底
+  let mode: "full" | "patch" = "full";
+  let patchFailures = 0;
+  let applied = 0;
+
   for (let round = 1; round <= maxRounds; round++) {
     let raw: string;
     try {
@@ -579,9 +621,41 @@ export async function generateConverged(
       session?.fail(e);
       throw e;
     }
+
     let design: unknown;
+    let patchLog: string[] = [];
+
     try {
-      design = normalizeDesign(extractJson(raw));
+      if (mode === "patch") {
+        const parsed = tryExtractJson(raw);
+        const patches = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>).patches : undefined;
+        const res = applyPatches(current, patches);
+        if (res.errors.length) {
+          // 补丁没应用成功：带着错误重来；连续两次失败就退回整份输出，别卡死在这一轮
+          patchFailures++;
+          session?.writeRound(round, raw, {
+            round,
+            repaired: 0,
+            errors: res.errors.map((d) => ({ code: "PATCH", title: "补丁未应用", detail: d })),
+          });
+          history.push({ round, errors: [], repaired: 0 });
+          messages.push({ role: "assistant", content: raw });
+          messages.push({
+            role: "user",
+            content:
+              patchFailures >= 2
+                ? `补丁连续两次没能应用：\n${res.errors.join("\n")}\n请改回输出整份设计 JSON。`
+                : `补丁没应用成功：\n${res.errors.join("\n")}\n\n当前设计：\n${compactDesign(current)}\n\n${PATCH_SPEC}`,
+          });
+          if (patchFailures >= 2) mode = "full";
+          continue;
+        }
+        design = normalizeDesign(res.design);
+        patchLog = res.log;
+        applied += res.log.length;
+      } else {
+        design = normalizeDesign(extractJson(raw));
+      }
     } catch (e) {
       schemaError = describeParseError(e);
       session?.writeRound(round, raw, {
@@ -592,12 +666,16 @@ export async function generateConverged(
       messages.push({ role: "assistant", content: raw });
       messages.push({
         role: "user",
-        content: `这份 JSON 不合法：${schemaError}\n请修正结构后重新输出完整 JSON。`,
+        content:
+          mode === "patch"
+            ? `补丁格式不合法：${schemaError}\n当前设计：\n${compactDesign(current)}\n\n${PATCH_SPEC}`
+            : `这份 JSON 不合法：${schemaError}\n请修正结构后重新输出完整 JSON。`,
       });
       history.push({ round, errors: [], repaired: 0 });
       continue;
     }
 
+    current = design;
     const built2 = buildDesign(design, { repair: true });
     const errors = built2.issuesAfter.filter((i) => i.severity === "error");
     const report: RoundReport = { round, errors, repaired: built2.repairs.length };
@@ -620,8 +698,10 @@ export async function generateConverged(
         candidates: built.hits.length,
         stats: { ...provider.stats },
         elapsedMs: Date.now() - t0,
+        patches: applied,
+        mode,
       };
-      session?.finish(result);
+      session?.finish({ ...result, patchLog });
       return { ...result, sessionDir: session?.dir };
     }
 
@@ -633,7 +713,15 @@ export async function generateConverged(
     }
 
     messages.push({ role: "assistant", content: raw });
-    messages.push({ role: "user", content: feedback(errors) });
+
+    // 结构允许就打补丁：省的是模型的输出，也少一次「重写全篇把对的改错」
+    if (mode === "full") {
+      const guard = canPatch(design);
+      if (guard.ok) mode = "patch";
+      messages.push({ role: "user", content: guard.ok ? patchFeedback(design, errors) : feedback(errors) });
+    } else {
+      messages.push({ role: "user", content: patchFeedback(design, errors) });
+    }
 
     if (round === maxRounds) {
       const result = {
@@ -646,8 +734,10 @@ export async function generateConverged(
         candidates: built.hits.length,
         stats: { ...provider.stats },
         elapsedMs: Date.now() - t0,
+        patches: applied,
+        mode,
       };
-      session?.finish(result);
+      session?.finish({ ...result, patchLog });
       return { ...result, sessionDir: session?.dir };
     }
   }

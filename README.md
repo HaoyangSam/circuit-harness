@@ -71,13 +71,14 @@ circuit serve              # 起本地网页
 ## 测试与门禁
 
 ```bash
-npm test              # 快速层：类型检查 + 17 组回归，不需要人工干预
+npm test              # 快速层：类型检查 + 18 组回归，不需要人工干预
 npm run test:full     # 发布门禁：STRICT=1，任何 SKIP 都算失败
 npm run test:contract # 单独跑跨语言契约（TS 字段 ↔ Python 读的键 ↔ 磁盘 JSON）
 npm run test:roundtrip # 单独跑 .epro2 往返（写出去的要能读回来）
 npm run test:agent    # 器件检索召回率 + 提示词体积（不需模型）
 npm run test:transport # 模型传输层：超时/重试/取消/token 记账（本地假供应商）
-npm run test:converge # 收敛链路：坏设计 → 回灌 → 好设计，含会话落盘
+npm run test:patch    # 补丁引擎：各 op 正常/异常、悬空节点、跨网抢引脚
+npm run test:converge # 收敛链路：坏设计 → 补丁修复 → 好设计，含会话落盘
 npm run eval:agent -- --generate   # 生成质量：合法率、用料符合、轮数、token、耗时（要真模型）
 npm run rules:doc     # 从规则注册表生成 docs/RULES.md
 ```
@@ -94,6 +95,8 @@ npm run rules:doc     # 从规则注册表生成 docs/RULES.md
 **器件不是塞进提示词，是按需求检索**：386 个器件全列出来是 41.8 KB ≈ 12k token，而 4 轮收敛要重发 4 次，这正是「器件一多就崩」的根因。现在 `src/library/search.ts` 按需求打分取 40 个候选（含完整引脚）写进提示词，其余只给类别总量；模型用到候选外的型号时，报错里的型号会被检索成近似真件补进下一轮候选，而不是原地重犯。实测提示词降到 30%、4 轮输入 token 降到 39%，16 条用例召回 100%。
 
 **模型调用不是裸 fetch**：`src/agent/http.ts` 统一负责超时（默认 120s）、指数退避重试（只重试 429/5xx/网络/超时）、外部取消（SSE 断开即停，不再白烧钱）与 token 记账；每次生成落盘到 `out/sessions/<时间>-<需求>/`（meta、每轮原始输出、最终结果），刷新页面也丢不了证据。
+
+**修复不是重写整份设计**：第一轮出整份 JSON，之后只让模型输出补丁（`{"patches":[{"op":"setPart","ref":"R2","value":"220R"}]}`），由 `src/ir/patch.ts` 确定性地应用到上一版上。改一个电阻值，补丁 56 字符，整份设计 3.4 KB——输出量差 60 倍，也不会顺手把已经对的连接改错。补丁只支持扁平的 `components`/`nets`；分页、多板、模板设计自动退回整份输出，补丁连续两次应用失败也退回。
 
 ## 规则编号
 
