@@ -8,6 +8,7 @@ import { writeEpro2 } from "../emit/epru.js";
 import { writeGeneratedFootprints } from "../emit/kicad-fp.js";
 import { writeLcedaBundle } from "../emit/lceda.js";
 import { findKicadCli, findKicadPython, officialFootprintExists } from "./kicad.js";
+import { checkBoardIrSource } from "../pcb/board-ir.js";
 
 /**
  * PCB 后端：复用 KiCad 自带的 pcbnew（Python 绑定）与 Freerouting。
@@ -256,6 +257,13 @@ export function exportPcbEpro2(model: DesignModel, outDir: string, pcbPath: stri
     log.push(`写回 .epro2 失败（退出码 ${r.status ?? "?"}）`);
     return { ok: false, log };
   }
+
+  // 写回成功不等于这份 board-ir.json 说的是这块板：核对源文件指纹，
+  // 对不上（板子在流水线中途被重写、或 IR 是上一版留下的）就必须当场拒绝，
+  // 否则后面所有基于 IR 的结论都是对着旧板说的。
+  const srcCheck = checkBoardIrSource(irPath, pcbPath);
+  log.push(`BoardIR 来源核对：${srcCheck.message}`);
+  if (srcCheck.status === "stale" || srcCheck.status === "no-ir") return { ok: false, log };
 
   // 写回成功不等于能出板：立刻跑同一套 DFM。红灯（blocker）会作为
   // dfmOk=false 返回，CLI 据此拒绝把这块板当成“可交付”。

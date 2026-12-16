@@ -81,6 +81,7 @@ ${C.bold}用法${C.reset}
   circuit epru [--out DIR] [--name 工程名]  生成立创EDA 原生工程最小切片并自检
   circuit epro2 <设计文件> [--out DIR] [--name 工程名]  按真实设计生成立创EDA 原生工程并自检
   circuit import <工程.epro2|.epru> [--out FILE]  把立创工程导回 Design IR
+  circuit board-ir <board-ir.json> [--pcb 板文件]  看这份板级 IR 说的是哪块板、还对不对得上
   circuit lcsc set <器件id> <C编号>  记录立创编号（--price / --stock 可选）
   circuit doctor
   circuit serve [--port 5178]
@@ -644,6 +645,61 @@ async function main() {
       if (report.warnings.length > 6) console.log(`   ${C.dim}… 其余 ${report.warnings.length - 6} 条见报告${C.reset}`);
       console.log(`\n   ${C.dim}→${C.reset} ${out}`);
       console.log(`   ${C.dim}下一步：circuit check 看导入后还剩哪些问题，或直接 build 出原理图${C.reset}\n`);
+      break;
+    }
+    case "board-ir": {
+      if (!arg) return usage();
+      const { checkBoardIrSource } = await import("./pcb/board-ir.js");
+      const irPath = resolve(arg);
+      banner(`板级 IR（${basename(irPath)}）`);
+      let ir: {
+        schema?: string;
+        title?: string;
+        board?: { width?: number; height?: number };
+        stackup?: { copperLayers?: number };
+        components?: unknown[];
+        tracks?: unknown[];
+        vias?: unknown[];
+        pours?: unknown[];
+        nets?: unknown[];
+        source?: { kind?: string; path?: string; bytes?: number; sha256?: string };
+        warnings?: string[];
+      };
+      try {
+        ir = JSON.parse(readFileSync(irPath, "utf8"));
+      } catch {
+        console.log(`${C.red}✗${C.reset} 读不出 ${irPath}（不是 JSON 或文件不存在）`);
+        process.exitCode = 1;
+        break;
+      }
+      console.log(
+        `   ${C.dim}${ir.schema ?? "(无 schema)"}${C.reset} · ${ir.title ?? "(无标题)"} · ` +
+          `${ir.board?.width ?? 0}×${ir.board?.height ?? 0}mm · ${ir.stackup?.copperLayers ?? "?"} 层`,
+      );
+      console.log(
+        `   ${ir.components?.length ?? 0} 器件 · ${ir.tracks?.length ?? 0} 走线 · ${ir.vias?.length ?? 0} 过孔 · ` +
+          `${ir.pours?.length ?? 0} 铺铜 · ${ir.nets?.length ?? 0} 网络`,
+      );
+      if (ir.warnings?.length) console.log(`   ${C.yellow}!${C.reset} ${ir.warnings.length} 条生成告警`);
+
+      const boardPath = resolve(String(flags.get("pcb") ?? ir.source?.path ?? ""));
+      if (!ir.source?.path && !flags.get("pcb")) {
+        console.log(`\n   ${C.dim}这份 IR 没记源文件路径，给 --pcb <板文件> 才能核对${C.reset}\n`);
+        break;
+      }
+      const check = checkBoardIrSource(irPath, boardPath);
+      const label =
+        check.status === "ok"
+          ? `${C.green}✓ 来源对得上${C.reset}`
+          : check.status === "stale"
+            ? `${C.red}✗ 来源对不上${C.reset}`
+            : `${C.yellow}? 无法确认${C.reset}`;
+      console.log(`\n   ${label} ${check.message}`);
+      if (check.status === "stale") {
+        console.log(`   ${C.dim}这份 board-ir.json 是旧板留下的，基于它的检查结论不能用在当前板上；重新出一遍 pcb 即可${C.reset}`);
+        process.exitCode = 1;
+      }
+      console.log("");
       break;
     }
     case "doctor":

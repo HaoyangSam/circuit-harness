@@ -35,10 +35,31 @@
 - `vias`：网络、坐标、外径、钻孔；
 - `pours`：网络、层、铺铜外轮廓、真实灌铜多边形（`fill`）；
 - `nets`：网络名；
-- `source`：来源文件和原始坐标范围，方便排查坐标系问题。
+- `source`：来源文件、字节数、sha256、原始坐标范围。指纹不是装饰——`board-ir.json`
+  和当前板文件对不上，就说明这份 IR 是旧板的，拿它算出来的间距/连通结论一律不算数。
 
 单位统一 **mm**；原点统一为板框左上角，X 向右、Y 向下。立创 `.epro2`
 内部用 mil 且 Y 取反，转换只发生在写回适配器里，算法层不接触这些细节。
+
+### 2.1 来源核对
+
+写回时 `tools/kicad_pcb_ir.py` 把源板文件的 `bytes` / `sha256` 写进 `source`；
+读取方用 `checkBoardIrSource()`（`src/pcb/board-ir.ts`）核对，结论只有四种：
+
+| 结论 | 含义 | 处理 |
+| --- | --- | --- |
+| `ok` | 指纹一致 | 正常使用 |
+| `stale` | 指纹不一致，IR 是旧板的 | **硬拒绝**：写回流程返回失败，CLI 退出码 1 |
+| `unverified` | 旧版本 IR，没记指纹 | 不算通过，只是无法确认 |
+| `no-board` / `no-ir` | 板文件或 IR 读不到 | 不算通过 |
+
+```powershell
+npx tsx src/cli.ts board-ir out/my-board/board-ir.json          # 默认核对 IR 里记的源文件
+npx tsx src/cli.ts board-ir out/my-board/board-ir.json --pcb 别的板.kicad_pcb
+```
+
+`test:boardir` 覆盖四种结论，不需要 KiCad；端到端（PCB → IR → 核对）由 `test:roundtrip`
+的 PCB 组在真机上跑。
 
 ## 三、当前命令
 

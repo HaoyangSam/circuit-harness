@@ -262,11 +262,22 @@ def extract_zone_fill(zone: Any, layer: int) -> list[list[dict[str, float]]]:
     return []
 
 
+def source_fingerprint(path: Path) -> tuple[int, str]:
+    """源板文件的字节数与 sha256。
+
+    board-ir.json 里的几何一旦和源文件对不上，后面所有基于它的结论都是对着旧板说的，
+    所以写回时把指纹一起写进去，读取方可以当场核对。
+    """
+    data = path.read_bytes()
+    return len(data), hashlib.sha256(data).hexdigest()
+
+
 def extract_board_ir(pcb_path: Path, corner_radius: float = 0.0) -> dict[str, Any]:
     if pcbnew is None:
         raise RuntimeError(f"无法 import pcbnew：{PCB_NEW_IMPORT_ERROR}")
 
     board = pcbnew.LoadBoard(str(pcb_path))
+    src_bytes, src_sha256 = source_fingerprint(pcb_path)
     bx, by, bw, bh = outline_center_bbox(board)
     if bw <= 0 or bh <= 0:
         raise ValueError("板框为空，无法生成 BoardIR")
@@ -443,6 +454,8 @@ def extract_board_ir(pcb_path: Path, corner_radius: float = 0.0) -> dict[str, An
         "source": {
             "kind": "kicad",
             "path": str(pcb_path),
+            "bytes": src_bytes,
+            "sha256": src_sha256,
             "bbox": {"x": bx, "y": by, "width": bw, "height": bh},
         },
         "warnings": warnings,

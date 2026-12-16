@@ -15,6 +15,9 @@
  * 适配器负责把 KiCad / 立创的坐标系转换到这套约定，算法层不再关心来源。
  */
 
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+
 export type BoardSide = "top" | "bottom";
 
 /**
@@ -121,6 +124,10 @@ export interface BoardIr {
   source?: {
     kind: "kicad" | "epro2" | "other";
     path?: string;
+    /** 源文件字节数，与 sha256 一起用于判断这份 board-ir.json 是不是当前这块板的 */
+    bytes?: number;
+    /** 源文件 sha256（写回时由 tools/kicad_pcb_ir.py 计算） */
+    sha256?: string;
     /** 源文件里的坐标范围，便于排查坐标系转换 */
     bbox?: { x: number; y: number; width: number; height: number };
   };
@@ -139,5 +146,84 @@ export function emptyBoardIr(title = "board"): BoardIr {
     vias: [],
     pours: [],
     nets: [],
+  };
+}
+
+/* ---------------- 来源核对：这份 board-ir.json 说的是哪块板 ---------------- */
+
+export interface BoardFileFingerprint {
+  bytes: number;
+  sha256: string;
+}
+
+export function boardFingerprint(path: string): BoardFileFingerprint {
+  const data = readFileSync(path);
+  return { bytes: data.length, sha256: createHash("sha256").update(data).digest("hex") };
+}
+
+export type BoardIrSourceStatus =
+  /** 指纹一致：这份 IR 描述的就是这块板 */
+  | "ok"
+  /** 指纹不一致：IR 是旧板的，拿它出结论就是对着旧板说话 */
+  | "stale"
+  /** IR 是旧版本写的，没指纹，无从判断 */
+  | "unverified"
+  /** board-ir.json 本身读不出来 */
+  | "no-ir"
+  /** 源板文件不在 */
+  | "no-board";
+
+export interface BoardIrSourceCheck {
+  status: BoardIrSourceStatus;
+  /** 一句话结论，CLI 直接打印 */
+  message: string;
+  expected?: BoardFileFingerprint;
+  actual?: BoardFileFingerprint;
+}
+
+/**
+ * 核对 board-ir.json 的 `source.sha256/bytes` 与当前板文件。
+ *
+ * 只有 `ok` 表示"对得上"；`stale` 是硬冲突（必须拒绝）；
+ * `unverified` / `no-board` 是信息不足，不能当成通过——这和规则里"数据不足，不代表通过"是同一条纪律。
+ */
+export function checkBoardIrSource(irPath: string, boardPath: string): BoardIrSourceCheck {
+  let ir: BoardIr;
+  try {
+    ir = JSON.parse(readFileSync(irPath, "utf8")) as BoardIr;
+  } catch {
+    return { status: "no-ir", message: `读不出 ${irPath}（不是 JSON 或文件不存在）` };
+  }
+
+  const src = ir.source;
+  if (!src?.sha256 || !src.bytes) {
+    return {
+      status: "unverified",
+      message: "这份 board-ir.json 没有记录源文件指纹（旧版本生成的），无法判断是不是当前这块板",
+    };
+  }
+
+  let actual: BoardFileFingerprint;
+  try {
+    actual = boardFingerprint(boardPath);
+  } catch {
+    return {
+      status: "no-board",
+      message: `找不到源板文件 ${boardPath}；board-ir.json 记的是 ${src.sha256.slice(0, 12)}…（${src.bytes} 字节）`,
+      expected: { bytes: src.bytes, sha256: src.sha256 },
+    };
+  }
+
+  const expected = { bytes: src.bytes, sha256: src.sha256 };
+  if (actual.sha256 === expected.sha256 && actual.bytes === expected.bytes) {
+    return { status: "ok", message: `对得上：${boardPath}（${actual.bytes} 字节）`, expected, actual };
+  }
+  return {
+    status: "stale",
+    message:
+      `对不上：board-ir.json 记的是 ${expected.sha256.slice(0, 12)}…（${expected.bytes} 字节），` +
+      `当前板是 ${actual.sha256.slice(0, 12)}…（${actual.bytes} 字节）——这份 IR 是旧板的`,
+    expected,
+    actual,
   };
 }

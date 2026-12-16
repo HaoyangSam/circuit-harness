@@ -147,8 +147,9 @@ Design IR + src/agent/session.ts 落盘（meta / 每轮原始输出 / 最终结�
    只有 PCB 的工程会明确报错。旋转/镜像的变换约定没有第三方文件校准过，所以报告里给
    引脚命中率——命中率低就说明约定错了，不会静默产出错网表。
    分页工程会被拍平成单页，页内局部网名会被合并，跨页同名视为同一网络。
-3. **`board-ir.json` 没有 checksum**：无法判断一份 `board-ir.json` 是不是当前这块板的，
-   拿旧文件对账也能过。加 `source.checksum`（板文件哈希）是下一步。
+3. **`board-ir.json` 的指纹只管"是不是这块板"，不管"对不对"**：`source.sha256/bytes`
+   能挡住"拿旧 IR 对账"，但一份指纹正确、几何却算错的 IR 仍然会通过——那要靠 DFM/GEO
+   与真板校准，不是 checksum 能解决的。旧版本生成的 IR 没有指纹，只能判 `unverified`。
 4. **大文件待拆**：`src/check/rules.ts`（519 行）、`src/emit/epru.ts`（1231 行）、
    `src/cli.ts`（604 行）、`tools/pcb_layout.py`（1373 行）。不搞一次性大重构，碰到哪块拆哪块。
 5. **会话文件不是契约**：`out/sessions/*` 只有人看和评测脚本读，格式随时会变，
