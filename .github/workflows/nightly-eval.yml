@@ -1,0 +1,47 @@
+name: nightly-agent-eval
+
+# 生成侧评测要真调模型（花钱、耗时间），不放进 PR 门禁；
+# 但也不能完全不测：每晚跑一次，缺密钥就明确失败，不静默 SKIP。
+on:
+  schedule:
+    # 02:00 Asia/Shanghai (UTC+8)
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  eval-generate:
+    name: eval:agent --generate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (pinned)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+
+      - name: Install npm deps
+        run: npm ci
+
+      - name: Require model secret
+        env:
+          CIRCUIT_API_KEY: ${{ secrets.CIRCUIT_API_KEY }}
+        run: |
+          if [ -z "$CIRCUIT_API_KEY" ]; then
+            echo "::error::CIRCUIT_API_KEY is not configured; nightly eval:agent --generate needs a real model key."
+            exit 1
+          fi
+
+      - name: Run generation eval
+        env:
+          CIRCUIT_API_KEY: ${{ secrets.CIRCUIT_API_KEY }}
+          CIRCUIT_PROVIDER: ${{ vars.CIRCUIT_PROVIDER || 'openai' }}
+          CIRCUIT_API_BASE: ${{ vars.CIRCUIT_API_BASE || 'https://api.openai.com/v1' }}
+          CIRCUIT_MODEL: ${{ vars.CIRCUIT_MODEL || 'gpt-4o-mini' }}
+        run: npm run eval:agent -- --generate

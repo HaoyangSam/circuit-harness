@@ -5,6 +5,7 @@ import type { DesignModel, ResolvedComponent } from "../model.js";
 import type { FabResult, PcbResult } from "../backends/pcb.js";
 import { writeZip } from "./zip.js";
 import { buildIso } from "../util/clock.js";
+import { collectToolchain } from "../util/toolchain.js";
 
 /**
  * 一键制造包：把 Gerber / 钻孔 / JLCPCB BOM / CPL / 清单打成一个目录 + zip。
@@ -301,6 +302,7 @@ export function writeFabPackage(input: {
   const manifest = {
     schema: "circuit-harness/fab@1",
     generatedAt: buildIso(),
+    toolchain: collectToolchain(),
     design: {
       name: model.design.meta.name,
       title: model.design.requirements.title,

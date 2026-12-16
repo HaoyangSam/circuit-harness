@@ -162,7 +162,9 @@ Design IR + src/agent/session.ts 落盘（meta / 每轮原始输出 / 最终结�
    加用例的方法：从 `examples/` 里已跑通的真实设计倒推期望器件，别照着检索器的喜好编。
 8. **快照只覆盖原理图这一半**：`test:golden` 钉住的是 21 份文本产物 + `.epro2`。
    CPL 和制造包清单要真实布线才有内容，CPL 的坐标、Gerber 的字节都还没进快照；
-   在没有固定版本 KiCad 容器之前，这两样只能靠 `test:fab` 的断言兜，还没有回归基线。
+   现在由固定版本工具链（`tools/toolchain.json` + `.github/workflows/ci.yml`）上的
+   `test:golden-pcb` 钉住「板框 / DRC 0-0-0 / 制造包 ready+assemblyReady / DFM+几何通过」，
+   并在 `manufacturing.json` 与 `run-manifest.json` 里记录 Node/KiCad/Freerouting/Java 版本及输入输出 SHA-256。
 
 ## 6. 加东西的清单
 

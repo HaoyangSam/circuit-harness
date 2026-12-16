@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import type { DesignModel } from "../model.js";
 import { buildPcbSpec, type PcbSpec } from "../emit/pcb.js";
@@ -8,26 +9,17 @@ import { writeEpro2 } from "../emit/epru.js";
 import { writeGeneratedFootprints } from "../emit/kicad-fp.js";
 import { writeLcedaBundle } from "../emit/lceda.js";
 import { findKicadCli, findKicadPython, officialFootprintExists } from "./kicad.js";
+import { findFreerouting } from "./freerouting.js";
 import { checkBoardIrSource } from "../pcb/board-ir.js";
+import { collectToolchain } from "../util/toolchain.js";
+import { buildIso } from "../util/clock.js";
+
+export { findFreerouting } from "./freerouting.js";
 
 /**
  * PCB 后端：复用 KiCad 自带的 pcbnew（Python 绑定）与 Freerouting。
  * 我们不自己画焊盘、不自己写布线算法。
  */
-
-export function findFreerouting(): string | null {
-  if (process.env.FREEROUTING_JAR && existsSync(process.env.FREEROUTING_JAR)) return process.env.FREEROUTING_JAR;
-  const dir = resolve("tools");
-  if (existsSync(dir)) {
-    const jars = readdirSync(dir)
-      .filter((f) => /^freerouting.*\.jar$/i.test(f))
-      .map((f) => join(dir, f))
-      .sort((a, b) => statSync(b).size - statSync(a).size);
-    // 取最大的一个，半截下载的小文件不会被误用
-    if (jars.length && statSync(jars[0]).size > 20 * 1024 * 1024) return jars[0];
-  }
-  return null;
-}
 
 function run(cmd: string, args: string[], timeoutMs = 120000) {
   const r = spawnSync(cmd, args, { encoding: "utf8", timeout: timeoutMs });
@@ -202,6 +194,8 @@ export interface PcbResult {  specPath: string;
   finishPath?: string;
   /** 布局评审的非阻断警告（连接器贴边、去耦距离） */
   layoutWarnings?: string[];
+  /** 本次运行的 provenance manifest（工具链版本、输入/输出指纹） */
+  runManifestPath?: string;
   /** 板子是否真的建出来了；false 时下游绝不能导 Gerber */
   ok: boolean;
   log: string[];
@@ -325,7 +319,7 @@ export function exportPcbEpro2(model: DesignModel, outDir: string, pcbPath: stri
 }
 
 
-export function buildPcb(model: DesignModel, outDir: string, opts: { route?: boolean } = {}): PcbResult {
+function buildPcbInner(model: DesignModel, outDir: string, opts: { route?: boolean } = {}): PcbResult {
   const log: string[] = [];
   const specPath = join(outDir, "pcb-spec.json");
   const pcbPath = join(outDir, "design.kicad_pcb");
@@ -491,4 +485,62 @@ export function buildPcb(model: DesignModel, outDir: string, opts: { route?: boo
     finishPath: existsSync(finishPath) ? finishPath : undefined,
     layoutWarnings,
   };
+}
+
+function fileSha256(path: string): string {
+  return createHash("sha256").update(readFileSync(path)).digest("hex");
+}
+
+/**
+ * Run manifest：一次 PCB 运行的 provenance（输入指纹、输出文件、工具链版本）。
+ * 写到 outDir/run-manifest.json，失败也写，方便定位「是哪套环境跑出的结果」。
+ * 与制造包里的 manufacturing.json 互补：后者是给下单用的，这份是给复现用的。
+ */
+function writeRunManifest(outDir: string, model: DesignModel, opts: { route?: boolean }, result: PcbResult): string {
+  mkdirSync(outDir, { recursive: true });
+  const manifestPath = join(outDir, "run-manifest.json");
+  const sources: Record<string, string | undefined> = {
+    spec: result.specPath,
+    pcb: result.pcbPath,
+    dsn: result.dsnPath,
+    ses: result.sesPath,
+    layoutReport: result.layoutPath,
+    finishReport: result.finishPath,
+  };
+  const outputs: Record<string, { file: string; bytes: number; sha256: string }> = {};
+  for (const [key, p] of Object.entries(sources)) {
+    if (p && existsSync(p)) outputs[key] = { file: basename(p), bytes: statSync(p).size, sha256: fileSha256(p) };
+  }
+  const manifest = {
+    schema: "circuit-harness/run-manifest@1",
+    generatedAt: buildIso(),
+    command: "pcb",
+    options: { route: Boolean(opts.route) },
+    design: {
+      name: model.design.meta.name,
+      title: model.design.requirements.title,
+      rev: model.design.meta.rev,
+    },
+    result: {
+      ok: result.ok,
+      routed: result.routed,
+      layoutOk: result.layout?.ok ?? null,
+      finishOk: result.finish?.ok ?? null,
+      drcWarnings: result.layoutWarnings?.length ?? null,
+    },
+    toolchain: collectToolchain(),
+    outputs,
+  };
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n", "utf8");
+  return manifestPath;
+}
+
+export function buildPcb(model: DesignModel, outDir: string, opts: { route?: boolean } = {}): PcbResult {
+  const result = buildPcbInner(model, outDir, opts);
+  try {
+    result.runManifestPath = writeRunManifest(outDir, model, opts, result);
+  } catch (e) {
+    result.log.push(`run manifest 写入失败：${e instanceof Error ? e.message : String(e)}`);
+  }
+  return result;
 }

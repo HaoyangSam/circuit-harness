@@ -12,24 +12,28 @@ USB-C 供电、LDO 降压、MCU、I2C 外设口、UART 口、复位/BOOT 按键�
 
 | 项 | 数 |
 | --- | --- |
-| 器件（含总线自动补的 2 个 I2C 上拉） | 21 |
+| 器件（含总线自动补的 2 个 I2C 上拉） | 21（PCB 另加 4 个 M2 安装孔，板上共 25） |
 | 网络 | 12 |
-| 板尺寸 | 66.23 × 33.00 mm，2 层 |
+| 板尺寸 | 70.48 × 30.30 mm，2 层，四角 R2 圆角 |
 | BOM 行数 / CPL 行数 | 16 / 18 |
 
-## 实测数字（2026-12-15，Windows + KiCad 10 + Freerouting 2.6.0）
+## 实测数字（2026-12-16，Windows + KiCad 10.0.8 + Freerouting 2.6.0 + Node v22.23.2）
+
+工具链版本钉死在 [`tools/toolchain.json`](../tools/toolchain.json)，CI 和 `npm run test:full`
+会用 `test:toolchain` 逐项核对；换版本后下面的数（尤其 DRC 0 警告）不保证复现，要重跑并更新本表。
 
 | 指标 | 结果 | 谁判的 |
 | --- | --- | --- |
 | `check`（电路语义/参数） | 0 错误 · 0 警告 · 3 项无法校验 | 自研规则 |
 | `build`（原理图/BOM/`.epro2`/报告） | 成功，约 0.1s | 自研 |
-| `pcb --route` 全链路 | 成功，约 99s | — |
+| `pcb --route` 全链路 | 成功，约 100s | — |
 | KiCad DRC | **0 错误 · 0 警告 · 0 未连接** | KiCad（外部） |
 | 几何连通性（自家出板 `--own`） | 12/12 网络连通，0 断、0 悬空、0 短路 | 自研，仅供参考 |
-| DFM | 0 红 0 黄，14 条已实现规则全过 | 自研，仅供参考 |
-| 走线 / 过孔 / 铺铜 | 200 / 47 / 2 | — |
+| DFM | 0 红 0 黄，15 条已实现规则全过（含 `DFM-ANT-001` 天线净空） | 自研，仅供参考 |
+| 走线 / 过孔 / 铺铜 | 187 / 34 / 2（其中 20 个缝合孔） | — |
 | 连接器离板边 | J1~J4 均 1.5mm（阈值 2.0mm） | 布局约束 |
-| 制造包 | 16 个文件（Gerber 26 个层文件 + 钻孔 + BOM + CPL + manifest + zip） | — |
+| 制造包 | 16 个文件（Gerber 26 个层文件 + 钻孔 + BOM + CPL + manifest + zip）；`manufacturing.json` 带 `toolchain` 版本字段 | — |
+| run manifest | `run-manifest.json` 记录工具链版本 + 输入/输出文件 SHA-256 | — |
 | 缺立创编号的器件 | 0 | BOM 核验 |
 
 3 项「无法校验」是数据不足，不是通过：INF001 有 4 个器件没核验料号，ERC021/ERC026
@@ -45,6 +49,10 @@ npx tsx src/cli.ts pcb   examples/golden-path.json --out out/golden-pcb --route
 
 `pcb` 的产物里，`drc.rpt` 是 KiCad 自己写的，`geom.json` / `dfm.json` 是自研的。
 两者打架的时候，**以 KiCad 和立创为准**。
+
+同一组数还由 `npm run test:golden-pcb` 在固定版本工具链上自动复核（板框、DRC 0/0/0、
+制造包 `ready + assemblyReady`、`toolchain` 字段、run manifest、`.epro2`/DFM/几何）。
+CI 工作流见 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) 与 [`docs/CI.md`](CI.md)。
 
 ## 这一轮为了跑到这里，修了什么
 

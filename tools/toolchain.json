@@ -1,0 +1,13 @@
+{
+  "schema": "circuit-harness/toolchain@1",
+  "description": "release/CI gate pinned toolchain. GOLDEN_PATH.md numbers are tied to these exact versions.",
+  "node": "22.23.2",
+  "kicad": "10.0.8",
+  "freerouting": {
+    "version": "2.6.0",
+    "jar": "freerouting-2.6.0.jar",
+    "url": "https://github.com/freerouting/freerouting/releases/download/v2.6.0/freerouting-2.6.0.jar",
+    "sha256": "a2929fe37767a71d119f52ac99a1615a9aa2b0538742fa514ddafd72a7785729"
+  },
+  "java": "25"
+}

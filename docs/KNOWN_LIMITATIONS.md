@@ -47,7 +47,8 @@
 
 - 新人 clone 下来无法重新生成这两个文件；
 - CI 无法验证「生成脚本还能跑通」；
-- 没有 provenance manifest（来源工程、版本、生成时间、脚本版本）；
+- 没有器件库 provenance manifest（来源工程、版本、生成时间、脚本版本）；制造包与
+  `run-manifest.json` 现在会记录工具链版本（Node/KiCad/Freerouting/Java）和产物 SHA-256，但导入器件/封装本身的来源仍无逐条记录；
 - 导入器件/封装的许可证没有逐条记录，未来商业化有合规风险。
 
 ---
@@ -131,7 +132,10 @@
 - **`.epro2` 只做到「自家写出的能读回来」**（`scripts/epro2-roundtrip-check.ts`），
   还没有「外来 `.epro2` → IR → 再导出」的真往返。
 - **快照只管原理图这一半**：`test:golden` 覆盖 21 份文本产物与 `.epro2`，
-  CPL 坐标、Gerber 字节、制造包清单还没有回归基线（要先有固定版本的 KiCad 环境）。
+  CPL 坐标、Gerber 字节、制造包清单还没有逐字节回归基线；CI 已在固定版本工具链
+  （Node 22.23.2 / KiCad 10.0.8 / Freerouting 2.6.0）上用 `test:golden-pcb` 钉住
+  黄金路径的板框、DRC 0/0/0、制造包 ready/assemblyReady 与 DFM/几何通过，但换工具链版本
+  仍需重跑并更新 `docs/GOLDEN_PATH.md` 才能引用。
 
 ## 六、明确不做的事
 

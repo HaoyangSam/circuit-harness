@@ -6,6 +6,21 @@
 
 所有坐标、封装、走线、铺铜都由确定性代码从 IR 推导出来。这样出错时能二分定位（是 IR 错了、还是渲染错了），而不是对着一坨模型生成的几何猜。
 
+## 产品范围（2026-12 收窄）
+
+当前**唯一主产品**是黄金路径：
+
+> **≤ 50 器件、两层、单板：从 Design IR 自动布局/布线/收尾/DFM，产出能下单的制造包，并写回可在立创 EDA / KiCad 打开的工程。**
+
+其余能力按定位管理，不和主线抢排期：
+
+- **主线**：Design IR → 规则检查 → 原理图/BOM → 自动布局布线 → 制造包 → `.epro2` 写回（就是黄金路径）。
+- **支撑能力**：立创工程导入器、`board-ir.json`、DFM/几何/连通性检查、器件库与检索——为出板和审板服务，不单独扩张产品面。
+- **实验能力**：LLM 一句话生成、补丁/多轮收敛、多页/多板/复用块；可用但不作为出板承诺。
+- **条件触发（暂不排期）**：100~300 器件、多板、高速接口（差分对/等长/阻抗）。触发条件：先在 50 器件以内拿到真实板（打样/上电）与真实用户反馈，再评估是否投入。
+
+更细的取舍记录见 [`ROADMAP.md`](ROADMAP.md)。
+
 ## 现在能做什么
 
 | 能力 | 状态 | 说明 |
@@ -46,12 +61,13 @@ npx tsx src/cli.ts pcb examples/golden-path.json --out out/golden --route
 
 | 依赖 | 用途 | 缺了会怎样 |
 | --- | --- | --- |
-| Node 20+ | 全部 | 跑不了 |
-| KiCad 8~10（`pcbnew` Python + `kicad-cli`） | PCB 生成、Gerber、官方 ERC/DRC | PCB 相关用例 SKIP，`npm run test:full` 直接失败 |
-| Java 17+ | Freerouting 自动布线 | 只能人工布线 |
-| Freerouting jar | 自动布线 | 同上（jar 不入库，需自行下载） |
+| Node 20+（CI / 发版固定 22.23.2，见 `.nvmrc`） | 全部 | 跑不了 |
+| KiCad 8~10（CI / 发版固定 10.0.8；`pcbnew` Python + `kicad-cli`） | PCB 生成、Gerber、官方 ERC/DRC | PCB 相关用例 SKIP，`npm run test:full` 直接失败 |
+| Java 17+（CI 固定 Temurin 25） | Freerouting 自动布线 | 只能人工布线 |
+| Freerouting jar（CI / 发版固定 2.6.0，SHA-256 校验） | 自动布线 | 同上（jar 不入库，需自行下载） |
 
-`npm run doctor` 会逐项检查并给出安装位置。
+`npm run doctor` 会逐项检查并给出安装位置。固定版本清单在 `tools/toolchain.json`，
+GitHub Actions 工作流与本地复现说明见 [`docs/CI.md`](docs/CI.md)。
 
 ## 命令一览
 
@@ -74,7 +90,9 @@ circuit serve              # 起本地网页
 
 ```bash
 npm test              # 快速层：类型检查 + 21 组回归，不需要人工干预
-npm run test:full     # 发布门禁：STRICT=1，任何 SKIP 都算失败
+npm run test:full     # 发布门禁（合并/发版硬门槛）：固定工具链版本 + STRICT=1（SKIP 即失败）+ 黄金路径 PCB 回归
+npm run test:toolchain # 核对 Node / KiCad / Freerouting 是否等于 tools/toolchain.json
+npm run test:golden-pcb # 黄金路径真跑 Freerouting + DRC + 制造包 + DFM/几何（约 2 分钟）
 npm run test:contract # 单独跑跨语言契约（TS 字段 ↔ Python 读的键 ↔ 磁盘 JSON）
 npm run test:roundtrip # 单独跑 .epro2 往返（写出去的要能读回来）
 npm run test:import   # 导入往返：IR → .epro2 → IR，器件/网络必须无损
@@ -94,7 +112,7 @@ npm run rules:doc     # 从规则注册表生成 docs/RULES.md
 不配模型时脚本只跑检索与体积，配置后加 `--generate` 才真调模型，
 报「合法率 / 用料符合 / 平均轮数 / 平均 token / 平均耗时」五项，没配模型就记 SKIP，不会假装跑过。
 
-**「绿」的诚实性**：以前缺 KiCad 的机器上，PCB/制造包/连通性三组用例会打印 SKIP 然后退出 0，看起来全过其实没跑。现在每个 SKIP 都会记进 `out/_gate/skips.json`，`npm test` 结尾统一播报「本次有 N 组用例没跑」；`npm run test:full` 里 SKIP 直接算失败。
+**「绿」的诚实性**：以前缺 KiCad 的机器上，PCB/制造包/连通性三组用例会打印 SKIP 然后退出 0，看起来全过其实没跑。现在每个 SKIP 都会记进 `out/_gate/skips.json`，`npm test` 结尾统一播报「本次有 N 组用例没跑」；`npm run test:full` 里 SKIP 直接算失败。CI（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）在固定版本 Node 22.23.2 + KiCad 10.0.8 + Freerouting 2.6.0 上跑 `npm run test:full`，生成侧评测 `eval:agent --generate` 放在夜间任务（[`.github/workflows/nightly-eval.yml`](.github/workflows/nightly-eval.yml)），详见 [`docs/CI.md`](docs/CI.md)。
 
 **契约不是文档，是测试**：`pcb-spec.json` 与 `board-ir.json` 是 TS 与 Python 之间唯一的数据通道。`scripts/contract-check.ts` 会从两边的源码里抠出字段名/键名做双向对账，并核对 schema 版本常量——改了 TS 字段没改 Python、或 Python 读了个 TS 没声明的键，都会当场变红。
 

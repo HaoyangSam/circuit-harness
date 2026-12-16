@@ -29,6 +29,9 @@
     "test:footprints": "tsx scripts/footprint-check.ts",
     "test:pcb": "tsx scripts/pcb-layout-check.ts",
     "test:fab": "tsx scripts/fab-package-check.ts",
+    "test:toolchain": "tsx scripts/toolchain-check.ts",
+    "test:golden-pcb": "tsx scripts/golden-pcb-check.ts",
+    "eval:agent": "tsx scripts/agent-eval.ts",
     "test:registry": "tsx scripts/rules-registry-check.ts",
     "test:library": "tsx scripts/library-invariant-check.ts",
     "test:types": "tsc -p tsconfig.check.json",
@@ -55,6 +58,9 @@
     "@types/node": "^22.7.4",
     "tsx": "^4.19.1",
     "typescript": "^5.6.2"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
 
