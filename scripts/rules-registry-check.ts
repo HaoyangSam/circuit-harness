@@ -8,8 +8,9 @@
  *   3. 打印覆盖度报表（哪些规则有正反例、哪些一条用例都没有）。
  *
  * `--doc` 会把报表写成 docs/RULES.md。
+ * `--check` 除了做上面的对账，还核对 docs/RULES.md 是否与注册表同步（纳入 npm test 门禁）。
  */
-import { readFileSync, readdirSync, writeFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import {
   RULES,
@@ -88,7 +89,11 @@ console.log(`\n下一个可用编号：${nextFreeRuleId("ERC")}`);
 const gapsId = unusedGaps("ERC");
 if (gapsId.length) console.log(`历史空洞（不建议回填）：${gapsId.join(" ")}`);
 
-if (process.argv.includes("--doc")) {
+const wantDoc = process.argv.includes("--doc");
+const wantCheck = process.argv.includes("--check");
+
+/** docs/RULES.md 的完整文本（唯一渲染函数：--doc 写盘与 --check 比对共用，避免两份逻辑漂移） */
+function renderRulesDoc(): string {
   const lines: string[] = [];
   lines.push("# 规则清单");
   lines.push("");
@@ -129,8 +134,25 @@ if (process.argv.includes("--doc")) {
     lines.push("");
     lines.push(cov.gaps.map((r) => `- **${r.id}** ${r.title}`).join("\n"));
   }
-  writeFileSync("docs/RULES.md", lines.join("\n") + "\n", "utf8");
+  return lines.join("\n") + "\n";
+}
+
+if (wantDoc) {
+  writeFileSync("docs/RULES.md", renderRulesDoc(), "utf8");
   console.log("\n已写出 docs/RULES.md");
 }
 
-process.exitCode = problems.length === 0 ? 0 : 1;
+if (wantCheck) {
+  const docPath = "docs/RULES.md";
+  const expected = renderRulesDoc();
+  const actual = existsSync(docPath) ? readFileSync(docPath, "utf8").replace(/\r\n/g, "\n") : "";
+  if (actual !== expected) {
+    console.log(`FAIL docs/RULES.md 已过期：注册表现在是 ${cov.total} 个编号（已实现 ${cov.live} / 计划中 ${cov.planned}）。`);
+    console.log("     运行 `npm run rules:doc` 重新生成，别手改。");
+    process.exitCode = 1;
+  } else {
+    console.log(`PASS docs/RULES.md 与注册表一致（${cov.total} 个编号 / 已实现 ${cov.live}）`);
+  }
+}
+
+process.exitCode = problems.length === 0 && process.exitCode !== 1 ? 0 : 1;

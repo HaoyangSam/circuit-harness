@@ -44,4 +44,14 @@ jobs:
           CIRCUIT_PROVIDER: ${{ vars.CIRCUIT_PROVIDER || 'openai' }}
           CIRCUIT_API_BASE: ${{ vars.CIRCUIT_API_BASE || 'https://api.openai.com/v1' }}
           CIRCUIT_MODEL: ${{ vars.CIRCUIT_MODEL || 'gpt-4o-mini' }}
-        run: npm run eval:agent -- --generate
+        run: npm run eval:agent -- --generate --suite=all --out=out/eval/nightly.json
+
+      - name: Upload eval results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-eval-${{ github.run_id }}
+          path: |
+            out/eval/nightly.json
+            out/eval/misses.json
+          if-no-files-found: ignore

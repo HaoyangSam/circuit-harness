@@ -28,6 +28,8 @@ export interface Issue {
   title: string;
   detail: string;
   anchor: IssueAnchor;
+  /** 结构化器件料号：例如 ERC002 里模型写错/库里没有的 part id；不要靠解析 detail 文案拿它 */
+  partId?: string;
   /** 给用户看的修改建议 */
   hint?: string;
   /** 结构化修复动作，供自动修复器消费 */

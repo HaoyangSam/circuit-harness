@@ -37,13 +37,29 @@ function slug(text: string, max = 16): string {
 }
 
 function stamp(d = new Date()): string {
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+  const p = (n: number, w = 2) => String(n).padStart(w, "0");
+  // 带毫秒：同一秒内同需求的并发请求不再撞目录；再用独占 mkdir 兜底同毫秒碰撞
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(
+    d.getSeconds(),
+  )}-${p(d.getMilliseconds(), 3)}`;
 }
 
 export function openSession(meta: SessionMeta, root = "out/sessions"): Session {
-  const dir = resolve(root, `${stamp()}-${slug(meta.prompt)}`);
-  mkdirSync(dir, { recursive: true });
+  mkdirSync(root, { recursive: true });
+  const base = resolve(root, `${stamp()}-${slug(meta.prompt)}`);
+  let dir = base;
+  for (let suffix = 1; ; suffix++) {
+    try {
+      mkdirSync(dir, { recursive: false });
+      break;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === "EEXIST") {
+        dir = `${base}-${suffix}`;
+        continue;
+      }
+      throw e;
+    }
+  }
   writeFileSync(
     join(dir, "meta.json"),
     JSON.stringify({ ...meta, startedAt: new Date().toISOString() }, null, 2) + "\n",

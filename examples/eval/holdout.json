@@ -1,0 +1,73 @@
+{
+  "note": "独立 holdout 评测集：不从 examples/ 里已跑通的设计倒推，用来检验泛化与「看起来合法但选错料」。每条改写措辞，部分故意不写全必需小件（考验是否自己补齐），并给相近型号/阻值陷阱的 forbid 列表。holdout 只用于评测，不作为例子回归夹具。",
+  "cases": [
+    {
+      "id": "h-led-12v",
+      "prompt": "机柜里只有 12V，用两针端子引进来，面板上焊一颗 0805 红色 LED 做电源指示，亮度压到 1mA 左右（限流电阻按 12V 算，别用 220R 那档），入口并一颗 100nF 去耦。",
+      "expect": ["HDR-1X02", "LED-0805", "R-0402-10K", "C-0402-100N"],
+      "forbid": ["R-0402-220R"],
+      "tags": ["paraphrase", "wrong-value-trap"]
+    },
+    {
+      "id": "h-ldo-lowpower",
+      "prompt": "把 5V 总线降到 3.3V 给低功耗传感器供电，选带使能脚的小封装 LDO（不要 SOT-223 那种大块头），输入输出各 1uF 陶瓷，EN 通过 10k 上拉到输入，电源和地引到 2.54mm 排针。",
+      "expect": ["LDO-ME6212C33", "C-0603-1U", "R-0402-10K", "HDR-1X02"],
+      "forbid": ["AMS1117-3.3"],
+      "tags": ["paraphrase", "wrong-model-trap"]
+    },
+    {
+      "id": "h-ldo-1a",
+      "prompt": "5V 转 3.3V 要给后级留 800mA 余量，用能扛 1A 的 SOT-223 稳压器，输入输出各一颗 10uF 储能，输入输出和地都引到两针端子上。",
+      "expect": ["AMS1117-3.3", "C-0603-10U", "HDR-1X02"],
+      "forbid": ["LDO-ME6212C33"],
+      "tags": ["paraphrase", "wrong-model-trap"]
+    },
+    {
+      "id": "h-i2c-4k7",
+      "prompt": "STM32 通过两根线接一个 3.3V 的 I2C 温湿度传感器（地址 0x44），上拉电阻明确用 4.7k 不要 10k，总线走四针排针，传感器电源脚就近加 100nF 去耦。",
+      "expect": ["STM32F103C8T6", "R-0402-4K7", "C-0402-100N", "HDR-1X04"],
+      "forbid": ["R-0402-10K"],
+      "tags": ["paraphrase", "wrong-value-trap"]
+    },
+    {
+      "id": "h-crystal-load",
+      "prompt": "给 STM32F103 配 8MHz 无源晶振，晶振负载电容 20pF（用两颗 33pF 匹配，不要 22pF），晶振和电容要贴近主控，SWD 四针引出。",
+      "expect": ["STM32F103C8T6", "XTAL-8M", "C-0805-33P", "HDR-1X04"],
+      "forbid": ["C-0805-22P"],
+      "tags": ["paraphrase", "wrong-value-trap"]
+    },
+    {
+      "id": "h-usbc-sink",
+      "prompt": "Type-C 16 脚母座受电，CC1/CC2 分别用 5.1k 电阻下拉，VBUS 串一颗肖特基防倒灌，后面并一颗 1uF，再经 3.3V LDO 供后级，输出给四针排针；加一颗 100nF 去耦和电源 LED（220R 限流）。",
+      "expect": ["USB-C-16P", "IMP-0402WGF5101TCE", "D-SCH-B5817W", "C-0603-1U", "LDO-ME6212C33", "LED-0805", "R-0402-220R", "C-0402-100N", "HDR-1X04"],
+      "forbid": ["USB-C-24P"],
+      "tags": ["paraphrase", "wrong-model-trap"]
+    },
+    {
+      "id": "h-reset-boot",
+      "prompt": "STM32 的 NRST 和 BOOT0 处理：复位脚一颗 10k 上拉到 3.3V 加 100nF 到地，BOOT0 通过 100k 下拉到地；两针排针引出 3V3 和 GND 给下载器。",
+      "expect": ["STM32F103C8T6", "R-0402-10K", "C-0402-100N", "R-0402-100K", "HDR-1X02"],
+      "tags": ["hidden-necessary"]
+    },
+    {
+      "id": "h-two-sheet",
+      "prompt": "板子分两页画：电源页做 5V→3.3V（ME6212）和输入输出 10uF，主控页放 ESP32-C3 模组和 I2C 四针接口，两页的 3V3 和 GND 同名相连。",
+      "expect": ["LDO-ME6212C33", "C-0603-10U", "IMP-ESP32-C3-WROOM-02-N4", "HDR-1X04"],
+      "minSheets": 2,
+      "tags": ["multipage", "paraphrase"]
+    },
+    {
+      "id": "h-min-system-hidden",
+      "prompt": "给一颗 STM32F103 做 5V 供电的最小系统，包含 8MHz 晶振、复位按键、SWD 四针口、串口两针口，用 AMS1117 转 3.3V；该补的滤波、去耦、上拉自己补齐。",
+      "expect": ["STM32F103C8T6", "AMS1117-3.3", "XTAL-8M", "C-0805-33P", "SW-PUSH", "HDR-1X04", "HDR-1X02", "C-0603-10U", "C-0402-100N", "R-0402-10K"],
+      "tags": ["hidden-necessary"]
+    },
+    {
+      "id": "h-image-led",
+      "prompt": "照附图搭一个 5V 电源指示灯电路，输入用两针排针，按图里的接线和阻值选件。",
+      "images": ["examples/eval/holdout-led.png"],
+      "expect": ["HDR-1X02", "R-0402-220R", "LED-0805"],
+      "tags": ["image-input"]
+    }
+  ]
+}

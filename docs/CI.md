@@ -42,4 +42,10 @@ Settings → Branches → Branch protection rule → Require status checks）。
 - Secrets：`CIRCUIT_API_KEY`（必填；缺失时夜间任务明确失败，不静默 SKIP）
 - Variables（可选）：`CIRCUIT_PROVIDER`（默认 `openai`）、`CIRCUIT_API_BASE`、`CIRCUIT_MODEL`
 
-本地跑同一条命令：`CIRCUIT_API_KEY=... npm run eval:agent -- --generate`。
+夜间任务实际执行 `npm run eval:agent -- --generate --suite=all --out=out/eval/nightly.json`，
+跑回归集（16 条）+ 独立 holdout（10 条），记录合法率、语义正确率、需求项通过率、错料次数、轮数、token、耗时，
+并把 `out/eval/nightly.json` 与漏召回样本 `out/eval/misses.json` 作为 artifact 上传；基线表见
+[`docs/EVAL_BASELINE.md`](EVAL_BASELINE.md)。
+
+本地跑同一条命令：`npx tsx scripts/agent-eval.ts --generate --suite=all --out=out/eval/last-run.json`
+（需要配置 `CIRCUIT_API_KEY` 等模型环境变量）。

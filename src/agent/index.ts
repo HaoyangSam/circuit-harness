@@ -302,6 +302,11 @@ export function widenHits(hits: PartHit[], errors: Issue[]): PartHit[] {
   const missing = new Set<string>();
   for (const e of errors) {
     if (e.code !== "ERC002") continue;
+    // 优先用 Issue 上的结构化 partId；旧调用方只传 detail 文案时再正则兜底
+    if (e.partId) {
+      missing.add(e.partId);
+      continue;
+    }
     const m = /part "([^"]+)"/.exec(e.detail);
     if (m) missing.add(m[1]);
   }

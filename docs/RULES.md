@@ -2,7 +2,7 @@
 
 > 本文件由 `tsx scripts/rules-registry-check.ts --doc` 从 `src/check/registry.ts` 生成，不要手改。
 
-共 62 个编号：已实现 60，计划中 2。
+共 63 个编号：已实现 61，计划中 2。
 
 ## 已实现
 
@@ -67,6 +67,7 @@
 | DFM-LAYER-001 | 层叠不合理（厚度/铜厚/层数） | 可制造性 | 无 | `tools/pcb_dfm.py` |
 | DFM-DENSITY-001 | 板面密度过高 / 布局拥挤 | 可制造性 | 无 | `tools/pcb_dfm.py` |
 | DFM-GND-001 | 地铺铜不完整（被切碎/有孤岛） | 可制造性 | 无 | `tools/pcb_dfm.py` |
+| DFM-ANT-001 | 天线净空区里有铜/走线/过孔/器件 | 可制造性 | 无 | `tools/pcb_dfm.py` |
 | DFM-GND-002 | 地平面缺少缝合过孔 | 可制造性 | 无 | `tools/pcb_dfm.py` |
 
 ## 已占号、未实现
@@ -118,4 +119,5 @@
 - **DFM-LAYER-001** 层叠不合理（厚度/铜厚/层数）
 - **DFM-DENSITY-001** 板面密度过高 / 布局拥挤
 - **DFM-GND-001** 地铺铜不完整（被切碎/有孤岛）
+- **DFM-ANT-001** 天线净空区里有铜/走线/过孔/器件
 - **DFM-GND-002** 地平面缺少缝合过孔

@@ -98,6 +98,7 @@ export function resolveDesign(design: Design): DesignModel {
           title: "器件不在库中",
           detail: `part "${c.part}" 未命中本地器件库`,
           anchor: { ref: c.ref },
+          partId: c.part,
           hint: cands.length ? `可改用：${cands.join(" / ")}` : "请从器件库中选择已有 part id",
         });
         continue;

@@ -329,8 +329,16 @@ export function importEpro2(file: string): ImportResult {
   if (!pages.length) throw new Error("工程里没有原理图页（SCH_PAGE），无法导入");
 
   const comps: RawComp[] = [];
-  const portVotes: Array<{ page: number; x: number; y: number; name: string }> = [];
-  const labelVotes: Array<{ page: number; x: number; y: number; name: string }> = [];
+  interface NetVote {
+    page: number;
+    x: number;
+    y: number;
+    name: string;
+    scope: "local" | "global";
+  }
+  // 电源/地端口天然全局；普通网络标签只在本页有效；全局标签/GLOBAL_LABEL 才跨页合并
+  const portVotes: NetVote[] = [];
+  const labelVotes: NetVote[] = [];
   const dsu = new Dsu();
   const seenRefs = new Set<string>();
   let portCount = 0;
@@ -374,18 +382,19 @@ export function importEpro2(file: string): ImportResult {
         [Number(p.startX ?? 0), Number(p.startY ?? 0)],
         [Number(p.endX ?? 0), Number(p.endY ?? 0)],
       ] as Array<[number, number]>) {
-        labelVotes.push({ page: pageIdx, x, y, name: net });
+        labelVotes.push({ page: pageIdx, x, y, name: net, scope: "global" });
       }
     }
 
     // 2) 独立网络标签（不同版本的立创工程记录名不一）
+    // NET_LABEL / NETFLAG 是页内局部标签；GLOBAL_LABEL 才跨页同名合并。
     for (const r of recs) {
       if (!/^(NET_?LABEL|NETFLAG|NET_FLAG|GLOBAL_?LABEL)$/i.test(r.type)) continue;
       const p = r.payload ?? {};
       const name = String(p.net ?? p.name ?? p.value ?? p.text ?? "").trim();
       const x = Number(p.x ?? p.startX ?? 0);
       const y = Number(p.y ?? p.startY ?? 0);
-      if (name) labelVotes.push({ page: pageIdx, x, y, name });
+      if (name) labelVotes.push({ page: pageIdx, x, y, name, scope: /^GLOBAL/i.test(r.type) ? "global" : "local" });
     }
 
     // 3) 实例
@@ -420,7 +429,7 @@ export function importEpro2(file: string): ImportResult {
         const pin = sym?.pins[0];
         if (pin && name) {
           const [dx, dy] = transformPin(pin.x, pin.y, rotation, mirror);
-          portVotes.push({ page: pageIdx, x: x + dx, y: y + dy, name });
+          portVotes.push({ page: pageIdx, x: x + dx, y: y + dy, name, scope: "global" });
         }
         continue;
       }
@@ -430,7 +439,7 @@ export function importEpro2(file: string): ImportResult {
         continue;
       }
       if (seenRefs.has(designator)) {
-        warnings.push(`位号 ${designator} 在多页里重复出现，只保留第一处`);
+        warnings.push(`位号 ${designator} 重复出现（可能是多 unit 符号或重复实例），只保留第一处`);
         skipped++;
         continue;
       }
@@ -514,53 +523,90 @@ export function importEpro2(file: string): ImportResult {
   //    短折线把端口接到引脚），端口写在哪个端点上都属于同一个网络。按点存的话，
   //    pin 吸附到 A 点、端口吸附到同一根线的 B 点——票就丢了，网名退化成 N$8 这种自动名，
   //    同名合并也跟着失效。真实工程（EDA-Pager）里 GND 就是这么丢的。
-  const anchors = new Map<string, Map<string, number>>(); // 根 → 网名 → 票数
-  const vote = (page: number, x: number, y: number, name: string) => {
+  const anchors = new Map<string, Map<string, { count: number; global: boolean }>>(); // 根 → 网名 → 票数/是否全局
+  const vote = (page: number, x: number, y: number, name: string, scope: NetVote["scope"]) => {
     const key = grid.near(page, x, y, 2);
     if (!key) return;
     const root = dsu.find(key);
-    const bag = anchors.get(root) ?? new Map<string, number>();
-    bag.set(name, (bag.get(name) ?? 0) + 1);
+    const bag = anchors.get(root) ?? new Map<string, { count: number; global: boolean }>();
+    const cur = bag.get(name) ?? { count: 0, global: false };
+    cur.count++;
+    if (scope === "global") cur.global = true;
+    bag.set(name, cur);
     anchors.set(root, bag);
   };
-  for (const v of [...portVotes, ...labelVotes]) vote(v.page, v.x, v.y, v.name);
+  for (const v of [...portVotes, ...labelVotes]) vote(v.page, v.x, v.y, v.name, v.scope);
 
   // 6) 汇总成网络
   interface NetDraft {
     nodes: Set<string>;
-    votes: Map<string, number>;
+    votes: Map<string, { count: number; global: boolean }>;
+    page?: number;
   }
   const nets = new Map<string, NetDraft>(); // 根 → 草稿
   const rootOf = (key: string) => dsu.find(key);
   const draftOf = (root: string): NetDraft => {
-    const d = nets.get(root) ?? { nodes: new Set<string>(), votes: new Map<string, number>() };
+    const d = nets.get(root) ?? { nodes: new Set<string>(), votes: new Map<string, { count: number; global: boolean }>() };
     nets.set(root, d);
     return d;
   };
-  for (const [pin, key] of pinKey) draftOf(rootOf(key)).nodes.add(pin);
+  for (const [pin, key] of pinKey) {
+    const d = draftOf(rootOf(key));
+    d.nodes.add(pin);
+    if (d.page === undefined) d.page = Number(key.split("@")[0]);
+  }
   for (const [root, bag] of anchors) {
     if (!nets.has(root)) continue; // 没挂任何引脚的空导线，票不计
     const v = draftOf(root).votes;
-    for (const [name, n] of bag) v.set(name, (v.get(name) ?? 0) + n);
+    for (const [name, info] of bag) {
+      const cur = v.get(name) ?? { count: 0, global: false };
+      cur.count += info.count;
+      cur.global = cur.global || info.global;
+      v.set(name, cur);
+    }
   }
 
-  // 7) 命名 + 同名合并（跨页/跨段的同名网络本来就是一回事）
-  const named = new Map<string, { nodes: Set<string>; voltage?: number; klass: NetClass }>();
+  // 7) 命名 + 同名合并：
+  //    全局网名（电源/地端口、GLOBAL_LABEL、导线 NET 属性）跨页合并；
+  //    页内局部标签（NET_LABEL/NETFLAG）只在同一页按同名合并，不同页同名也不短接。
+  interface NamedNet {
+    name: string;
+    local: boolean;
+    page: number;
+    nodes: Set<string>;
+    voltage?: number;
+    klass: NetClass;
+  }
+  const named = new Map<string, NamedNet>();
   let auto = 0;
   for (const d of nets.values()) {
     if (!d.nodes.size) continue;
-    const best = [...d.votes.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
-    const name = best ?? `N$${++auto}`;
+    const best = [...d.votes.entries()].sort((a, b) => b[1].count - a[1].count || a[0].localeCompare(b[0]))[0];
+    const name = best?.[0] ?? `N$${++auto}`;
     if (d.votes.size > 1) {
       // 同一坨导线挂了多个网名 = 短路，或者前一个名字写错了；如实报出来，不悄悄合并
       warnings.push(`同一处导线挂了多个网名：${[...d.votes.keys()].join(" / ")}，按 ${name} 处理`);
     }
+    const isGlobal = best ? best[1].global : true;
+    const page = d.page ?? 0;
+    const groupKey = best ? (isGlobal ? `global:${name}` : `local:${page}:${name}`) : `auto:${name}`;
     const cls = netClassOf(name);
-    const entry = named.get(name) ?? { nodes: new Set<string>(), voltage: cls.voltage, klass: cls.class };
+    const entry = named.get(groupKey) ?? { name, local: !isGlobal, page, nodes: new Set<string>(), voltage: cls.voltage, klass: cls.class };
     for (const n of d.nodes) entry.nodes.add(n);
-    named.set(name, entry);
+    named.set(groupKey, entry);
   }
-  const singles = [...named.entries()].filter(([, n]) => n.nodes.size === 1).map(([name]) => name);
+  const baseNameCounts = new Map<string, number>();
+  for (const n of named.values()) baseNameCounts.set(n.name, (baseNameCounts.get(n.name) ?? 0) + 1);
+  const usedOutNames = new Set<string>();
+  const finalNets = [...named.values()].map((n) => {
+    let outName = n.name;
+    if (n.local && (baseNameCounts.get(n.name) ?? 0) > 1) outName = `${n.name}@P${n.page + 1}`;
+    let i = 2;
+    while (usedOutNames.has(outName)) outName = `${n.name}@P${n.page + 1}_${i++}`;
+    usedOutNames.add(outName);
+    return { ...n, outName };
+  });
+  const singles = finalNets.filter((n) => n.nodes.size === 1).map((n) => n.outName);
 
   // 8) 器件匹配
   const parts = allParts();
@@ -584,11 +630,11 @@ export function importEpro2(file: string): ImportResult {
     }
   }
 
-  const netsOut: Design["nets"] = [...named.entries()]
-    .map(([name, n]) => ({
-      name,
+  const netsOut: Design["nets"] = finalNets
+    .map((n) => ({
+      name: n.outName,
       class: n.klass,
-      local: false,
+      local: n.local,
       ...(n.voltage !== undefined ? { voltage: n.voltage } : {}),
       nodes: [...n.nodes]
         .map((k) => {

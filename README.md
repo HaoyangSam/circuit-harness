@@ -1,6 +1,6 @@
 # circuit-harness
 
-从「器件 + 网络」这一层意图，生成能打开、能下单、能检查的 EDA 产物。核心是一条纪律：
+从「器件 + 网络」这一层意图，生成**可导入、可检查、可复现**的 EDA 产物（目标如此；「能下单」目前只到制造包自检，还没有经过真实打样验证）。核心是一条纪律：
 
 > **Design IR 是唯一真相源。模型只描述电路，不产出任何坐标和图形。**
 
@@ -10,7 +10,7 @@
 
 当前**唯一主产品**是黄金路径：
 
-> **≤ 50 器件、两层、单板：从 Design IR 自动布局/布线/收尾/DFM，产出能下单的制造包，并写回可在立创 EDA / KiCad 打开的工程。**
+> **≤ 50 器件、两层、单板：从 Design IR 自动布局/布线/收尾/DFM，产出制造包（未经真实打样验证），并写回可在立创 EDA / KiCad 打开的工程。**
 
 其余能力按定位管理，不和主线抢排期：
 
@@ -25,7 +25,7 @@
 
 | 能力 | 状态 | 说明 |
 | --- | --- | --- |
-| 设计 IR 解析与校验 | 可用 | 器件/网络/多页/多板/复用块/总线对象，36 条已实现规则 |
+| 设计 IR 解析与校验 | 可用 | 器件/网络/多页/多板/复用块/总线对象；规则数量与清单只维护一份，见 [`docs/RULES.md`](docs/RULES.md)（自动生成） |
 | SVG 原理图、框图、引脚表、复刻手册 | 可用 | 纯代码渲染，无外部依赖 |
 | KiCad 原理图 / PCB 导出 | 可用 | 需要 KiCad 的 Python（pcbnew） |
 | 立创 EDA `.epro2` 导出 | 可用，需人工确认 | 原理图页 + 板框 + 焊盘 + 走线 + 铺铜写回 |
@@ -51,11 +51,15 @@ npm test
 npx tsx src/cli.ts pcb examples/golden-path.json --out out/golden --route
 ```
 
-21 器件 / 12 网络 / 66×33mm 两层板，实测 KiCad DRC 0 错误 0 警告 0 未连接，
+21 器件 / 12 网络 / 70.48×30.30mm 两层板，实测 KiCad DRC 0 错误 0 警告 0 未连接，
 全流程约 100 秒。数字和复现命令都在 [`docs/GOLDEN_PATH.md`](docs/GOLDEN_PATH.md)。
 
-产物在 `--out` 目录：`schematic.svg`、`bom.csv`、`pinout.md`、`kicad/`；加 `--kicad` 出 KiCad 工程，
-`pcb` 命令额外出 `fab/`（Gerber/钻孔/BOM/CPL/manifest/zip）和 `.epro2`（可用 `--no-epro2` 关掉）。
+产物在 `--out` 目录：`schematic.svg`、`block.svg`、`bom.csv`/`bom.md`、`pin-table.md`、`net-table.md`、
+`checks.md`、`guide.md`、`report.html`，以及直接写在根目录的 KiCad 文件（`design.kicad_sch`、`design.kicad_pro`、
+`harness.kicad_sym`、`sym-lib-table`、`design.net`）。`--kicad` 的真实作用是读回刚生成的 KiCad 原理图并跑
+**KiCad 官方校验**（解析 + 官方 ERC），不负责生成 KiCad 工程。`pcb` 命令额外写出 `gerbers/`、`fab.zip`、
+`bom-jlcpcb.csv`、`cpl-jlcpcb.csv`、`manufacturing.json`、`run-manifest.json` 和立创原生工程 `lceda-*.epro2`
+（可用 `--no-epro2` 关掉）。
 
 ### 外部依赖
 
@@ -89,28 +93,34 @@ circuit serve              # 起本地网页
 ## 测试与门禁
 
 ```bash
-npm test              # 快速层：类型检查 + 21 组回归，不需要人工干预
+npm test              # 快速层：类型检查 + 全量快速回归（含文档新鲜度、provenance、导入夹具），不需要人工干预
 npm run test:full     # 发布门禁（合并/发版硬门槛）：固定工具链版本 + STRICT=1（SKIP 即失败）+ 黄金路径 PCB 回归
 npm run test:toolchain # 核对 Node / KiCad / Freerouting 是否等于 tools/toolchain.json
 npm run test:golden-pcb # 黄金路径真跑 Freerouting + DRC + 制造包 + DFM/几何（约 2 分钟）
 npm run test:contract # 单独跑跨语言契约（TS 字段 ↔ Python 读的键 ↔ 磁盘 JSON）
 npm run test:roundtrip # 单独跑 .epro2 往返（写出去的要能读回来）
-npm run test:import   # 导入往返：IR → .epro2 → IR，器件/网络必须无损
+npm run test:import   # 导入往返：IR → .epro2 → IR + 旋转/镜像/局部网名/重复位号夹具
 npm run test:golden   # 黄金路径快照：21 份产物 + .epro2 逐份记账，改坏了当场指出第几行
 npm run golden:update # 确认改动是有意的之后，重刷快照夹具（要人眼过 diff）
 npm run test:boardir  # 板级 IR 来源核对：旧板的 board-ir.json 必须被拒绝
-npm run test:agent    # 器件检索召回率 + 提示词体积（不需模型）
+npm run test:agent    # 回归 + holdout 检索召回率 + 提示词体积（不需模型；漏召回写 out/eval/misses.json）
 npm run test:transport # 模型传输层：超时/重试/取消/token 记账（本地假供应商）
 npm run test:patch    # 补丁引擎：各 op 正常/异常、悬空节点、跨网抢引脚
 npm run test:converge # 收敛链路：坏设计 → 补丁修复 → 好设计，含会话落盘
-npm run eval:agent -- --generate   # 生成质量：合法率、用料符合、轮数、token、耗时（要真模型）
+npm run test:session  # 会话目录并发防碰撞 + ERC002 结构化 partId
+npm run eval:agent -- --generate   # 生成质量：合法率/语义正确率/轮数/token/耗时（要真模型）
 npm run rules:doc     # 从规则注册表生成 docs/RULES.md
+npm run rules:doc:check # 检查 docs/RULES.md 是否过期（已纳入 npm test）
+npm run library:provenance # 重新生成 docs/LIBRARY_PROVENANCE.md 与 docs/library-provenance.json
+npm run library:provenance:check # 检查器件库来源清单是否过期（已纳入 npm test）
 ```
 
 **生成侧为什么要单独评测**：改提示词或换模型时，唯一靠得住的是同一批需求的实测数字。
-`examples/eval/cases.json` 里 16 条用例的期望器件是从已跑通的示例设计倒推的；
-不配模型时脚本只跑检索与体积，配置后加 `--generate` 才真调模型，
-报「合法率 / 用料符合 / 平均轮数 / 平均 token / 平均耗时」五项，没配模型就记 SKIP，不会假装跑过。
+`examples/eval/cases.json` 的 16 条是回归集（期望器件从已跑通示例倒推，门禁平均召回 ≥ 90%），
+`examples/eval/holdout.json` 的 10 条是独立 holdout（改写措辞、隐藏必需小件、相近型号/阻值 `forbid` 陷阱、图片输入、多页）；
+不配模型时脚本跑两套检索与体积，并把漏召回样本写到 `out/eval/misses.json`；配置模型后加 `--generate` 才真调模型，
+报「合法率 / 语义正确率 / 需求项通过率 / 错料次数 / 平均轮数 / 平均 token / 平均耗时」，明细写 `out/eval/last-run.json`，
+没配模型就记 SKIP，不会假装跑过；真实模型基线表模板见 [`docs/EVAL_BASELINE.md`](docs/EVAL_BASELINE.md)。
 
 **「绿」的诚实性**：以前缺 KiCad 的机器上，PCB/制造包/连通性三组用例会打印 SKIP 然后退出 0，看起来全过其实没跑。现在每个 SKIP 都会记进 `out/_gate/skips.json`，`npm test` 结尾统一播报「本次有 N 组用例没跑」；`npm run test:full` 里 SKIP 直接算失败。CI（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）在固定版本 Node 22.23.2 + KiCad 10.0.8 + Freerouting 2.6.0 上跑 `npm run test:full`，生成侧评测 `eval:agent --generate` 放在夜间任务（[`.github/workflows/nightly-eval.yml`](.github/workflows/nightly-eval.yml)），详见 [`docs/CI.md`](docs/CI.md)。
 
