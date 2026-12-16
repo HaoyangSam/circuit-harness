@@ -117,7 +117,7 @@
 
 ## 五、工程与安全
 
-- **`web/index.html` 是 977 行单文件**，内联 JS 无构建、无类型检查；多处用 `innerHTML` 拼接模型/服务端内容。
+- **`web/` 是无构建的原生前端**（`index.html` + `app.css` + `app.js`，无类型检查）；动态 DOM 已改为 `textContent`/`createElement`，不再用 `innerHTML` 拼接模型/服务端内容；生成结果仍由 `/api/build` 响应驱动，刷新页面不会自动恢复上次项目。
 - **`src/server.ts` 无鉴权**（现已默认只监听 `127.0.0.1`，但接口本身没有身份校验）。
 - **`data/models.json` 明文存 API Key**（已 gitignore，但仍是明文落盘）。
 - **`runChecks` 是 567 行的单个大函数**；`epru.ts`、`cli.ts` 也在 500~1500 行量级。

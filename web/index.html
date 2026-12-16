@@ -1,1049 +1,278 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>circuit-harness · 电路设计 Agent</title>
-<style>
-  :root{
-    --bg:#F7F8FA; --panel:#FFFFFF; --ink:#0F172A; --muted:#667085; --line:#E4E7EC;
-    --accent:#0B6B3A; --accent-soft:#E8F5EE; --ok:#067647; --warn:#B54708; --err:#B42318;
-    --info:#175CD3; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column;
-       font:14px/1.6 "Inter","PingFang SC",system-ui,-apple-system,"Segoe UI",sans-serif}
-  header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
-         border-bottom:1px solid var(--line);flex:none}
-  .brand{font-weight:700;letter-spacing:.2px;margin-right:6px}
-  .brand span{color:var(--accent)}
-  .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border:1px solid var(--line);
-        border-radius:999px;font-size:12px;color:var(--muted);background:#FAFAFB;white-space:nowrap}
-  .chip b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
-  .chip.err{color:var(--err);border-color:#F3C0BB;background:#FDF3F2}
-  .chip.warn{color:var(--warn);border-color:#F5D6B8;background:#FEF7F0}
-  .chip.ok{color:var(--ok);border-color:#B9E3CB;background:#F1F9F4}
-  .spacer{flex:1}
-  button{font:inherit;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);
-         padding:6px 13px;cursor:pointer;transition:.15s}
-  button:hover{border-color:#C6CBD4}
-  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
-  button.primary:hover{background:#08532D}
-  button:disabled{opacity:.55;cursor:progress}
-  button.ghost{border-color:transparent;background:transparent;color:var(--muted)}
-  button.ghost:hover{background:#F2F4F7;border-color:transparent}
-
-  main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(420px,44%);min-height:0}
-  .thread{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--bg)}
-  .msgs{flex:1;overflow:auto;padding:22px max(18px,6vw) 8px}
-  .msg{max-width:760px;margin:0 auto 18px}
-  .msg.user{display:flex;justify-content:flex-end}
-  .msg.user .bubble{background:var(--accent);color:#fff;padding:9px 14px;border-radius:12px 12px 3px 12px;
-                    max-width:82%;white-space:pre-wrap;box-shadow:0 2px 8px rgba(11,107,58,.18)}
-  .msg.bot .bubble{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 16px}
-  .welcome{max-width:760px;margin:14vh auto 0;text-align:center;color:var(--muted)}
-  .welcome h1{font-size:20px;color:var(--ink);margin:0 0 8px;font-weight:700}
-  .welcome p{margin:0 0 18px;font-size:13px}
-  .presets{display:grid;gap:8px;max-width:520px;margin:0 auto}
-  .presets button{text-align:left;padding:10px 13px;font-size:13px;border-radius:10px}
-  .presets button b{display:block;font-weight:600;margin-bottom:1px}
-  .presets button span{color:var(--muted);font-size:12px}
-
-  .run-head{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-bottom:8px}
-  .run-head .meta{margin-left:auto;font-size:11.5px;color:var(--muted);font-weight:400}
-  .dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--info)}
-  .dot.ok{background:var(--ok)} .dot.err{background:var(--err)} .dot.warn{background:#DC6803}
-  .dot.pulse{animation:pulse 1.1s infinite}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-  .rounds{list-style:none;margin:0 0 10px;padding:0 0 0 2px;font-size:12.5px;color:var(--muted)}
-  .rounds li{padding:3px 0 3px 14px;position:relative}
-  .rounds li::before{content:"";position:absolute;left:2px;top:10px;width:4px;height:4px;border-radius:50%;background:#C6CBD4}
-  .rounds li.bad::before{background:#F0A58A}
-  .rounds li.good::before{background:#7CC29B}
-  .rounds li .code{font:11px var(--mono);background:#F2F4F7;padding:1px 5px;border-radius:4px;margin-right:5px;color:#475467}
-  .summary{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px}
-  .issues-inline{display:grid;gap:7px;margin:2px 0 10px}
-  .issue{border:1px solid var(--line);border-left:3px solid #F0A58A;border-radius:8px;padding:8px 11px;background:#FFFCFB}
-  .issue.info{border-left-color:#9DC0F5;background:#FBFDFF}
-  .issue .t{font-size:12.5px;font-weight:600;display:flex;gap:7px;align-items:baseline}
-  .issue .d{font-size:12px;color:var(--muted);margin-top:2px}
-  .issue .h{font-size:12px;color:var(--info);margin-top:2px}
-  .run-actions{display:flex;gap:8px;flex-wrap:wrap}
-  .run-actions button{font-size:12.5px;padding:5px 11px}
-
-  .composer{flex:none;padding:12px max(18px,6vw) 16px;background:linear-gradient(180deg,rgba(247,248,250,0),var(--bg) 24%)}
-  .composer .box{max-width:760px;margin:0 auto;background:var(--panel);border:1px solid var(--line);
-                 border-radius:14px;padding:10px 12px;box-shadow:0 6px 20px rgba(16,24,40,.06)}
-  .composer textarea{width:100%;border:0;outline:none;resize:none;font:14px/1.6 inherit;color:var(--ink);
-                     background:transparent;min-height:44px;max-height:180px;padding:2px 2px 6px}
-  .composer .bar{display:flex;align-items:center;gap:8px;border-top:1px solid #F2F4F7;padding-top:8px}
-  .composer select{font:12.5px inherit;padding:4px 7px;border:1px solid var(--line);border-radius:7px;background:#fff}
-  .composer .hint{font-size:11.5px;color:var(--muted)}
-  .composer .toggle{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer}
-  .composer .toggle input{accent-color:var(--accent)}
-  .intake{display:grid;gap:12px;margin:4px 0 10px}
-  .intake .q{display:grid;gap:6px}
-  .intake .qt{font-size:13px;font-weight:600}
-  .intake .opts{display:flex;flex-wrap:wrap;gap:6px}
-  .intake .opt{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--ink);
-               border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer;background:#fff}
-  .intake .opt:hover{border-color:#C6CBD4}
-  .intake .opt input{accent-color:var(--accent)}
-  .intake .other{font:12.5px/1.4 inherit;padding:6px 10px;border:1px solid var(--line);border-radius:8px;width:100%}
-  .intake .row{display:flex;align-items:center;gap:10px;padding:0}
-  .intake .done{display:grid;gap:4px;font-size:12px;color:var(--muted);border-left:2px solid #B9E3CB;
-                padding:2px 0 2px 10px;margin-bottom:4px}
-  .intake .done b{color:var(--ink);font-weight:600}
-  .composer .send{margin-left:auto}
-
-  /* 附件 */
-  .attach{display:flex;flex-wrap:wrap;gap:6px;max-width:760px;margin:0 auto 6px}
-  .attach:empty{display:none}
-  .att{display:inline-flex;align-items:center;gap:6px;font-size:12px;border:1px solid var(--line);
-       background:#fff;border-radius:999px;padding:3px 9px;color:var(--ink);max-width:280px}
-  .att .kind{font-size:10px;padding:0 4px;border-radius:4px;background:#F2F4F7;color:var(--muted)}
-  .att .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .att .rm{border:0;background:transparent;color:var(--muted);padding:0;cursor:pointer;font-size:14px;line-height:1}
-  .att .rm:hover{color:var(--err)}
-  .att.uploading{opacity:.6}
-  .att.bad{border-color:#F3C0BB;background:#FDF3F2;color:var(--err)}
-  .att.bad .kind{background:#FBE4E1;color:var(--err)}
-  .user-atts{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-  .user-att{font-size:11px;background:rgba(255,255,255,.2);border-radius:999px;padding:1px 7px}
-  button.icon-btn{padding:3px 10px;font-size:15px;line-height:1.2;color:var(--muted);border-color:var(--line)}
-  button.icon-btn:hover{color:var(--ink)}
-
-  aside{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
-  .tabs{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line);background:#FAFAFB;flex:none}
-  .tab{padding:5px 11px;border-radius:7px;font-size:12.5px;color:var(--muted);cursor:pointer;border:1px solid transparent}
-  .tab.active{background:#fff;border-color:var(--line);color:var(--ink);font-weight:600}
-  .sheet-sel{margin-left:auto;padding:4px 8px;border-radius:7px;border:1px solid var(--line);background:#fff;
-             font-size:12px;color:var(--ink);max-width:180px}
-  .stage{position:relative;flex:1;min-height:0;overflow:hidden;background:
-         radial-gradient(circle at 1px 1px,#E9EBEF 1px,transparent 0) 0 0/18px 18px,#FCFCFD}
-  .stage img{transform-origin:0 0;position:absolute;top:0;left:0;cursor:grab;background:#fff;
-             box-shadow:0 2px 18px rgba(16,24,40,.08);display:none}
-  .stage .empty{display:flex;height:100%;align-items:center;justify-content:center;color:var(--muted);
-                font-size:13px;text-align:center;padding:24px;line-height:1.8}
-  .zoombar{position:absolute;right:12px;bottom:12px;display:flex;gap:6px;background:#fff;
-           border:1px solid var(--line);border-radius:9px;padding:4px;z-index:3}
-  .zoombar button{padding:3px 9px;border:0;background:transparent;font-size:13px}
-  .zoombar button:hover{background:#F2F4F7}
-  .guide{position:absolute;inset:0;overflow:auto;background:#fff;display:none}
-  .guide pre{margin:0;padding:18px 20px;font:12.5px/1.75 var(--mono);white-space:pre-wrap;color:#1D2939}
-  .ir{position:absolute;inset:0;display:none;flex-direction:column;background:#fff}
-  .ir textarea{flex:1;border:0;outline:none;resize:none;padding:14px 16px;font:12px/1.62 var(--mono);
-               background:#FCFCFD;color:#1D2939}
-  .ir .row{display:flex;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid var(--line);flex-wrap:wrap}
-  .files{flex:none;display:flex;flex-wrap:wrap;gap:6px;padding:9px 11px;border-top:1px solid var(--line);
-         max-height:118px;overflow:auto}
-  .files a{font-size:11.5px;color:var(--accent);text-decoration:none;border:1px solid var(--accent-soft);
-           background:var(--accent-soft);padding:3px 8px;border-radius:999px}
-  .files a:hover{background:#D8EADD}
-  .files:empty{display:none}
-  .badge{font-size:11px;padding:1px 7px;border-radius:999px;background:#F2F4F7;color:var(--muted)}
-
-  dialog{border:1px solid var(--line);border-radius:14px;padding:0;width:460px;max-width:92vw;
-         box-shadow:0 18px 48px rgba(16,24,40,.18)}
-  dialog::backdrop{background:rgba(16,24,40,.28)}
-  dialog h3{margin:0;padding:13px 18px;font-size:14px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
-  .fields{padding:14px 18px;display:grid;gap:11px}
-  .fields label{display:grid;gap:5px;font-size:12px;color:var(--muted)}
-  .fields input,.fields select{font:13px/1.4 inherit;padding:7px 10px;border:1px solid var(--line);
-         border-radius:8px;background:#fff;color:var(--ink);width:100%}
-  .fields .inline{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink)}
-  .fields .inline input{width:auto}
-  .hint-line{padding:0 18px 10px;font-size:12px;color:var(--muted);min-height:16px}
-  .hint-line.err{color:var(--err)} .hint-line.ok{color:var(--ok)}
-  dialog .row{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line);align-items:center}
-
-  @media (max-width:1080px){
-    main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 46vh}
-    .thread{border-right:0;border-bottom:1px solid var(--line)}
-    .stage{min-height:200px}
-  }
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>circuit·harness · 电路设计工作台</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2318794e'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='11' font-weight='700' text-anchor='middle' fill='white'%3ECH%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/app.css" />
 </head>
 <body>
-<header>
-  <div class="brand">circuit<span>·</span>harness</div>
-  <span class="chip" id="chipModel">模型 <b>未配置</b></span>
-  <span class="chip" id="chipParts">器件 <b>–</b></span>
-  <span class="chip" id="chipErr">错误 <b>–</b></span>
-  <div class="spacer"></div>
-  <button class="ghost" id="btnExample">载入示例</button>
-  <button class="ghost" id="btnNew">新会话</button>
-  <button id="btnModel">模型设置</button>
-</header>
-
-<main>
-  <section class="thread">
-    <div class="msgs" id="msgs">
-      <div class="welcome" id="welcome">
-        <h1>描述需求，我来出原理图</h1>
-        <p>模型出稿 → 电气自检 → 错误回灌重写 → 通过后出图，并生成立创 EDA 工程。</p>
-        <div class="presets">
-          <button data-prompt="5V 输入 LED 指示灯，含限流电阻与去耦电容">
-            <b>练手：5V 指示灯</b><span>排针 + 电阻 + LED + 去耦</span>
-          </button>
-          <button data-prompt="基于 STM32F103C8T6 的最小系统，5V 输入经 LDO 降 3.3V，含 8MHz 晶振、复位电路、SWD 调试口和电源指示灯">
-            <b>STM32 最小系统</b><span>LDO + 晶振 + 复位 + SWD</span>
-          </button>
-          <button data-prompt="USB-C 输入的 3.3V 供电板，CC 电阻、肖特基防反接、SOT-23-5 LDO 和电源指示灯">
-            <b>USB-C 供电板</b><span>USB-C + 肖特基 + LDO + P-MOS</span>
-          </button>
-        </div>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">CH</span>
+      <div class="brand-text">
+        <strong>circuit<span>·</span>harness</strong>
+        <span>电路设计工作台</span>
       </div>
     </div>
 
-    <div class="composer">
-      <div class="attach" id="attachBar"></div>
-      <div class="box">
-        <textarea id="prompt" rows="2" placeholder="描述你要的电路…也可以贴作业照片、讲义或引脚表（Enter 发送，Shift+Enter 换行）"></textarea>
-        <div class="bar">
-          <button class="icon-btn" id="btnAttach" type="button" title="添加图片或文档">＋</button>
-          <input type="file" id="fileInput" multiple hidden
-                 accept="image/png,image/jpeg,image/webp,image/gif,.txt,.md,.markdown,.csv,.tsv,.json,.yaml,.yml,.log,.ini,.cfg,.c,.h,.cpp,.ino,.py,.xml,.html"/>
-          <select id="genRounds" title="最多几轮自检回环">
-            <option value="3">最多 3 轮</option>
-            <option value="4" selected>最多 4 轮</option>
-            <option value="6">最多 6 轮</option>
-          </select>
-          <span class="hint" id="composerHint">支持图片与文本资料</span>
-          <label class="toggle" title="小白模式：先分几轮把缺的信息问清楚，再生成">
-            <input type="checkbox" id="intakeToggle" checked/> 先问清楚
-          </label>
-          <button class="primary send" id="btnGen">发送</button>
-        </div>
+    <div class="project-identity" id="projectIdentity" title="当前项目与输出目录">
+      <span class="project-dot" id="projectDot"></span>
+      <div class="project-text">
+        <span class="project-name" id="projectName">未命名项目</span>
+        <span class="project-dir" id="projectDir">发送需求后自动创建项目目录</span>
       </div>
     </div>
-  </section>
 
-  <aside>
-    <div class="tabs">
-      <div class="tab active" data-view="schematic">原理图</div>
-      <div class="tab" data-view="block">系统框图</div>
-      <div class="tab" data-view="guide">复刻手册</div>
-      <div class="tab" data-view="ir">Design IR</div>
-      <select id="sheetSel" class="sheet-sel" hidden title="切换原理图页"></select>
+    <div class="top-stats" aria-label="当前状态">
+      <span class="pill" id="chipModel"><span>模型</span><b>未配置</b></span>
+      <span class="pill" id="chipParts"><span>器件</span><b>–</b></span>
+      <span class="pill" id="chipErr"><span>错误</span><b>–</b></span>
     </div>
-    <div class="stage" id="stage">
-      <div class="empty" id="empty">还没有产物<br/>发送需求或点「Design IR → 重新出图」</div>
-      <img id="canvas" alt=""/>
-      <div class="guide" id="guide"><pre>手册尚未生成</pre></div>
-      <div class="ir" id="ir">
-        <textarea id="spec" spellcheck="false" placeholder="这里是机器可校验的 Design IR，也可以直接手改后重新出图"></textarea>
-        <div class="row">
-          <button id="btnParse">校验 JSON</button>
-          <button class="primary" id="btnBuild">重新出图</button>
-          <span class="chip" id="jsonState">未解析</span>
-        </div>
-      </div>
-      <div class="zoombar">
-        <button data-z="out">−</button>
-        <button data-z="reset">100%</button>
-        <button data-z="in">+</button>
-      </div>
-    </div>
-    <div class="files" id="files"></div>
-  </aside>
-</main>
 
-<dialog id="dlgModel">
-  <h3>模型设置 <span class="badge">密钥只存本机 data/models.json</span></h3>
-  <div class="fields">
-    <label>供应商预设<select id="mPreset"></select></label>
-    <label>接口地址 BaseURL<input id="mBase" spellcheck="false" placeholder="https://api.openai.com/v1"/></label>
-    <label>模型名<input id="mModel" spellcheck="false" placeholder="gpt-4o-mini"/></label>
-    <label>思考等级
-      <select id="mThink">
-        <option value="off">关闭</option>
-        <option value="low">低</option>
-        <option value="medium">中</option>
-        <option value="high">高</option>
-      </select>
-    </label>
-    <label class="inline"><input type="checkbox" id="mReason"/> 该模型支持思考参数（不支持时勾上会 400）</label>
-    <label>API Key<input id="mKey" type="password" spellcheck="false" placeholder="粘贴密钥；留空表示沿用已保存的密钥"/></label>
-  </div>
-  <div class="hint-line" id="mMsg">密钥只保存在本机，接口返回一律打码。</div>
-  <div class="row">
-    <button id="btnTest">测试连接</button>
     <div class="spacer"></div>
-    <button id="btnCloseModel">关闭</button>
-    <button class="primary" id="btnSaveModel">保存</button>
-  </div>
-</dialog>
 
-<script>
-const $ = (id) => document.getElementById(id);
-let presets = [];
-let scale = 1, tx = 0, ty = 0, dragging = false, lastX = 0, lastY = 0;
-let currentView = "schematic";
-let lastDesign = null;
-let lastSheets = [];
-let activeSheet = 0;
-let running = false;
+    <div class="top-actions">
+      <button type="button" class="btn ghost" id="btnExample">载入示例</button>
+      <button type="button" class="btn ghost" id="btnNew">新会话</button>
+      <button type="button" class="btn" id="btnModel">模型设置</button>
+    </div>
+  </header>
 
-/* ---------------- 通用 ---------------- */
-function setChip(id, label, value, cls) {
-  const el = $(id);
-  el.className = "chip" + (cls ? " " + cls : "");
-  el.innerHTML = label + " <b>" + value + "</b>";
-}
+  <main class="layout">
+    <section class="chat-panel" aria-label="设计对话">
+      <div class="panel-head">
+        <div>
+          <h2>设计对话</h2>
+          <p id="chatSub">描述需求，自动完成选型、自检、出图与打包</p>
+        </div>
+        <span class="run-badge" id="runBadge" hidden><i></i>处理中</span>
+      </div>
 
-function setModelChip(p) {
-  if (!p) return setChip("chipModel", "模型", "未配置", "warn");
-  const think = p.thinking && p.thinking !== "off" ? ` · 思考:${p.thinking}` : "";
-  setChip("chipModel", "模型", `${p.model}${think}`, p.hasKey ? "ok" : "warn");
-}
+      <div class="msgs" id="msgs">
+        <div class="welcome" id="welcome">
+          <div class="welcome-kicker">全自动流程</div>
+          <h1>把电路需求说清楚，<br />剩下的交给工作台。</h1>
+          <p class="welcome-lead">从需求澄清、器件选型、电气自检到原理图 / 立创工程 / KiCad 工程，一次跑完。</p>
 
-/* ---------------- 模型配置 ---------------- */
-function fillModelForm(p) {
-  $("mBase").value = p.baseURL || "";
-  $("mModel").value = p.model || "";
-  $("mThink").value = p.thinking || "off";
-  $("mReason").checked = !!p.reasoning;
-  $("mKey").value = "";
-  $("mKey").placeholder = p.hasKey ? `已保存 ${p.apiKey}，留空则沿用` : "粘贴密钥";
-}
+          <div class="flow-steps" aria-label="工作流程">
+            <span><b>1</b>描述需求</span>
+            <i></i>
+            <span><b>2</b>出稿与自检</span>
+            <i></i>
+            <span><b>3</b>交付文件</span>
+          </div>
 
-function profileFromForm() {
-  const id = $("mPreset").value;
-  return {
-    preset: id,
-    kind: presets.find((p) => p.id === id)?.kind || "openai",
-    baseURL: $("mBase").value.trim(),
-    model: $("mModel").value.trim(),
-    thinking: $("mThink").value,
-    reasoning: $("mReason").checked,
-    apiKey: $("mKey").value.trim(),
-  };
-}
+          <div class="presets">
+            <button type="button" data-prompt="5V 输入 LED 指示灯，含限流电阻与去耦电容">
+              <b>5V 指示灯</b>
+              <span>排针 + 电阻 + LED + 去耦</span>
+            </button>
+            <button type="button" data-prompt="基于 STM32F103C8T6 的最小系统，5V 输入经 LDO 降 3.3V，含 8MHz 晶振、复位电路、SWD 调试口和电源指示灯">
+              <b>STM32 最小系统</b>
+              <span>LDO + 晶振 + 复位 + SWD</span>
+            </button>
+            <button type="button" data-prompt="USB-C 输入的 3.3V 供电板，CC 电阻、肖特基防反接、SOT-23-5 LDO 和电源指示灯">
+              <b>USB-C 供电板</b>
+              <span>USB-C + 肖特基 + LDO + 指示灯</span>
+            </button>
+          </div>
 
-function modelMsg(text, cls) {
-  const el = $("mMsg");
-  el.className = "hint-line" + (cls ? " " + cls : "");
-  el.textContent = text;
-}
+          <p class="welcome-tip">支持上传作业照片、讲义或引脚表；也可以直接点右上角「载入示例」。</p>
+        </div>
+      </div>
 
-async function loadModels() {
-  const res = await fetch("/api/models");
-  const d = await res.json();
-  presets = d.presets || [];
-  $("mPreset").innerHTML =
-    presets.map((p) => `<option value="${p.id}">${p.label}</option>`).join("") +
-    '<option value="custom">自定义</option>';
-  if (d.profile) {
-    $("mPreset").value = d.profile.preset || "custom";
-    fillModelForm(d.profile);
-    setModelChip(d.profile);
-  } else {
-    const first = presets[0];
-    if (first) {
-      $("mPreset").value = first.id;
-      $("mBase").value = first.baseURL;
-      $("mModel").value = first.model;
-      $("mReason").checked = first.reasoning;
-    }
-    setModelChip(null);
-  }
-}
+      <div class="composer">
+        <div class="attach" id="attachBar"></div>
+        <div class="composer-box">
+          <textarea id="prompt" rows="2" placeholder="描述你要的电路… 可上传图片/文档（Enter 发送，Shift+Enter 换行）"></textarea>
+          <div class="composer-bar">
+            <button type="button" class="tool-btn" id="btnAttach" title="添加图片或文档">＋ 附件</button>
+            <input type="file" id="fileInput" multiple hidden
+              accept="image/png,image/jpeg,image/webp,image/gif,.txt,.md,.markdown,.csv,.tsv,.json,.yaml,.yml,.log,.ini,.cfg,.c,.h,.cpp,.ino,.py,.xml,.html" />
 
-function applyPreset(id) {
-  const p = presets.find((x) => x.id === id);
-  if (!p) return;
-  $("mBase").value = p.baseURL;
-  $("mModel").value = p.model;
-  $("mReason").checked = p.reasoning;
-  modelMsg(p.note || "已填入预设，按需改模型名与密钥");
-}
+            <label class="field-inline" title="最多几轮自检回环">
+              <span>自检</span>
+              <select id="genRounds">
+                <option value="3">最多 3 轮</option>
+                <option value="4" selected>最多 4 轮</option>
+                <option value="6">最多 6 轮</option>
+              </select>
+            </label>
 
-async function saveModel() {
-  modelMsg("保存中…");
-  try {
-    const res = await fetch("/api/models", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ profile: profileFromForm() }),
-    });
-    const d = await res.json();
-    if (!d.ok) throw new Error(d.error || "保存失败");
-    fillModelForm(d.profile);
-    setModelChip(d.profile);
-    modelMsg("已保存到本机 data/models.json", "ok");
-  } catch (e) {
-    modelMsg("保存失败：" + e.message, "err");
-  }
-}
+            <label class="toggle" title="先分几轮把缺的信息问清楚，再生成">
+              <input type="checkbox" id="intakeToggle" checked />
+              <span>先问清楚</span>
+            </label>
 
-async function testModel() {
-  modelMsg("正在请求模型…");
-  try {
-    const res = await fetch("/api/models/test", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ profile: profileFromForm() }),
-    });
-    const d = await res.json();
-    if (!d.ok) throw new Error(d.error || "测试失败");
-    modelMsg(`连通：${d.model}，${d.ms}ms，返回「${d.reply}」`, "ok");
-  } catch (e) {
-    modelMsg("测试失败：" + e.message, "err");
-  }
-}
+            <span class="composer-hint" id="composerHint">支持图片与文本资料</span>
+            <button type="button" class="btn stop" id="btnStop" hidden>停止</button>
+            <button type="button" class="btn primary" id="btnGen">发送</button>
+          </div>
+        </div>
+      </div>
+    </section>
 
-/* ---------------- 渲染对话 ---------------- */
-function hideWelcome() {
-  const w = $("welcome");
-  if (w) w.remove();
-}
+    <section class="workspace" aria-label="工作台">
+      <div class="workspace-head">
+        <div class="workspace-title">
+          <span class="eyebrow">工作台</span>
+          <h2 id="workspaceTitle">尚无产物</h2>
+          <p id="workspaceSub">发送需求或载入示例，生成结果会出现在这里。</p>
+        </div>
+        <div class="workspace-actions">
+          <button type="button" class="btn ghost" id="btnOpenReport" hidden>打开网页报告 ↗</button>
+          <button type="button" class="btn ghost" id="btnGotoFiles" hidden>
+            交付文件 <span class="count-badge" id="fileCountBadge">0</span>
+          </button>
+        </div>
+      </div>
 
-function addUser(text, atts) {
-  hideWelcome();
-  const el = document.createElement("div");
-  el.className = "msg user";
-  el.innerHTML = `<div class="bubble"></div>`;
-  const bubble = el.querySelector(".bubble");
-  bubble.textContent = text;
-  if (atts && atts.length) {
-    const row = document.createElement("div");
-    row.className = "user-atts";
-    atts.forEach((a) => {
-      const s = document.createElement("span");
-      s.className = "user-att";
-      s.textContent = (a.kind === "image" ? "图" : "文") + " · " + a.name;
-      row.appendChild(s);
-    });
-    bubble.appendChild(row);
-  }
-  $("msgs").appendChild(el);
-  $("msgs").scrollTop = $("msgs").scrollHeight;
-}
+      <nav class="view-tabs" aria-label="产物视图">
+        <button type="button" class="view-tab active" data-view="schematic" role="tab" aria-selected="true">原理图</button>
+        <button type="button" class="view-tab" data-view="block" role="tab" aria-selected="false">系统框图</button>
+        <button type="button" class="view-tab" data-view="guide" role="tab" aria-selected="false">复刻手册</button>
+        <button type="button" class="view-tab" data-view="ir" role="tab" aria-selected="false">设计数据</button>
+        <button type="button" class="view-tab" data-view="files" role="tab" aria-selected="false">
+          交付文件 <span class="tab-count" id="tabCount" hidden>0</span>
+        </button>
+        <div class="tab-tools">
+          <select id="sheetSel" class="sheet-sel" hidden title="切换原理图页"></select>
+        </div>
+      </nav>
 
-function addRun(rounds, label) {
-  hideWelcome();
-  const el = document.createElement("div");
-  el.className = "msg bot";
-  el.innerHTML = `
-    <div class="bubble">
-      <div class="run-head"><span class="dot pulse"></span><span class="state">${label || "生成中…"}</span>
-        <span class="meta">最多 ${rounds} 轮</span></div>
-      <ol class="rounds"></ol>
-      <div class="body"></div>
-    </div>`;
-  $("msgs").appendChild(el);
-  $("msgs").scrollTop = $("msgs").scrollHeight;
-  return el.querySelector(".bubble");
-}
+      <div class="workspace-body">
+        <div class="view active" data-view="schematic">
+          <div class="view-toolbar">
+            <span class="toolbar-note" id="schematicNote">矢量原理图 · 支持滚轮缩放与拖拽平移</span>
+            <div class="toolbar-actions">
+              <a class="btn small" id="btnDownloadSchematic" hidden>下载当前页 SVG</a>
+            </div>
+          </div>
+          <div class="stage" id="stage">
+            <div class="stage-empty" id="empty">还没有原理图<br /><span>发送需求或点右上角「载入示例」</span></div>
+            <img id="canvas" alt="原理图预览" draggable="false" />
+            <div class="zoombar" aria-label="缩放控制">
+              <button type="button" data-z="out" title="缩小">−</button>
+              <button type="button" data-z="fit" id="zoomLabel" title="适应窗口">100%</button>
+              <button type="button" data-z="in" title="放大">＋</button>
+              <button type="button" data-z="fit" class="fit-btn" title="适应窗口">适应</button>
+            </div>
+          </div>
+        </div>
 
-function runRound(bubble, d) {
-  const ol = bubble.querySelector(".rounds");
-  const li = document.createElement("li");
-  if (!d.errors.length) {
-    li.className = "good";
-    li.textContent = `第 ${d.round} 轮：0 error` + (d.repaired ? `，自动修复 ${d.repaired} 处` : "");
-  } else {
-    li.className = "bad";
-    li.innerHTML = `第 ${d.round} 轮：${d.errors.length} 个 error，回灌模型`;
-    const detail = document.createElement("div");
-    detail.style.cssText = "margin:2px 0 4px 0;display:grid;gap:3px";
-    d.errors.slice(0, 3).forEach((e) => {
-      const row = document.createElement("div");
-      row.innerHTML = `<span class="code"></span><span class="txt"></span>`;
-      row.querySelector(".code").textContent = e.code;
-      row.querySelector(".txt").textContent = e.title;
-      detail.appendChild(row);
-    });
-    li.appendChild(detail);
-  }
-  ol.appendChild(li);
-  $("msgs").scrollTop = $("msgs").scrollHeight;
-}
+        <div class="view" data-view="block">
+          <div class="view-toolbar">
+            <span class="toolbar-note">系统框图 · 功能模块与供电关系</span>
+            <div class="toolbar-actions">
+              <a class="btn small" id="btnDownloadBlock" hidden>下载系统框图 SVG</a>
+            </div>
+          </div>
+          <div class="stage" id="blockStage">
+            <div class="stage-empty" id="blockEmpty">还没有系统框图<br /><span>生成设计后自动出现</span></div>
+            <img id="blockCanvas" alt="系统框图预览" draggable="false" />
+            <div class="zoombar" aria-label="框图缩放控制">
+              <button type="button" data-z="out" title="缩小">−</button>
+              <button type="button" data-z="fit" title="适应窗口">100%</button>
+              <button type="button" data-z="in" title="放大">＋</button>
+              <button type="button" data-z="fit" class="fit-btn" title="适应窗口">适应</button>
+            </div>
+          </div>
+        </div>
 
-function finishRun(bubble, ok, rounds, model) {
-  const dot = bubble.querySelector(".dot");
-  dot.className = "dot " + (ok ? "ok" : "err");
-  bubble.querySelector(".state").textContent = ok ? "已收敛" : "未收敛";
-  bubble.querySelector(".meta").textContent = `${model} · ${rounds} 轮`;
-}
+        <div class="view" data-view="guide">
+          <div class="view-toolbar">
+            <span class="toolbar-note">复刻手册 · BOM、布局与上电检查步骤</span>
+            <div class="toolbar-actions">
+              <a class="btn small" id="btnDownloadGuide" hidden>下载复刻手册</a>
+            </div>
+          </div>
+          <div class="doc-scroll" id="guide">
+            <pre id="guideText">手册尚未生成。</pre>
+          </div>
+        </div>
 
-function failRun(bubble, message) {
-  const dot = bubble.querySelector(".dot");
-  dot.className = "dot err";
-  bubble.querySelector(".state").textContent = "失败";
-  const body = bubble.querySelector(".body");
-  const div = document.createElement("div");
-  div.className = "issue";
-  div.innerHTML = `<div class="t">请求失败</div><div class="d"></div>`;
-  div.querySelector(".d").textContent = message;
-  body.appendChild(div);
-  $("msgs").scrollTop = $("msgs").scrollHeight;
-}
+        <div class="view" data-view="ir">
+          <div class="view-toolbar">
+            <span class="toolbar-note">Design IR 可手工修改后重新出图</span>
+            <div class="toolbar-actions">
+              <span class="chip" id="jsonState">未解析</span>
+              <button type="button" class="btn small" id="btnParse">校验 JSON</button>
+              <button type="button" class="btn small primary" id="btnBuild">重新出图</button>
+              <a class="btn small" id="btnDownloadDesign" hidden>下载 JSON</a>
+            </div>
+          </div>
+          <div class="ir">
+            <textarea id="spec" spellcheck="false" placeholder="这里是机器可校验的 Design IR，也可以直接手改后重新出图"></textarea>
+            <div class="ir-foot">修改后先点「校验 JSON」，再点「重新出图」；校验通过后会自动更新右侧预览与交付文件。</div>
+          </div>
+        </div>
 
-function renderBuildResult(bubble, data) {
-  const s = data.summary;
-  const body = bubble.querySelector(".body");
-  body.innerHTML = "";
+        <div class="view" data-view="files">
+          <div class="files-head">
+            <div>
+              <h3>下载中心</h3>
+              <p id="filesSub">生成后在这里按类别下载交付文件；下载文件名自动带项目名前缀。</p>
+            </div>
+            <button type="button" class="btn small" id="btnCopyPath" hidden>复制输出路径</button>
+          </div>
+          <div class="files-groups" id="files">
+            <div class="files-empty">
+              <b>还没有交付文件</b>
+              <span>先完成一次生成，或载入示例查看完整输出。</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
 
-  const sum = document.createElement("div");
-  sum.className = "summary";
-  sum.innerHTML = `
-    <span class="chip">器件 <b>${s.components}</b></span>
-    <span class="chip">网络 <b>${s.nets}</b></span>
-    <span class="chip ${s.errors ? "err" : "ok"}">错误 <b>${s.errors}</b></span>
-    <span class="chip ${s.warnings ? "warn" : ""}">警告 <b>${s.warnings}</b></span>
-    ${s.repairs ? `<span class="chip warn">自动修复 <b>${s.repairs}</b></span>` : ""}`;
-  body.appendChild(sum);
+  <dialog id="dlgModel" class="dialog">
+    <div class="dialog-head">
+      <h3>模型设置</h3>
+      <span class="badge">密钥只存本机 data/models.json</span>
+      <button type="button" class="icon-close" id="btnCloseModelX" aria-label="关闭">×</button>
+    </div>
+    <div class="fields">
+      <label>供应商预设
+        <select id="mPreset"></select>
+      </label>
+      <label>接口地址 BaseURL
+        <input id="mBase" spellcheck="false" placeholder="https://api.openai.com/v1" />
+      </label>
+      <div class="field-row">
+        <label>模型名
+          <input id="mModel" spellcheck="false" placeholder="gpt-4o-mini" />
+        </label>
+        <label>思考等级
+          <select id="mThink">
+            <option value="off">关闭</option>
+            <option value="low">低</option>
+            <option value="medium">中</option>
+            <option value="high">高</option>
+          </select>
+        </label>
+      </div>
+      <label>API Key
+        <input id="mKey" type="password" spellcheck="false" placeholder="粘贴密钥；留空表示沿用已保存的密钥" />
+      </label>
+      <label class="inline">
+        <input type="checkbox" id="mReason" />
+        <span>该模型支持思考参数（不支持时勾上会 400）</span>
+      </label>
+    </div>
+    <div class="hint-line" id="mMsg">密钥只保存在本机，接口返回一律打码。</div>
+    <div class="dialog-actions">
+      <button type="button" class="btn" id="btnTest">测试连接</button>
+      <div class="spacer"></div>
+      <button type="button" class="btn" id="btnCloseModel">关闭</button>
+      <button type="button" class="btn primary" id="btnSaveModel">保存</button>
+    </div>
+  </dialog>
 
-  const problems = (data.issues || []).filter((i) => i.severity !== "info");
-  if (problems.length) {
-    const list = document.createElement("div");
-    list.className = "issues-inline";
-    problems.slice(0, 6).forEach((i) => {
-      const el = document.createElement("div");
-      el.className = "issue";
-      el.innerHTML = `<div class="t"><span class="code"></span><span class="ttl"></span></div>
-        <div class="d"></div>${i.hint ? '<div class="h"></div>' : ""}`;
-      el.querySelector(".code").textContent = i.code;
-      el.querySelector(".ttl").textContent = i.title;
-      el.querySelector(".d").textContent = i.detail;
-      if (i.hint) el.querySelector(".h").textContent = "→ " + i.hint;
-      list.appendChild(el);
-    });
-    if (problems.length > 6) {
-      const more = document.createElement("div");
-      more.style.cssText = "font-size:12px;color:var(--muted)";
-      more.textContent = `… 其余 ${problems.length - 6} 条见右侧手册 / checks.md`;
-      list.appendChild(more);
-    }
-    body.appendChild(list);
-  }
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  const actions = document.createElement("div");
-  actions.className = "run-actions";
-  actions.innerHTML = `
-    <button data-act="schematic">看原理图</button>
-    <button data-act="ir">看 Design IR</button>
-    <button data-act="guide">复刻手册</button>`;
-  body.appendChild(actions);
-
-  const note = data.epro2Note;
-  if (note) {
-    const warn = document.createElement("div");
-    warn.style.cssText = "font-size:12px;color:var(--warn);margin-top:8px";
-    warn.textContent = "立创工程未生成：" + note;
-    body.appendChild(warn);
-  }
-
-  setChip("chipParts", "器件", s.components);
-  setChip("chipErr", "错误", s.errors, s.errors ? "err" : "ok");
-  renderFiles(data.files || []);
-}
-
-function renderFiles(files) {
-  $("files").innerHTML = files
-    .map((f) => {
-      const name = f.split("/").pop();
-      return `<a href="${f}" target="_blank" rel="noreferrer">${name}</a>`;
-    })
-    .join("");
-}
-
-/* ---------------- 产物视图 ---------------- */
-function applyTransform() {
-  const img = $("canvas");
-  img.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`;
-  document.querySelector('[data-z="reset"]').textContent = Math.round(scale * 100) + "%";
-}
-
-function syncSheetOptions() {
-  const sel = $("sheetSel");
-  if (!sel) return;
-  sel.innerHTML = lastSheets.map((s, i) => `<option value="${i}">${s.name}</option>`).join("");
-  sel.hidden = lastSheets.length < 2;
-  if (activeSheet >= lastSheets.length) activeSheet = 0;
-  sel.value = String(activeSheet);
-  sel.onchange = () => {
-    activeSheet = Number(sel.value);
-    if (currentView === "schematic") showView("schematic");
-  };
-}
-
-function showView(view) {
-  currentView = view;
-  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.view === view));
-  const stage = $("stage");
-  const img = $("canvas");
-  const empty = $("empty");
-  const guide = $("guide");
-  const ir = $("ir");
-  const hasArtifact = Boolean(lastDesign);
-  img.style.display = "none";
-  guide.style.display = "none";
-  ir.style.display = "none";
-
-  if (view === "ir") {
-    ir.style.display = "flex";
-    empty.style.display = hasArtifact ? "none" : "flex";
-    return;
-  }
-  if (view === "guide") {
-    guide.style.display = "block";
-    empty.style.display = "none";
-    fetch("/files/guide.md?t=" + Date.now())
-      .then((r) => r.text())
-      .then((t) => ($("guide").querySelector("pre").textContent = t))
-      .catch(() => ($("guide").querySelector("pre").textContent = "手册尚未生成"));
-    return;
-  }
-  if (!hasArtifact) {
-    empty.style.display = "flex";
-    return;
-  }
-  empty.style.display = "none";
-  img.style.display = "block";
-  img.style.width = "auto";
-  const sheet = lastSheets[activeSheet];
-  // 多板工程的每页 SVG 落在 <board>/schematic-<sheet>.svg，多页单板才在根目录
-  const sheetDir = sheet && sheet.board && sheet.board !== "main" ? `/files/${sheet.board}/` : "/files/";
-  const schematicFile =
-    sheet && lastSheets.length > 1 ? `${sheetDir}schematic-${sheet.id}.svg` : "/files/schematic.svg";
-  img.src = (view === "block" ? "/files/block.svg" : schematicFile) + "?t=" + Date.now();
-  img.onload = () => {
-    if (view === "schematic") {
-      const box = stage.getBoundingClientRect();
-      scale = Math.min(1, (box.width - 40) / img.naturalWidth);
-    } else {
-      scale = 1;
-    }
-    tx = 20;
-    ty = 20;
-    applyTransform();
-  };
-}
-
-/* ---------------- 附件 ---------------- */
-let attachList = [];
-
-function renderAttachBar() {
-  const bar = $("attachBar");
-  bar.innerHTML = "";
-  attachList.forEach((a) => {
-    const el = document.createElement("span");
-    el.className = "att" + (a.state === "uploading" ? " uploading" : "") + (a.state === "bad" ? " bad" : "");
-    if (a.note) el.title = a.note;
-    const kind = document.createElement("span");
-    kind.className = "kind";
-    kind.textContent = a.state === "bad" ? "!" : a.kind === "image" ? "图" : a.kind === "text" ? "文" : "件";
-    const nm = document.createElement("span");
-    nm.className = "nm";
-    nm.textContent = a.name;
-    const rm = document.createElement("button");
-    rm.className = "rm";
-    rm.textContent = "×";
-    rm.title = "移除";
-    rm.onclick = () => {
-      attachList = attachList.filter((x) => x !== a);
-      renderAttachBar();
-    };
-    el.append(kind, nm, rm);
-    bar.appendChild(el);
-  });
-}
-
-function uploadFile(file) {
-  const item = {
-    key: Math.random().toString(36).slice(2),
-    name: file.name,
-    kind: file.type.startsWith("image/") ? "image" : "text",
-    state: "uploading",
-  };
-  attachList.push(item);
-  renderAttachBar();
-
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onerror = () => {
-      item.state = "bad";
-      item.note = "读取文件失败";
-      renderAttachBar();
-      resolve();
-    };
-    reader.onload = async () => {
-      const dataUrl = String(reader.result || "");
-      const data = dataUrl.split(",")[1] || "";
-      try {
-        const res = await fetch("/api/upload", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ name: file.name, mime: file.type, data }),
-        });
-        const d = await res.json();
-        if (!d.ok) throw new Error(d.error || "上传失败");
-        Object.assign(item, d.attachment, { key: item.key, state: "ok" });
-        if (item.note) $("composerHint").textContent = item.name + "：" + item.note;
-      } catch (e) {
-        item.state = "bad";
-        item.note = e.message;
-        $("composerHint").textContent = "附件失败：" + e.message;
-      }
-      renderAttachBar();
-      resolve();
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
-/* ---------------- 生成 ---------------- */
-function autoGrow(el) {
-  el.style.height = "auto";
-  el.style.height = Math.min(180, el.scrollHeight) + "px";
-}
-
-function resetBubble(bubble, label) {
-  bubble.querySelector(".state").textContent = label;
-  bubble.querySelector(".dot").className = "dot pulse";
-  bubble.querySelector(".rounds").innerHTML = "";
-  bubble.querySelector(".body").innerHTML = "";
-}
-
-/** 发送：先分几轮澄清需求（小白模式），信息够就开始设计 */
-async function send(prompt) {
-  if (running) return;
-  const text = (prompt ?? $("prompt").value).trim();
-  if (!text) return;
-  if (attachList.some((a) => a.state === "uploading")) {
-    $("composerHint").textContent = "附件还在上传，稍等一下…";
-    return;
-  }
-  const atts = attachList.filter((a) => a.state === "ok");
-  const ids = atts.map((a) => a.id);
-  attachList = [];
-  renderAttachBar();
-  $("prompt").value = "";
-  autoGrow($("prompt"));
-  addUser(text, atts);
-
-  const useIntake = $("intakeToggle").checked;
-  const bubble = addRun(Number($("genRounds").value), useIntake ? "正在梳理需求…" : "生成中…");
-  if (!useIntake) {
-    runGenerate(bubble, text, [], ids);
-    return;
-  }
-
-  running = true;
-  $("btnGen").disabled = true;
-  await nextIntake(bubble, { prompt: text, answers: [], round: 1, ids });
-}
-
-/** 一轮轮问：带着已答内容请求下一轮，模型说够了就生成 */
-async function nextIntake(bubble, st) {
-  try {
-    const res = await fetch("/api/intake", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ prompt: st.prompt, history: st.answers, round: st.round, attachments: st.ids }),
-    });
-    const d = await res.json();
-    if (!d.ok) throw new Error(d.error || "梳理需求失败");
-    if (d.ready) {
-      await runGenerate(bubble, st.prompt, st.answers, st.ids);
-      return;
-    }
-    askQuestions(bubble, st, d);
-  } catch (e) {
-    failRun(bubble, e.message);
-    running = false;
-    $("btnGen").disabled = false;
-  }
-}
-
-/** 当前轮：选择题 + 可选补充说明；答完进入下一轮 */
-function askQuestions(bubble, st, d) {
-  resetBubble(bubble, `第 ${d.round}/${d.maxRounds} 轮澄清`);
-  bubble.querySelector(".dot").className = "dot warn";
-  bubble.querySelector(".meta").textContent = `${d.questions.length} 个问题 · 可留空`;
-  const body = bubble.querySelector(".body");
-  const form = document.createElement("div");
-  form.className = "intake";
-
-  if (st.answers.length) {
-    const done = document.createElement("div");
-    done.className = "done";
-    st.answers.forEach((a) => {
-      const row = document.createElement("div");
-      row.innerHTML = "<b></b>：<span></span>";
-      row.querySelector("b").textContent = a.question;
-      row.querySelector("span").textContent = a.answer;
-      done.appendChild(row);
-    });
-    form.appendChild(done);
-  }
-
-  d.questions.forEach((q, qi) => {
-    const box = document.createElement("div");
-    box.className = "q";
-    box.dataset.q = q.question;
-    box.innerHTML = `<div class="qt"></div><div class="opts"></div>
-      <input class="other" placeholder="其他答案（可留空）"/>`;
-    box.querySelector(".qt").textContent = `${qi + 1}. ${q.question}`;
-    const opts = box.querySelector(".opts");
-    q.options.forEach((opt) => {
-      const lab = document.createElement("label");
-      lab.className = "opt";
-      lab.innerHTML = `<input type="radio" name="g${d.round}_${qi}"/><span></span>`;
-      lab.querySelector("input").value = opt;
-      lab.querySelector("span").textContent = opt;
-      opts.appendChild(lab);
-    });
-    form.appendChild(box);
-  });
-
-  const free = document.createElement("div");
-  free.className = "q";
-  free.innerHTML = `<div class="qt">还想补充什么？（可留空）</div>
-    <input class="other free" placeholder="例如：这是我作业第 3 题，要求 5V 供电、只能用手头的元件"/>`;
-  form.appendChild(free);
-
-  const bar = document.createElement("div");
-  bar.className = "row";
-  bar.innerHTML = `<button class="primary" type="button">提交并继续</button>
-    <button type="button" data-skip>跳过，直接生成</button>
-    <span class="hint">最多 6 轮，信息够了会自动开始设计</span>`;
-  form.appendChild(bar);
-  body.appendChild(form);
-
-  bar.querySelector("button.primary").onclick = () => {
-    const answers = [];
-    form.querySelectorAll(".q[data-q]").forEach((box, qi) => {
-      const picked = box.querySelector(`input[name="g${d.round}_${qi}"]:checked`);
-      const other = box.querySelector(".other").value.trim();
-      const answer = other || (picked ? picked.value : "");
-      if (answer) answers.push({ question: box.dataset.q, answer });
-    });
-    const freeText = form.querySelector(".free").value.trim();
-    if (freeText) answers.push({ question: "用户补充说明", answer: freeText });
-    st.answers.push(...answers);
-    st.round = d.round + 1;
-    nextIntake(bubble, st);
-  };
-  bar.querySelector("[data-skip]").onclick = () => {
-    runGenerate(bubble, st.prompt, st.answers, st.ids);
-  };
-  $("msgs").scrollTop = $("msgs").scrollHeight;
-}
-
-async function runGenerate(bubble, text, answers, ids) {
-  running = true;
-  $("btnGen").disabled = true;
-  resetBubble(bubble, "生成中…");
-  bubble.querySelector(".meta").textContent = `最多 ${$("genRounds").value} 轮`;
-  let done = null;
-
-  try {
-    const res = await fetch("/api/generate", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        prompt: text,
-        rounds: Number($("genRounds").value),
-        answers,
-        attachments: ids || [],
-      }),
-    });
-    if (!res.ok || !res.body) throw new Error((await res.text()).slice(0, 200));
-
-    const reader = res.body.getReader();
-    const dec = new TextDecoder();
-    let buf = "";
-    for (;;) {
-      const { value, done: eof } = await reader.read();
-      if (eof) break;
-      buf += dec.decode(value, { stream: true });
-      let idx;
-      while ((idx = buf.indexOf("\n\n")) >= 0) {
-        const block = buf.slice(0, idx);
-        buf = buf.slice(idx + 2);
-        const ev = /^event: (.+)$/m.exec(block)?.[1];
-        const raw = /^data: (.+)$/m.exec(block)?.[1];
-        if (!ev || !raw) continue;
-        const d = JSON.parse(raw);
-        if (ev === "round") runRound(bubble, d);
-        else if (ev === "done") done = d;
-        else if (ev === "error") throw new Error(d.error);
-      }
-    }
-    if (!done) throw new Error("没有收到生成结果");
-    finishRun(bubble, done.ok, done.rounds, done.model);
-    if (!done.ok) {
-      failRun(bubble, "模型没能收敛，可以补充约束或换更强的模型再试");
-      return;
-    }
-    lastDesign = done.design;
-    $("spec").value = JSON.stringify(done.design, null, 2);
-    setJsonState("模型生成", "ok");
-    await build(bubble);
-  } catch (e) {
-    failRun(bubble, e.message);
-  } finally {
-    running = false;
-    $("btnGen").disabled = false;
-  }
-}
-
-/* ---------------- 出图 ---------------- */
-function parseSpec() {
-  try {
-    const v = JSON.parse($("spec").value);
-    setJsonState("JSON 合法", "ok");
-    return v;
-  } catch (e) {
-    setJsonState("JSON 解析失败", "err");
-    return null;
-  }
-}
-
-function setJsonState(text, cls) {
-  $("jsonState").textContent = text;
-  $("jsonState").className = "chip " + (cls || "");
-}
-
-async function build(bubble) {
-  const spec = lastDesign ?? parseSpec();
-  if (!spec) return;
-  const target = bubble || null;
-  $("btnBuild").disabled = true;
-  if (!target) $("composerHint").textContent = "正在出图…";
-  try {
-    const res = await fetch("/api/build", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ spec: lastDesign ?? spec, verify: false }),
-    });
-    const data = await res.json();
-    if (!data.ok) throw new Error(data.error || "生成失败");
-    lastDesign = data.design;
-    $("spec").value = JSON.stringify(data.design, null, 2);
-    lastSheets = data.sheets || [];
-    syncSheetOptions();
-    renderFiles(data.files || []);
-    setChip("chipParts", "器件", data.summary.components);
-    setChip("chipErr", "错误", data.summary.errors, data.summary.errors ? "err" : "ok");
-    if (target) renderBuildResult(target, data);
-    showView(currentView === "ir" ? "schematic" : currentView);
-    if (data.summary.errors) showView("schematic");
-  } catch (e) {
-    if (target) failRun(target, e.message);
-    else $("composerHint").textContent = "出图失败：" + e.message;
-  } finally {
-    $("btnBuild").disabled = false;
-    if (!target) $("composerHint").textContent = "出图完成，右侧查看原理图";
-  }
-}
-
-/* ---------------- 事件绑定 ---------------- */
-$("btnModel").onclick = () => $("dlgModel").showModal();
-$("btnCloseModel").onclick = () => $("dlgModel").close();
-$("btnSaveModel").onclick = saveModel;
-$("btnTest").onclick = testModel;
-$("mPreset").onchange = () => applyPreset($("mPreset").value);
-
-$("btnGen").onclick = () => send();
-$("prompt").addEventListener("input", (e) => autoGrow(e.target));
-$("prompt").addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !e.shiftKey) {
-    e.preventDefault();
-    send();
-  }
-});
-
-/* 附件：点 + 选文件；也支持直接粘贴截图 */
-$("btnAttach").onclick = () => $("fileInput").click();
-$("fileInput").onchange = async (e) => {
-  const files = Array.from(e.target.files || []);
-  e.target.value = "";
-  for (const f of files) await uploadFile(f);
-  if (files.length) $("composerHint").textContent = `已添加 ${attachList.length} 个附件`;
-};
-$("prompt").addEventListener("paste", (e) => {
-  const files = Array.from(e.clipboardData?.items || [])
-    .map((i) => (i.kind === "file" ? i.getAsFile() : null))
-    .filter(Boolean);
-  if (!files.length) return;
-  e.preventDefault();
-  (async () => {
-    for (const f of files) await uploadFile(f);
-    $("composerHint").textContent = `已添加 ${attachList.length} 个附件`;
-  })();
-});
-
-$("btnParse").onclick = parseSpec;
-$("btnBuild").onclick = () => {
-  lastDesign = null;
-  build(null);
-};
-$("btnNew").onclick = () => location.reload();
-$("btnExample").onclick = async () => {
-  const json = await (await fetch("/api/example")).json();
-  lastDesign = json;
-  $("spec").value = JSON.stringify(json, null, 2);
-  setJsonState("已载入示例", "ok");
-  showView("ir");
-  await build(null);
-  showView("schematic");
-};
-
-document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => showView(t.dataset.view)));
-
-document.querySelectorAll(".zoombar button").forEach((b) => {
-  b.onclick = () => {
-    if (b.dataset.z === "in") scale = Math.min(4, scale * 1.2);
-    else if (b.dataset.z === "out") scale = Math.max(0.15, scale / 1.2);
-    else { scale = 1; tx = 20; ty = 20; }
-    applyTransform();
-  };
-});
-
-$("stage").addEventListener("wheel", (e) => {
-  if ($("canvas").style.display !== "block") return;
-  e.preventDefault();
-  const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
-  scale = Math.max(0.15, Math.min(4, scale * factor));
-  applyTransform();
-}, { passive: false });
-
-$("canvas").addEventListener("mousedown", (e) => {
-  dragging = true; lastX = e.clientX; lastY = e.clientY;
-  $("canvas").style.cursor = "grabbing";
-});
-window.addEventListener("mousemove", (e) => {
-  if (!dragging) return;
-  tx += e.clientX - lastX; ty += e.clientY - lastY;
-  lastX = e.clientX; lastY = e.clientY;
-  applyTransform();
-});
-window.addEventListener("mouseup", () => {
-  dragging = false;
-  $("canvas").style.cursor = "grab";
-});
-
-document.querySelectorAll(".presets button").forEach((b) => {
-  b.onclick = () => {
-    $("prompt").value = b.dataset.prompt;
-    autoGrow($("prompt"));
-    send(b.dataset.prompt);
-  };
-});
-
-/* 点击对话里的快捷动作 */
-$("msgs").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-act]");
-  if (!b) return;
-  showView(b.dataset.act);
-});
-
-loadModels();
-</script>
+  <script src="/app.js" defer></script>
 </body>
 </html>

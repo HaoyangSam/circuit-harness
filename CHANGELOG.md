@@ -5,6 +5,8 @@
 
 ## 2026-12-16
 
+- Web 工作台重做：`web/` 拆成 `index.html` + `app.css` + `app.js`，重排对话/工作台布局、问答卡片、预览缩放、模型弹窗与响应式；接上已有后端能力的停止生成、耗时/token/轮数/会话摘要展示、网页报告入口与分组下载中心。
+- 输出按项目命名：`/api/build` 写到 `out/preview/<项目 slug>/`，立创工程为 `<项目>.epro2`、KiCad 工程打成 `<项目>-KiCad工程.zip`（内部保持 `design.*` 标准名），下载走项目清单接口并返回带项目前缀的中文文件名（`<项目>-BOM.csv` 等）；新增 `scripts/web-artifacts-check.ts` 纳入 `npm test`。
 - 文档新鲜度门禁：`rules-registry-check.ts --check` 对比 `docs/RULES.md` 与注册表，纳入 `npm test`；
   重新生成 `docs/RULES.md`（63 个编号 / 已实现 61，含 `DFM-ANT-001`）；修正 README 的产物名、`--kicad` 说明与
   「能下单」过度承诺，ROADMAP 完成项移入本文件。

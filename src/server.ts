@@ -1,17 +1,24 @@
 import express from "express";
-import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { join, relative, resolve, sep } from "node:path";
 import { buildDesign, writeFiles, verifyWithKicad } from "./pipeline.js";
 import { modelForBoard } from "./model.js";
 import { allParts } from "./library/parts.js";
 import { findKicadCli } from "./backends/kicad.js";
-import { readFileSync } from "node:fs";
 import { mergeProfile, publicConfig, saveModelConfig, loadModelConfig, type ModelProfile } from "./agent/config.js";
 import { createProvider } from "./agent/index.js";
 import { buildIntake, type IntakeAnswer } from "./agent/intake.js";
 import { resolveAttachments, saveAttachment, withTextAttachments } from "./agent/attachments.js";
 import { buildDesignEpro2 } from "./emit/epro2-design.js";
 import { writeEpro2 } from "./emit/epru.js";
+import { writeZip } from "./emit/zip.js";
+import {
+  buildWebManifest,
+  projectSlug,
+  safeProjectId,
+  type ProjectFileEntry,
+  type WebProjectManifest,
+} from "./web-artifacts.js";
 
 const app = express();
 app.use(express.json({ limit: "12mb" }));
@@ -47,30 +54,86 @@ app.post("/api/build", async (req, res) => {
     const spec = req.body?.spec ?? req.body;
     const verify = Boolean(req.body?.verify);
     const result = buildDesign(spec, { repair: req.body?.repair !== false });
-    writeFiles(OUT, result.files);
+    const displayName =
+      String(
+        (result.design as { meta?: { name?: string }; requirements?: { title?: string } })?.meta?.name ??
+          (result.design as { requirements?: { title?: string } })?.requirements?.title ??
+          "circuit",
+      ).trim() || "circuit";
+    const slug = projectSlug(displayName);
+    const projectDir = join(OUT, slug);
+    writeFiles(projectDir, result.files);
+
+    const relOf = (p: string) => relative(projectDir, p).split(sep).join("/");
+    const relFiles = new Set(Object.keys(result.files));
+    const eproFiles: string[] = [];
 
     // 顺手产一份立创原生工程；多板时按板各出一份到 <board>/ 下，失败只跳过这一份产物
-    const files = Object.keys(result.files).map((name) => `/files/${name}`);
     let epro2Note = "";
     const boards = result.model.design.boards;
     const targets = boards.length
-      ? boards.map((b) => ({ board: b.id, model: modelForBoard(result.model, b.id), dir: join(OUT, b.id) }))
-      : [{ board: "", model: result.model, dir: OUT }];
+      ? boards.map((b) => ({ board: b.id, model: modelForBoard(result.model, b.id), dir: join(projectDir, b.id) }))
+      : [{ board: "", model: result.model, dir: projectDir }];
     for (const t of targets) {
       try {
         const d = buildDesignEpro2(t.model);
-        const epro = writeEpro2(t.dir, {
-          title: t.board ? `lceda-preview-${t.board}` : "lceda-preview",
-          pages: d.pages,
-        });
-        files.push(`/files/${t.board ? `${t.board}/` : ""}${epro.zipPath.split(/[\\/]/).pop()}`);
+        const title = t.board ? `${slug}-${projectSlug(t.board)}` : slug;
+        const epro = writeEpro2(t.dir, { title, pages: d.pages });
+        const zipRel = relOf(epro.zipPath);
+        eproFiles.push(zipRel);
+        relFiles.add(zipRel);
+        relFiles.add(relOf(epro.epruPath));
       } catch (e) {
         epro2Note = (e as Error).message.split("\n")[0];
       }
     }
 
+    // KiCad 工程打成一个项目名 zip；包内维持 design.* / harness.kicad_sym 标准名，保证解压即可打开
+    let kicadZipRel: string | undefined;
+    const kicadEntries = [...relFiles]
+      .filter((rel) => {
+        const base = rel.split("/").pop() ?? "";
+        return /\.(kicad_sch|kicad_pro|kicad_sym)$/.test(base) || base === "sym-lib-table";
+      })
+      .sort();
+    if (kicadEntries.length) {
+      kicadZipRel = `${slug}-KiCad工程.zip`;
+      writeZip(
+        join(projectDir, kicadZipRel),
+        kicadEntries.map((rel) => ({ name: rel, path: join(projectDir, rel) })),
+      );
+      relFiles.add(kicadZipRel);
+    }
+
     let kicad = null;
-    if (verify) kicad = await verifyWithKicad(OUT);
+    if (verify) kicad = await verifyWithKicad(projectDir);
+
+    const entries: ProjectFileEntry[] = [...relFiles].sort().map((rel) => {
+      let bytes = 0;
+      try {
+        bytes = statSync(join(projectDir, rel)).size;
+      } catch {
+        /* 不存在的资产按 0 字节列在原始文件里，下载时再报 404 */
+      }
+      return { rel, bytes };
+    });
+    const builtAt = Date.now();
+    const manifest: WebProjectManifest = buildWebManifest({
+      slug,
+      displayName,
+      entries,
+      sheets: result.sheets.map((s) => ({
+        id: s.id,
+        name: s.name,
+        title: s.title,
+        board: s.board,
+      })),
+      multiBoard: boards.length > 0,
+      eproFiles,
+      kicadZipRel,
+      builtAt,
+    });
+    writeFileSync(join(projectDir, "manifest.json"), JSON.stringify(manifest, null, 2), "utf8");
 
     res.json({
       ok: true,
@@ -86,12 +149,61 @@ app.post("/api/build", async (req, res) => {
       sheets: result.sheets.map((s) => ({ id: s.id, name: s.name, title: s.title, board: s.board })),
       kicad,
       epro2Note,
-      files,
+      files: manifest.artifacts.map((a) => a.url),
+      project: manifest.project,
+      views: manifest.views,
+      groups: manifest.groups,
+      artifacts: manifest.artifacts,
       design: result.design,
     });
   } catch (e) {
     res.status(400).json({ ok: false, error: e instanceof Error ? e.message : String(e) });
   }
+});
+
+/* ---------------- 项目文件下载（项目名前缀 + 中文文件名） ---------------- */
+
+app.get("/api/projects/:id/manifest", (req, res) => {
+  const id = req.params.id;
+  if (!safeProjectId(id)) return res.status(400).json({ ok: false, error: "非法项目 ID" });
+  const projectDir = resolve(OUT, id);
+  if (projectDir !== OUT && !projectDir.startsWith(OUT + sep)) {
+    return res.status(400).json({ ok: false, error: "非法项目路径" });
+  }
+  const manifestPath = join(projectDir, "manifest.json");
+  if (!existsSync(manifestPath)) return res.status(404).json({ ok: false, error: "项目清单不存在" });
+  try {
+    res.json({ ok: true, ...(JSON.parse(readFileSync(manifestPath, "utf8")) as WebProjectManifest) });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e instanceof Error ? e.message : String(e) });
+  }
+});
+
+app.get("/api/projects/:id/artifacts/:key/download", (req, res) => {
+  const id = req.params.id;
+  if (!safeProjectId(id)) return res.status(400).json({ ok: false, error: "非法项目 ID" });
+  const projectDir = resolve(OUT, id);
+  if (projectDir === OUT || !projectDir.startsWith(OUT + sep)) {
+    return res.status(400).json({ ok: false, error: "非法项目路径" });
+  }
+  const manifestPath = join(projectDir, "manifest.json");
+  if (!existsSync(manifestPath)) return res.status(404).json({ ok: false, error: "项目清单不存在" });
+  let manifest: WebProjectManifest;
+  try {
+    manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as WebProjectManifest;
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: e instanceof Error ? e.message : String(e) });
+  }
+  const art = manifest.artifacts.find((a) => a.id === req.params.key);
+  if (!art) return res.status(404).json({ ok: false, error: "交付文件不存在" });
+  const filePath = resolve(projectDir, art.relPath);
+  if (filePath === projectDir || !filePath.startsWith(projectDir + sep)) {
+    return res.status(403).json({ ok: false, error: "非法文件路径" });
+  }
+  if (!existsSync(filePath)) return res.status(404).json({ ok: false, error: "文件已不存在，请重新生成" });
+  res.download(filePath, art.filename, (err) => {
+    if (err && !res.headersSent) res.status(500).json({ ok: false, error: "下载失败" });
+  });
 });
 
 /* ---------------- 模型配置 ---------------- */

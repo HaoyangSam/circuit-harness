@@ -158,7 +158,7 @@ src/backends/     KiCad、pcbnew 调用
 src/library/      器件库（手写核验 + 从真实工程导入）
 src/agent/        LLM 生成器（provider 适配 / 传输层 / 按需检索 / 会话落盘）
 tools/            Python 侧：几何门禁、DFM、KiCad PCB ↔ 立创互转
-web/              单文件前端
+web/              本地 Web 工作台（index.html / app.css / app.js；产物按项目写到 out/preview/<项目名>/）
 docs/             架构、踩坑记录、规则清单、已知限制
 ```
 
