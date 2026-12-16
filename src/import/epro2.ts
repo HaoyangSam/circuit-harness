@@ -178,30 +178,33 @@ class Dsu {
 
 const ptKey = (x: number, y: number): string => `${Math.round(x * 10) / 10}:${Math.round(y * 10) / 10}`;
 
-/** 粗网格索引：给「引脚吸附到导线端点」用，避免 O(引脚×端点) */
-class Grid {
-  private cells = new Map<string, string[]>();
+/**
+ * 带页号的点键。多页原理图里每一页的坐标都从 0 开始，不同页的导线端点会落在同一个坐标上——
+ * 键里不带页号，第 2 页的 GND 就会和第 1 页同坐标的 BUS_5V 焊成一坨（真短路）。
+ */
+const pageKey = (page: number, x: number, y: number): string => `${page}@${ptKey(x, y)}`;
 
-  constructor(keys: Iterable<string>) {
-    for (const k of keys) {
-      const [x, y] = k.split(":").map(Number);
-      const cell = `${Math.floor(x)}:${Math.floor(y)}`;
-      const list = this.cells.get(cell) ?? [];
-      list.push(k);
-      this.cells.set(cell, list);
-    }
+/** 粗网格索引：给「引脚吸附到导线端点」用，避免 O(引脚×端点)。按页隔离，不跨页吸附 */
+class Grid {
+  private cells = new Map<string, Array<{ key: string; x: number; y: number }>>();
+
+  add(key: string, page: number, x: number, y: number): void {
+    const cell = `${page}:${Math.floor(x)}:${Math.floor(y)}`;
+    const list = this.cells.get(cell) ?? [];
+    list.push({ key, x, y });
+    this.cells.set(cell, list);
   }
 
-  near(x: number, y: number, tol: number): string | undefined {
+  near(page: number, x: number, y: number, tol: number): string | undefined {
     let best: string | undefined;
     let bestD = Infinity;
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dy = -1; dy <= 1; dy++) {
-        for (const k of this.cells.get(`${Math.floor(x) + dx}:${Math.floor(y) + dy}`) ?? []) {
-          const [kx, ky] = k.split(":").map(Number);
-          const d = Math.hypot(kx - x, ky - y);
+    const r = Math.ceil(tol); // 容差 2 单位 > 格宽 1，得扫 ±2 格才不漏
+    for (let dx = -r; dx <= r; dx++) {
+      for (let dy = -r; dy <= r; dy++) {
+        for (const it of this.cells.get(`${page}:${Math.floor(x) + dx}:${Math.floor(y) + dy}`) ?? []) {
+          const d = Math.hypot(it.x - x, it.y - y);
           if (d <= tol && d < bestD) {
-            best = k;
+            best = it.key;
             bestD = d;
           }
         }
@@ -311,6 +314,7 @@ interface RawComp {
   /** 设计里明确标成「不连接」的引脚号 */
   ncPins: Set<string>;
   page: string;
+  pageIdx: number;
 }
 
 export function importEpro2(file: string): ImportResult {
@@ -325,10 +329,9 @@ export function importEpro2(file: string): ImportResult {
   if (!pages.length) throw new Error("工程里没有原理图页（SCH_PAGE），无法导入");
 
   const comps: RawComp[] = [];
-  const portVotes: Array<{ x: number; y: number; name: string }> = [];
-  const labelVotes: Array<{ x: number; y: number; name: string }> = [];
+  const portVotes: Array<{ page: number; x: number; y: number; name: string }> = [];
+  const labelVotes: Array<{ page: number; x: number; y: number; name: string }> = [];
   const dsu = new Dsu();
-  const wireNet = new Map<string, string>();
   const seenRefs = new Set<string>();
   let portCount = 0;
   let skipped = 0;
@@ -337,6 +340,8 @@ export function importEpro2(file: string): ImportResult {
     const pageName = String(metaOf(page).title ?? `页${pageIdx + 1}`);
     const kids = childAttrs(page.records);
     const recs = page.records;
+    /** 本页的导线 id → 网名；每页独立的表，不跟别的页串 */
+    const wireNet = new Map<string, string>();
 
     // 1) 导线：同一条 WIRE 的所有 LINE 端点合并
     const wireIds = new Set(recs.filter((r) => r.type === "WIRE").map((r) => r.id));
@@ -346,7 +351,10 @@ export function importEpro2(file: string): ImportResult {
       const group = String(p.lineGroup ?? "");
       if (group) wireIds.add(group);
       // 图框/块框的线也在 lineGroup 下，但它们不接任何引脚，最后自然会被丢掉
-      dsu.union(ptKey(Number(p.startX ?? 0), Number(p.startY ?? 0)), ptKey(Number(p.endX ?? 0), Number(p.endY ?? 0)));
+      dsu.union(
+        pageKey(pageIdx, Number(p.startX ?? 0), Number(p.startY ?? 0)),
+        pageKey(pageIdx, Number(p.endX ?? 0), Number(p.endY ?? 0)),
+      );
     }
     // 网络名：WIRE 实例上的 NET 属性
     for (const [wireId, bag] of kids) {
@@ -366,7 +374,7 @@ export function importEpro2(file: string): ImportResult {
         [Number(p.startX ?? 0), Number(p.startY ?? 0)],
         [Number(p.endX ?? 0), Number(p.endY ?? 0)],
       ] as Array<[number, number]>) {
-        labelVotes.push({ x, y, name: net });
+        labelVotes.push({ page: pageIdx, x, y, name: net });
       }
     }
 
@@ -377,7 +385,7 @@ export function importEpro2(file: string): ImportResult {
       const name = String(p.net ?? p.name ?? p.value ?? p.text ?? "").trim();
       const x = Number(p.x ?? p.startX ?? 0);
       const y = Number(p.y ?? p.startY ?? 0);
-      if (name) labelVotes.push({ x, y, name });
+      if (name) labelVotes.push({ page: pageIdx, x, y, name });
     }
 
     // 3) 实例
@@ -412,7 +420,7 @@ export function importEpro2(file: string): ImportResult {
         const pin = sym?.pins[0];
         if (pin && name) {
           const [dx, dy] = transformPin(pin.x, pin.y, rotation, mirror);
-          portVotes.push({ x: x + dx, y: y + dy, name });
+          portVotes.push({ page: pageIdx, x: x + dx, y: y + dy, name });
         }
         continue;
       }
@@ -461,21 +469,26 @@ export function importEpro2(file: string): ImportResult {
         pins: sym.pins,
         ncPins,
         page: pageName,
+        pageIdx,
       });
     }
   });
 
   // 4) 引脚落点 → 吸附到导线端点（2 单位 = 20mil 容差，只吸端点，不吸线段中间）
-  const allKeys = new Set<string>();
-  for (const page of pages) {
+  //    吸附只在同一页里找：不同页的坐标互不相干，跨页吸附 = 凭空短路
+  const grid = new Grid();
+  pages.forEach((page, pageIdx) => {
     for (const r of page.records) {
       if (r.type !== "LINE") continue;
       const p = r.payload ?? {};
-      allKeys.add(ptKey(Number(p.startX ?? 0), Number(p.startY ?? 0)));
-      allKeys.add(ptKey(Number(p.endX ?? 0), Number(p.endY ?? 0)));
+      for (const [x, y] of [
+        [Number(p.startX ?? 0), Number(p.startY ?? 0)],
+        [Number(p.endX ?? 0), Number(p.endY ?? 0)],
+      ] as Array<[number, number]>) {
+        grid.add(pageKey(pageIdx, x, y), pageIdx, x, y);
+      }
     }
-  }
-  const grid = new Grid(allKeys);
+  });
 
   const pinKey = new Map<string, string>(); // "ref.pin" → 吸附到的点
   const floating: Array<{ ref: string; pin: string }> = [];
@@ -487,7 +500,8 @@ export function importEpro2(file: string): ImportResult {
       const [dx, dy] = transformPin(pin.x, pin.y, c.rotation, c.mirror);
       const x = c.x + dx;
       const y = c.y + dy;
-      const key = grid.near(x, y, 2) ?? (dsu.has(ptKey(x, y)) ? ptKey(x, y) : undefined);
+      const exact = pageKey(c.pageIdx, x, y);
+      const key = grid.near(c.pageIdx, x, y, 2) ?? (dsu.has(exact) ? exact : undefined);
       if (key) pinKey.set(`${c.ref}.${pin.num}`, key);
       else if (c.ncPins.has(pin.num)) declaredNc++;
       else floating.push({ ref: c.ref, pin: pin.num });
@@ -495,15 +509,21 @@ export function importEpro2(file: string): ImportResult {
   }
 
   // 5) 端口/标签也吸附（容差同引脚），把网名注入同一坨
-  const anchors = new Map<string, Map<string, number>>(); // 点 → 网名 → 票数
-  const vote = (x: number, y: number, name: string) => {
-    const key = grid.near(x, y, 2);
+  //
+  //    票按「并查集根」存，不是按吸附到的那一个点：同一根导线上有多个端点（还可能有
+  //    短折线把端口接到引脚），端口写在哪个端点上都属于同一个网络。按点存的话，
+  //    pin 吸附到 A 点、端口吸附到同一根线的 B 点——票就丢了，网名退化成 N$8 这种自动名，
+  //    同名合并也跟着失效。真实工程（EDA-Pager）里 GND 就是这么丢的。
+  const anchors = new Map<string, Map<string, number>>(); // 根 → 网名 → 票数
+  const vote = (page: number, x: number, y: number, name: string) => {
+    const key = grid.near(page, x, y, 2);
     if (!key) return;
-    const bag = anchors.get(key) ?? new Map<string, number>();
+    const root = dsu.find(key);
+    const bag = anchors.get(root) ?? new Map<string, number>();
     bag.set(name, (bag.get(name) ?? 0) + 1);
-    anchors.set(key, bag);
+    anchors.set(root, bag);
   };
-  for (const v of [...portVotes, ...labelVotes]) vote(v.x, v.y, v.name);
+  for (const v of [...portVotes, ...labelVotes]) vote(v.page, v.x, v.y, v.name);
 
   // 6) 汇总成网络
   interface NetDraft {
@@ -517,13 +537,11 @@ export function importEpro2(file: string): ImportResult {
     nets.set(root, d);
     return d;
   };
-  for (const [pin, key] of pinKey) {
-    const root = rootOf(key);
-    draftOf(root).nodes.add(pin);
-    for (const [name, n] of anchors.get(key) ?? []) {
-      const v = draftOf(root).votes;
-      v.set(name, (v.get(name) ?? 0) + n);
-    }
+  for (const [pin, key] of pinKey) draftOf(rootOf(key)).nodes.add(pin);
+  for (const [root, bag] of anchors) {
+    if (!nets.has(root)) continue; // 没挂任何引脚的空导线，票不计
+    const v = draftOf(root).votes;
+    for (const [name, n] of bag) v.set(name, (v.get(name) ?? 0) + n);
   }
 
   // 7) 命名 + 同名合并（跨页/跨段的同名网络本来就是一回事）

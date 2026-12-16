@@ -99,6 +99,57 @@ roundTrip("examples/stm32-min.json");
 roundTrip("examples/epro2-multipage.json");
 roundTrip("examples/bus-i2c-spi.json");
 
+// 网名投票的回归：票要按「并查集根」算，不是按引脚吸附到的那一个点。
+// 真实工程（EDA-Pager）里 GND 端口贴在导线中段的一个折点上，引脚吸附的是另一端——
+// 老代码按点存票，结果 GND 整网退化成 N$8，同名合并也跟着失效。
+// 这里把 stm32-min 的 GND 线从 A→B 改成 A→M→B，网名标签只贴在中间点 M 上：
+{
+  const src = readFileSync("out/_import/stm32-min/imp-stm32-min.epru", "utf8").split("\n");
+  const splitRec = (line: string): { head: any; body: any } | undefined => {
+    const i = line.indexOf("||");
+    if (i < 0) return undefined;
+    try {
+      return { head: JSON.parse(line.slice(0, i)), body: JSON.parse(line.slice(i + 2, line.lastIndexOf("|"))) };
+    } catch {
+      return undefined;
+    }
+  };
+  const gndWire = new Set<string>();
+  for (const l of src) {
+    const r = splitRec(l);
+    if (r?.head.type === "ATTR" && r.body?.key === "NET" && r.body?.value === "GND") gndWire.add(String(r.body.parentId));
+  }
+  let mutated = false;
+  const out: string[] = [];
+  for (const l of src) {
+    const r = splitRec(l);
+    if (r && r.head.type === "ATTR" && r.body?.key === "NET" && r.body?.value === "GND" && gndWire.has(String(r.body.parentId))) {
+      // 去掉导线自带的 NET 属性，改成一个只贴在中间点上的 NET_LABEL
+      continue;
+    }
+    if (r && r.head.type === "LINE" && gndWire.has(String(r.body?.lineGroup)) && typeof r.body.startX === "number") {
+      const mx = (r.body.startX + r.body.endX) / 2;
+      const my = (r.body.startY + r.body.endY) / 2;
+      const mk = (id: string, x0: number, y0: number, x1: number, y1: number) =>
+        `${JSON.stringify({ ...r.head, id })}||${JSON.stringify({ ...r.body, startX: x0, startY: y0, endX: x1, endY: y1 })}|`;
+      out.push(mk(`${r.head.id}a`, r.body.startX, r.body.startY, mx, my));
+      out.push(mk(`${r.head.id}b`, mx, my, r.body.endX, r.body.endY));
+      out.push(`{"type":"NET_LABEL","ticket":999001,"id":"nl-gnd"}||${JSON.stringify({ net: "GND", x: mx, y: my })}|`);
+      mutated = true;
+      continue;
+    }
+    out.push(l);
+  }
+  const dir = "out/_import/label-mid";
+  const { mkdirSync, writeFileSync } = await import("node:fs");
+  mkdirSync(dir, { recursive: true });
+  const f = `${dir}/label-mid.epru`;
+  writeFileSync(f, out.join("\n"), "utf8");
+  const { design } = importEpro2(f);
+  const gnd = netMap(design).get("GND");
+  check("网名标签贴在导线中间点（不在引脚端点上）也能认回 GND", mutated && Boolean(gnd) && gnd === netMap(buildDesign(JSON.parse(readFileSync("examples/stm32-min.json", "utf8")), { repair: true }).model.design as Design).get("GND"), gnd ?? "没有 GND 网");
+}
+
 // PCB-only 工程：必须明确报错，而不是产出一份空设计
 {
   const spec = JSON.parse(readFileSync("examples/led-indicator.json", "utf8"));
