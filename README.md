@@ -72,11 +72,13 @@ circuit serve              # 起本地网页
 ## 测试与门禁
 
 ```bash
-npm test              # 快速层：类型检查 + 19 组回归，不需要人工干预
+npm test              # 快速层：类型检查 + 20 组回归，不需要人工干预
 npm run test:full     # 发布门禁：STRICT=1，任何 SKIP 都算失败
 npm run test:contract # 单独跑跨语言契约（TS 字段 ↔ Python 读的键 ↔ 磁盘 JSON）
 npm run test:roundtrip # 单独跑 .epro2 往返（写出去的要能读回来）
 npm run test:import   # 导入往返：IR → .epro2 → IR，器件/网络必须无损
+npm run test:golden   # 黄金路径快照：21 份产物 + .epro2 逐份记账，改坏了当场指出第几行
+npm run golden:update # 确认改动是有意的之后，重刷快照夹具（要人眼过 diff）
 npm run test:agent    # 器件检索召回率 + 提示词体积（不需模型）
 npm run test:transport # 模型传输层：超时/重试/取消/token 记账（本地假供应商）
 npm run test:patch    # 补丁引擎：各 op 正常/异常、悬空节点、跨网抢引脚
@@ -101,6 +103,8 @@ npm run rules:doc     # 从规则注册表生成 docs/RULES.md
 **修复不是重写整份设计**：第一轮出整份 JSON，之后只让模型输出补丁（`{"patches":[{"op":"setPart","ref":"R2","value":"220R"}]}`），由 `src/ir/patch.ts` 确定性地应用到上一版上。改一个电阻值，补丁 56 字符，整份设计 3.4 KB——输出量差 60 倍，也不会顺手把已经对的连接改错。补丁只支持扁平的 `components`/`nets`；分页、多板、模板设计自动退回整份输出，补丁连续两次应用失败也退回。
 
 **导入不是单向的**：`circuit import` 把立创工程还原成 IR——器件按 `Supplier Part → Manufacturer Part → 值/类别/引脚数/封装尺寸` 逐级认库，网络靠导线端点并查集 + 引脚落点吸附还原，电源端口（`#GND` 这类）和网络标签提供网名。认不出就写成 `MISSING-xxx` 让 ERC002 点名，绝不随便挑一个料号；引脚没落在任何导线端点、也没标成不连接的，单独统计成悬空并在报告里给出命中率。门禁 `test:import` 要求三份示例工程「导出再导回来」器件与网络逐项一致。
+
+**同一份设计，生成的文件每次都一样**：所有发射器的时间都取自 `src/util/clock.ts`，设 `CIRCUIT_BUILD_TIME=2026-01-01T00:00:00.000Z` 就能把整套输出钉死（`.epro2` 的 updateTime/version、KiCad 图纸日期、制造包 generatedAt、页脚）；KiCad 的 uuid 也改成按序号哈希生成。这不是洁癖：生成物进 git 后，重新生成一次的 diff 只该剩下真正改了的东西，否则每次都是满屏 uuid 和日期。`test:golden` 用这条性质给黄金路径的 21 份产物做快照，改坏一个表头它会直接指出第几行。
 
 ## 规则编号
 

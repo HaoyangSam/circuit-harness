@@ -1,0 +1,111 @@
+{
+  "note": "npm run golden:update 生成，勿手改；改了发射器就看这里的第一处差异",
+  "buildTime": "2026-01-01T00:00:00.000Z",
+  "example": "examples/golden-path.json",
+  "artifacts": {
+    "block.svg": {
+      "sha256": "b8ac46bc8064c2eb7ac7da2046e9ed956bc55de84f2be1c15084c204cdf7a42e",
+      "bytes": 8506
+    },
+    "bom.csv": {
+      "sha256": "c21ac7484e734aa12f8190b60c26832859773680158a68a8aafc82963dad1c06",
+      "bytes": 2723,
+      "text": "位号,型号,参数,封装,数量,立创编号,单价,库存,核验,说明\n\"R1 R2\",\"0402WGF5101TCE\",\"5.1k\",\"Resistor_SMD:R_0402_1005Metric\",\"2\",\"C25905\",\"\",\"\",\"待核对\",\"厚膜电阻｜导入自 Pebby-Player-HW-v1.0-EDA\"\n\"C1 C2\",\"CL10A106KP8NNNC\",\"10uF\",\"Capacitor_SMD:C_0603_1608Metric\",\"2\",\"C19702\",\"0.0099\",\"868680\",\"已核验\",\"0603 10uF 储能电容\"\n\"C3 C4\",\"CL05B104KO5NNNC\",\"100nF\",\"Capacitor_SMD:C_0402_1005Metric\",\"2\",\"C1525\",\"0.0021\",\"4063600\",\"已核验\",\"0402 100nF 去耦电容\"\n\"R3 R5\",\"0402WGF1002TCE\",\"10k\",\"Resistor_SMD:R_0402_1005Metric\",\"2\",\"C25744\",\"0.001\",\"11624500\",\"已核验\",\"0402 贴片电阻 10kΩ（上拉/下拉常用）\"\n\"R6 R7\",\"0402WGF4701TCE\",\"4.7k\",\"Resistor_SMD:R_0402_1005Metric\",\"2\",\"C25900\",\"0.0012\",\"3538600\",\"已核验\",\"0402 贴片电阻 4.7kΩ（I2C 上拉常用）\"\n\"J1\",\"TYPE-C 16PIN 2MD(073)\",\"USB-C 16P\",\"Connector_USB:USB_C_Receptacle_USB2.0_16P\",\"1\",\"C2765186\",\"\",\"\",\"已核验\",\"USB-C 16P 沉板母座（首韩 TYPE-C 16PIN 2MD(073)），USB2.0 速率，带 CC1/CC2\"\n\"D1\",\"SD05C\",\"SD05C\",\"LCSC:SOD-323_L1.8-W1.3-LS2.5-BI\",\"1\",\"C502533\",\"\",\"\",\"待核对\",\"ESD｜导入自 ProPrj_[创出“七”迹]玲珑纪念宝塔_2026-12-13\"\n\"U2\",\"ME6212C33M5G\",\"ME6212C33\",\"Package_TO_SOT_SMD:SOT-23-5\",\"1\",\"C81233\",\"\",\"\",\"已核验\",\"南京微盟 ME6212C33M5G 低压差稳压器 3.3V（SOT-23-5），带使能脚\"\n\"U1\",\"ESP32-C3-WROOM-02-N4\",\"ESP32-C3-WROOM-02\",\"LCSC:BULETM-SMD_ESPRESSIF_ESP32-C3-WROOM-02-N4-4MB\",\"1\",\"C2934560\",\"\",\"\",\"待核对\",\"导入自 ProPrj_EDA-Pager寻呼机_2026-12-13\"\n\"SW1\",\"TS-1187A-B-A-B\",\"RESET\",\"LCSC:SW-4P-4.5X2.15\",\"1\",\"C318884\",\"0.0198\",\"93740\",\"已核验\",\"贴片轻触开关（封装按 PTS645 4.3mm 四脚，TS-1187A 尺寸接近，打样前需核对焊盘）\"\n\"R4\",\"0402WGF2200TCE\",\"220R\",\"Resistor_SMD:R_0402_1005Metric\",\"1\",\"C25091\",\"0.002\",\"740400\",\"已核验\",\"0402 贴片电阻 220Ω（LED 限流常用）\"\n\"D2\",\"KT-0805R\",\"PWR\",\"LED_SMD:LED_0805_2012Metric\",\"1\",\"C2295\",\"0.0107\",\"16300\",\"已核验\",\"0805 红色 LED\"\n\"J2\",\"PZ254V-11-04P\",\"I2C\",\"Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical\",\"1\",\"C2691448\",\"0.0248\",\"820260\",\"已核验\",\"2.54mm 单排 4P 排针（SWD）\"\n\"J3\",\"PZ254V-11-04P\",\"UART\",\"Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical\",\"1\",\"C2691448\",\"0.0248\",\"820260\",\"已核验\",\"2.54mm 单排 4P 排针（SWD）\"\n\"SW2\",\"TS-1187A-B-A-B\",\"BOOT\",\"LCSC:SW-4P-4.5X2.15\",\"1\",\"C318884\",\"0.0198\",\"93740\",\"已核验\",\"贴片轻触开关（封装按 PTS645 4.3mm 四脚，TS-1187A 尺寸接近，打样前需核对焊盘）\"\n\"J4\",\"PZ254V-11-02P\",\"5V OUT\",\"Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical\",\"1\",\"C492401\",\"0.0163\",\"353250\",\"已核验\",\"2.54mm 单排 2P 排针（电源输入）\"\n"
+    },
+    "bom.md": {
+      "sha256": "14fec7ee076ab5c0a0ca9b9fd1fce85cd985fb77a0e185357ca66592207dd2be",
+      "bytes": 1935,
+      "text": "| 位号 | 型号 | 参数 | 封装 | 数量 | 立创编号 | 状态 |\n|---|---|---|---|---|---|---|\n| R1 R2 | 0402WGF5101TCE | 5.1k | Resistor_SMD:R_0402_1005Metric | 2 | C25905 | 待核对 |\n| C1 C2 | CL10A106KP8NNNC | 10uF | Capacitor_SMD:C_0603_1608Metric | 2 | C19702 / $0.0099 | 已核验·库存 868680 |\n| C3 C4 | CL05B104KO5NNNC | 100nF | Capacitor_SMD:C_0402_1005Metric | 2 | C1525 / $0.0021 | 已核验·库存 4063600 |\n| R3 R5 | 0402WGF1002TCE | 10k | Resistor_SMD:R_0402_1005Metric | 2 | C25744 / $0.001 | 已核验·库存 11624500 |\n| R6 R7 | 0402WGF4701TCE | 4.7k | Resistor_SMD:R_0402_1005Metric | 2 | C25900 / $0.0012 | 已核验·库存 3538600 |\n| J1 | TYPE-C 16PIN 2MD(073) | USB-C 16P | Connector_USB:USB_C_Receptacle_USB2.0_16P | 1 | C2765186 | 已核验 |\n| D1 | SD05C | SD05C | LCSC:SOD-323_L1.8-W1.3-LS2.5-BI | 1 | C502533 | 待核对 |\n| U2 | ME6212C33M5G | ME6212C33 | Package_TO_SOT_SMD:SOT-23-5 | 1 | C81233 | 已核验 |\n| U1 | ESP32-C3-WROOM-02-N4 | ESP32-C3-WROOM-02 | LCSC:BULETM-SMD_ESPRESSIF_ESP32-C3-WROOM-02-N4-4MB | 1 | C2934560 | 待核对 |\n| SW1 | TS-1187A-B-A-B | RESET | LCSC:SW-4P-4.5X2.15 | 1 | C318884 / $0.0198 | 已核验·库存 93740 |\n| R4 | 0402WGF2200TCE | 220R | Resistor_SMD:R_0402_1005Metric | 1 | C25091 / $0.002 | 已核验·库存 740400 |\n| D2 | KT-0805R | PWR | LED_SMD:LED_0805_2012Metric | 1 | C2295 / $0.0107 | 已核验·库存 16300 |\n| J2 | PZ254V-11-04P | I2C | Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical | 1 | C2691448 / $0.0248 | 已核验·库存 820260 |\n| J3 | PZ254V-11-04P | UART | Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical | 1 | C2691448 / $0.0248 | 已核验·库存 820260 |\n| SW2 | TS-1187A-B-A-B | BOOT | LCSC:SW-4P-4.5X2.15 | 1 | C318884 / $0.0198 | 已核验·库存 93740 |\n| J4 | PZ254V-11-02P | 5V OUT | Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical | 1 | C492401 / $0.0163 | 已核验·库存 353250 |"
+    },
+    "checks.json": {
+      "sha256": "3fc6bcf606de5eb8f66fe465c448a3c820637a9101c9ffdb2aea02823dd997fa",
+      "bytes": 1007,
+      "text": "{\n  \"summary\": {\n    \"total\": 3,\n    \"errors\": 0,\n    \"warnings\": 0,\n    \"infos\": 3\n  },\n  \"issues\": [\n    {\n      \"code\": \"INF001\",\n      \"severity\": \"info\",\n      \"title\": \"料号未核验\",\n      \"detail\": \"4 个器件没有核验过的立创编号，BOM 里会标记为待核对\",\n      \"anchor\": {},\n      \"hint\": \"接上立创商城 API 后可自动补全并核验库存与价格\"\n    },\n    {\n      \"code\": \"ERC021\",\n      \"severity\": \"info\",\n      \"title\": \"未校验：电容耐压\",\n      \"detail\": \"数据不足，这几项没有检查（不代表通过）：C4\",\n      \"anchor\": {\n        \"ref\": \"C4\"\n      },\n      \"hint\": \"两端网络电压都推不出来\"\n    },\n    {\n      \"code\": \"ERC026\",\n      \"severity\": \"info\",\n      \"title\": \"未校验：电阻功率\",\n      \"detail\": \"数据不足，这几项没有检查（不代表通过）：R1、R2、R3、R4、R5、R6、R7\",\n      \"anchor\": {\n        \"ref\": \"R1\"\n      },\n      \"hint\": \"两端电压推不出来或没有接地端\"\n    }\n  ]\n}"
+    },
+    "checks.md": {
+      "sha256": "e4821143b1d4b555f9f20748c8b48aa3364910cf8179a5491d5b15cb7055d2fb",
+      "bytes": 604,
+      "text": "# 检查报告\n\n0 个错误 / 0 个警告 / 3 条提示\n\n### 提示（3）\n\n- **🔵 INF001 料号未核验**  \n  4 个器件没有核验过的立创编号，BOM 里会标记为待核对  \n  → 接上立创商城 API 后可自动补全并核验库存与价格\n- **🔵 ERC021 未校验：电容耐压**  \n  数据不足，这几项没有检查（不代表通过）：C4  \n  → 两端网络电压都推不出来\n- **🔵 ERC026 未校验：电阻功率**  \n  数据不足，这几项没有检查（不代表通过）：R1、R2、R3、R4、R5、R6、R7  \n  → 两端电压推不出来或没有接地端\n"
+    },
+    "design.cir": {
+      "sha256": "363116088f0c534753f9296846c4e22ed1f383608199e84e87d0e0dcb128dc24",
+      "bytes": 1341,
+      "text": "* circuit-harness 生成的 SPICE 网表\n* 设计：黄金路径参考板：ESP32-C3 + USB-C 供电 + I2C  rev 1\n* 注意：电源轨按理想电压源处理，IC 未建模，仿真结论仅对模拟部分成立\n* 未建模 J1 (TYPE-C 16PIN 2MD(073))：数字/电源 IC 未建模，仅保留连接关系\n* 未建模 U2 (ME6212C33M5G)：数字/电源 IC 未建模，仅保留连接关系\n* 未建模 U1 (ESP32-C3-WROOM-02-N4)：数字/电源 IC 未建模，仅保留连接关系\n* 未建模 SW1 (TS-1187A-B-A-B)：数字/电源 IC 未建模，仅保留连接关系\n* 未建模 J2 (PZ254V-11-04P)：数字/电源 IC 未建模，仅保留连接关系\n* 未建模 J3 (PZ254V-11-04P)：数字/电源 IC 未建模，仅保留连接关系\n* 未建模 SW2 (TS-1187A-B-A-B)：数字/电源 IC 未建模，仅保留连接关系\n* 未建模 J4 (PZ254V-11-02P)：数字/电源 IC 未建模，仅保留连接关系\n\n* --- 器件 ---\nR1 0 CC1 5.1k\nR2 0 CC2 5.1k\nD1 0 VBUS DMOD\nC1 VBUS 0 10u\nC2 N_3V3 0 10u\nC3 N_3V3 0 100n\nR3 N_3V3 EN 10k\nC4 EN 0 100n\nR4 N_3V3 LED_A 220\nD2 LED_A 0 LEDMOD\nR5 N_3V3 BOOT 10k\nR6 N_3V3 SDA 4.7k\nR7 N_3V3 SCL 4.7k\n\n* --- 激励 ---\nVVBUS VBUS 0 DC 5\nVN_3V3 N_3V3 0 DC 3.3\n\n* --- 模型 ---\n.model DMOD D(Is=2.52e-9 N=1.752 Rs=0.568 Cjo=1.7e-12)\n.model LEDMOD D(Is=1e-20 N=1.8 Rs=8 Cjo=30e-12 Eg=2.1)\n\n* --- 分析 ---\n.op\n.end\n"
+    },
+    "design.json": {
+      "sha256": "f8ddfebfc53ffd6fe68fde6b3163aa49954918d8f3740f51900d21607f868217",
+      "bytes": 9416
+    },
+    "design.kicad_pro": {
+      "sha256": "33b5cc653bf87917a13c56f9f3c5849434dfc29d52e40f52d1e3bb06d0cb6d1a",
+      "bytes": 63,
+      "text": "{\n  \"meta\": { \"filename\": \"design.kicad_pro\", \"version\": 1 }\n}\n"
+    },
+    "design.kicad_sch": {
+      "sha256": "b891fbd29caac967a002d61b067255e3b4092e0f3af167f7a5be7b07c60106bb",
+      "bytes": 48358
+    },
+    "design.net": {
+      "sha256": "0ca37619dbee608886ff34aef6ff066a67bb10d5c11c8a867ce9df54f0a4ef21",
+      "bytes": 6516
+    },
+    "guide.md": {
+      "sha256": "dbabf6090f7486bf77a4e77bada7745611757f9ffa210ec34e703b633c7129fe",
+      "bytes": 9731
+    },
+    "harness.kicad_sym": {
+      "sha256": "b84968f9f964e7a48a2afb64bf2fd5858329c90f914a0855dbc1355d5bfb5836",
+      "bytes": 19746
+    },
+    "lcsc-map.csv": {
+      "sha256": "feed50da90eb528a5adefb4fafabf9ade4629144e148548e050375d4690f25d6",
+      "bytes": 1970,
+      "text": "位号,立创编号,型号,KiCad封装,立创封装,封装状态\n\"D1\",\"C502533\",\"SD05C\",\"LCSC:SOD-323_L1.8-W1.3-LS2.5-BI\",\"\",\"缺料号\"\n\"R1\",\"C25905\",\"0402WGF5101TCE\",\"Resistor_SMD:R_0402_1005Metric\",\"\",\"缺料号\"\n\"R2\",\"C25905\",\"0402WGF5101TCE\",\"Resistor_SMD:R_0402_1005Metric\",\"\",\"缺料号\"\n\"U1\",\"C2934560\",\"ESP32-C3-WROOM-02-N4\",\"LCSC:BULETM-SMD_ESPRESSIF_ESP32-C3-WROOM-02-N4-4MB\",\"\",\"缺料号\"\n\"C3\",\"C1525\",\"CL05B104KO5NNNC\",\"Capacitor_SMD:C_0402_1005Metric\",\"0402\",\"待绑定\"\n\"C4\",\"C1525\",\"CL05B104KO5NNNC\",\"Capacitor_SMD:C_0402_1005Metric\",\"0402\",\"待绑定\"\n\"R3\",\"C25744\",\"0402WGF1002TCE\",\"Resistor_SMD:R_0402_1005Metric\",\"0402\",\"待绑定\"\n\"R4\",\"C25091\",\"0402WGF2200TCE\",\"Resistor_SMD:R_0402_1005Metric\",\"0402\",\"待绑定\"\n\"R5\",\"C25744\",\"0402WGF1002TCE\",\"Resistor_SMD:R_0402_1005Metric\",\"0402\",\"待绑定\"\n\"R6\",\"C25900\",\"0402WGF4701TCE\",\"Resistor_SMD:R_0402_1005Metric\",\"0402\",\"待绑定\"\n\"R7\",\"C25900\",\"0402WGF4701TCE\",\"Resistor_SMD:R_0402_1005Metric\",\"0402\",\"待绑定\"\n\"C1\",\"C19702\",\"CL10A106KP8NNNC\",\"Capacitor_SMD:C_0603_1608Metric\",\"0603\",\"待绑定\"\n\"C2\",\"C19702\",\"CL10A106KP8NNNC\",\"Capacitor_SMD:C_0603_1608Metric\",\"0603\",\"待绑定\"\n\"D2\",\"C2295\",\"KT-0805R\",\"LED_SMD:LED_0805_2012Metric\",\"0805\",\"待绑定\"\n\"J1\",\"C2765186\",\"TYPE-C 16PIN 2MD(073)\",\"Connector_USB:USB_C_Receptacle_USB2.0_16P\",\"SMD\",\"待绑定\"\n\"SW1\",\"C318884\",\"TS-1187A-B-A-B\",\"LCSC:SW-4P-4.5X2.15\",\"SMD-4P,5.1x5.1mm\",\"待绑定\"\n\"SW2\",\"C318884\",\"TS-1187A-B-A-B\",\"LCSC:SW-4P-4.5X2.15\",\"SMD-4P,5.1x5.1mm\",\"待绑定\"\n\"U2\",\"C81233\",\"ME6212C33M5G\",\"Package_TO_SOT_SMD:SOT-23-5\",\"SOT-23-5\",\"待绑定\"\n\"J2\",\"C2691448\",\"PZ254V-11-04P\",\"Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical\",\"Through Hole,P=2.54mm\",\"待绑定\"\n\"J3\",\"C2691448\",\"PZ254V-11-04P\",\"Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical\",\"Through Hole,P=2.54mm\",\"待绑定\"\n\"J4\",\"C492401\",\"PZ254V-11-02P\",\"Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical\",\"Through Hole,P=2.54mm\",\"待绑定\"\n"
+    },
+    "net-table.md": {
+      "sha256": "8c87408dabce215357b0d84286d537da393e22e3839bfa1fe66fe76d4f014e0d",
+      "bytes": 896,
+      "text": "| 网络 | 类别 | 电压 | 节点数 | 连接 |\n|---|---|---|---|---|\n| VBUS | power | 5V | 7 | J1.2 · J1.11 · D1.1 · U2.1 · U2.3 · C1.1 · J4.1 |\n| GND | ground | — | 20 | J1.1 · J1.12 · J1.13 · J1.14 · D1.2 · U2.2 · C1.2 · C2.2 · C3.2 · C4.2 · U1.9 · U1.19 · R1.2 · R2.2 · SW1.3 · SW2.3 · D2.1 · J2.4 · J3.4 · J4.2 |\n| CC1 | signal | — | 2 | J1.4 · R1.1 |\n| CC2 | signal | — | 2 | J1.10 · R2.1 |\n| 3V3 | power | 3.3V | 11 | U2.5 · C2.1 · C3.1 · U1.1 · R3.1 · R4.1 · R5.1 · J2.1 · J3.1 · R6.1 · R7.1 |\n| EN | signal | — | 4 | U1.2 · R3.2 · C4.1 · SW1.1 |\n| LED_A | signal | — | 2 | R4.2 · D2.2 |\n| SDA | signal | — | 3 | U1.3 · J2.2 · R6.2 |\n| SCL | signal | — | 3 | U1.4 · J2.3 · R7.2 |\n| BOOT | signal | — | 3 | U1.8 · R5.2 · SW2.1 |\n| UART_TXD | signal | — | 2 | U1.12 · J3.2 |\n| UART_RXD | signal | — | 2 | U1.11 · J3.3 |"
+    },
+    "pin-table.md": {
+      "sha256": "632e096bbc5832f3018caa77804288847ce833c4fdfd0285ed727514cfe88639",
+      "bytes": 1867,
+      "text": "### J1 · TYPE-C 16PIN 2MD(073)\n\n| 引脚 | 名称 | 类型 | 网络 |\n|---|---|---|---|\n| 1 | GND | power_in | GND |\n| 2 | VBUS | power_in | VBUS |\n| 3 | SBU2 | passive | — |\n| 4 | CC1 | passive | CC1 |\n| 5 | D- | bidirectional | — |\n| 6 | D+ | bidirectional | — |\n| 7 | D+ | bidirectional | — |\n| 8 | D- | bidirectional | — |\n| 9 | SBU1 | passive | — |\n| 10 | CC2 | passive | CC2 |\n| 11 | VBUS | power_in | VBUS |\n| 12 | GND | power_in | GND |\n| 13 | SHIELD | passive | GND |\n| 14 | SHIELD | passive | GND |\n\n### U2 · ME6212C33M5G\n\n| 引脚 | 名称 | 类型 | 网络 |\n|---|---|---|---|\n| 1 | VIN | power_in | VBUS |\n| 2 | GND | power_in | GND |\n| 3 | EN | input | VBUS |\n| 4 | NC | no_connect | — |\n| 5 | VOUT | power_out | 3V3 |\n\n### U1 · ESP32-C3-WROOM-02-N4\n\n| 引脚 | 名称 | 类型 | 网络 |\n|---|---|---|---|\n| 19 | EP | power_in | GND |\n| 18 | IO0 | unspecified | — |\n| 17 | IO1 | unspecified | — |\n| 16 | IO2 | unspecified | — |\n| 15 | IO3 | unspecified | — |\n| 14 | IO19 | unspecified | — |\n| 13 | IO18 | unspecified | — |\n| 12 | TXD | unspecified | UART_TXD |\n| 11 | RXD | unspecified | UART_RXD |\n| 10 | IO10 | unspecified | — |\n| 9 | GND | power_in | GND |\n| 8 | IO9 | unspecified | BOOT |\n| 7 | IO8 | unspecified | — |\n| 6 | IO7 | unspecified | — |\n| 5 | IO6 | unspecified | — |\n| 4 | IO5 | unspecified | SCL |\n| 3 | IO4 | unspecified | SDA |\n| 2 | EN | unspecified | EN |\n| 1 | 3V3 | unspecified | 3V3 |\n\n### J2 · PZ254V-11-04P\n\n| 引脚 | 名称 | 类型 | 网络 |\n|---|---|---|---|\n| 1 | PIN1 | passive | 3V3 |\n| 2 | PIN2 | passive | SDA |\n| 3 | PIN3 | passive | SCL |\n| 4 | PIN4 | passive | GND |\n\n### J3 · PZ254V-11-04P\n\n| 引脚 | 名称 | 类型 | 网络 |\n|---|---|---|---|\n| 1 | PIN1 | passive | 3V3 |\n| 2 | PIN2 | passive | UART_TXD |\n| 3 | PIN3 | passive | UART_RXD |\n| 4 | PIN4 | passive | GND |\n"
+    },
+    "report.html": {
+      "sha256": "0573938037bca5308bc6015cc0146e69b287070aedf1371df4ee6a3f0dd753d8",
+      "bytes": 157636
+    },
+    "schematic.svg": {
+      "sha256": "c4ba56e6e861e0a6d0bb48de5e910d372129c9620e420b3577d5e5396e75723e",
+      "bytes": 33459
+    },
+    "step-1.svg": {
+      "sha256": "67897d221fac1b1c93e0057baa761255e0e268fe235273cd8834a2ea68e8aa83",
+      "bytes": 33457
+    },
+    "step-2.svg": {
+      "sha256": "a4e48f735893db74af0be668b3fc33407fab076780a5166fe2f2ea3d50109c6e",
+      "bytes": 33459
+    },
+    "step-3.svg": {
+      "sha256": "a06dea54f4af5cf05586e809b8f1590eabdab8a81a1bc5b770de6cacdf3155fc",
+      "bytes": 33461
+    },
+    "sym-lib-table": {
+      "sha256": "0c64a32e5435e858925daa71c3705b8a463916bf5d1d38e534d7325fdc57c022",
+      "bytes": 137,
+      "text": "(sym_lib_table\n  (lib (name \"harness\")(type \"KiCad\")(uri \"${KIPRJMOD}/harness.kicad_sym\")(options \"\")(descr \"circuit-harness 生成\"))\n)\n"
+    }
+  },
+  "epro2": {
+    "name": "golden.epro2",
+    "bytes": 442892,
+    "sha256": "c9e3860803af22d7c0c1310c8e61656e0fe8795b34887e7ab0960550bc4931bb",
+    "entries": [
+      "project2.json",
+      "golden.epru"
+    ],
+    "epruSha256": "a01e129ed00e3e3e1f53e043d5e1cc9f64f05a94d4ab21620b3d82beecab2445"
+  }
+}

@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { writeZipEntries } from "./zip.js";
+import { buildDay, buildTimeMs } from "../util/clock.js";
 
 /**
  * 立创EDA 专业版（LCEDA Pro）工程文件 .epro2 的最小发射器。
@@ -61,8 +62,8 @@ function renderDoc(doc: Doc): string {
     docType: doc.docType,
     client: CLIENT,
     uuid: doc.uuid,
-    updateTime: Date.now(),
-    version: String(Date.now()),
+    updateTime: buildTimeMs(),
+    version: String(buildTimeMs()),
     editVersion: "4.1.105",
     user: { uuid: doc.uuid },
   };
@@ -732,7 +733,7 @@ function schPageDoc(
   frameText(790, 720, "原理图", 11);
   frameText(790, 750, "A4", 11);
   frameText(990, 720, `第 ${pageIndex + 1} 页 / 共 ${pageCount} 页`, 10);
-  frameText(990, 750, new Date().toISOString().slice(0, 10), 9);
+  frameText(990, 750, buildDay(), 9);
 
   // 功能块框 + 块标题
   for (const b of page.blocks ?? []) {
@@ -888,6 +889,8 @@ export interface Epro2Result {
 
 export function writeEpro2(outDir: string, opts: Epro2Options): Epro2Result {
   mkdirSync(outDir, { recursive: true });
+  // ticket 只是记录序号：每次出包从头编号，保证同一份 IR 生成的 .epru 逐字节稳定
+  docTicket = 900000;
 
   const boardUuid = uuidOf("board:1");
   const schUuid = uuidOf("sch:1");

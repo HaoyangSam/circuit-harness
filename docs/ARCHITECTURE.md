@@ -110,6 +110,7 @@ Design IR + src/agent/session.ts 落盘（meta / 每轮原始输出 / 最终结�
 | 物理几何判定（连通性、间距、DFM、布局重叠/越界/贴边） | Python | `tools/pcb_geom_check.py`、`pcb_dfm.py`、`pcb_layout.py`、`pcb_finish.py` | TS 不许自己实现一套几何阈值 |
 | 文件格式 I/O（`.kicad_pcb`、`.epro2` PCB 记录、Gerber） | Python | `tools/*.py` | **`tools/` 是唯一允许 `import pcbnew` 的地方**，TS 侧不许直接读板 |
 | `.epro2` 原理图壳 | TS | `src/emit/epru.ts`、`src/emit/epro2-design.ts` | 纯文本发射，不依赖 KiCad，可在无 KiCad 机器上跑 |
+| 生成时间戳 | TS | `src/util/clock.ts` | **发射器不许自己 `new Date()`**；设 `CIRCUIT_BUILD_TIME` 即可把输出钉死，`test:golden` 靠这条做快照 |
 
 两个补充说明，都是被踩过才写下来的：
 
@@ -127,6 +128,7 @@ Design IR + src/agent/session.ts 落盘（meta / 每轮原始输出 / 最终结�
 | 电路对不对 | **KiCad ERC** + 立创导入时的检查 | `src/check/*` 只是提前预警 |
 | 能不能导入立创 | **立创 EDA 实际打开** | 我们只保证文件结构与样本一致 |
 | 连通不连通 | KiCad DRC 的 unconnected 计数 | `pcb_geom_check.py` 用于**自家出板**的回归 |
+| 生成物有没有被改坏 | `scripts/golden-check.ts` 的快照夹具 | 只证明"和上次不一样"，不证明"变好了" |
 
 最后一行是重要限制：`pcb_geom_check.py` 对**第三方真实板**会大量误报（18 份样本里有 4 份判
 "未校准"、个别板报上百条），原因是 `.epro2` 的铺铜/焊盘语义没有完全逆向清楚。所以它的
@@ -157,6 +159,9 @@ Design IR + src/agent/session.ts 落盘（meta / 每轮原始输出 / 最终结�
    补丁也不做约束推导（比如改了器件型号后自动补去耦），仍由后面的校验与下一轮补丁兜。
 7. **评测集只有 16 条**：够发现「改坏了」，不够证明「改好了」。
    加用例的方法：从 `examples/` 里已跑通的真实设计倒推期望器件，别照着检索器的喜好编。
+8. **快照只覆盖原理图这一半**：`test:golden` 钉住的是 21 份文本产物 + `.epro2`。
+   CPL 和制造包清单要真实布线才有内容，CPL 的坐标、Gerber 的字节都还没进快照；
+   在没有固定版本 KiCad 容器之前，这两样只能靠 `test:fab` 的断言兜，还没有回归基线。
 
 ## 6. 加东西的清单
 

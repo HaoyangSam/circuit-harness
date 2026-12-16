@@ -2,6 +2,7 @@ import type { LayoutComponent, SchematicLayout } from "../layout/schematic.js";
 import { MARGIN } from "../layout/schematic.js";
 import { PIN_LEN } from "../library/symbols.js";
 import type { DesignModel } from "../model.js";
+import { buildDay } from "../util/clock.js";
 
 const INK = "#1F2937";
 const SYMBOL = "#B42318";
@@ -215,7 +216,7 @@ export function renderSchematic(
   const flags = layout.flags.map(drawFlag).join("");
   const comps = layout.components.map(drawComponent).join("");
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = buildDay();
   const titleBlockW = 300;
   const titleBlockH = 78;
   const H2 = H + 110;

@@ -3,6 +3,7 @@ import type { Issue } from "../ir/issues.js";
 import type { RepairLogEntry } from "../check/repair.js";
 import { bomRows, pinTableMarkdown, netTableMarkdown } from "./artifacts.js";
 import { esc } from "../render/schematic.js";
+import { buildDay } from "../util/clock.js";
 
 const SEV_LABEL: Record<string, string> = { error: "错误", warning: "警告", info: "提示" };
 
@@ -197,7 +198,7 @@ ${
 }
 
 <footer>
-  由 circuit-harness 生成 · ${new Date().toISOString().slice(0, 10)}<br/>
+  由 circuit-harness 生成 · ${buildDay()}<br/>
   本文件为单文件交付包，不依赖任何 EDA 软件或网络即可查看。配套文件：design.kicad_sch（KiCad 工程）、bom.csv、guide.md。
 </footer>
 </div></body></html>`;
