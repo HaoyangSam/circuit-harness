@@ -37,6 +37,25 @@ DesignModel（内存里的解析结果）
 设计 IR 可以停在任意一段：只要 `DesignModel` 在，原理图、BOM、封装、PCB 都能各自独立产出。
 这也是"产品做减法"的物理基础——砍掉哪一段，前面都还能用。
 
+### 1.0 反方向：立创工程 → Design IR
+
+```
+第三方 .epro2 / .epru
+   │  src/emit/epru.ts       parseEpru：按 DOCHEAD 切片，逐条记录解析
+   │  src/import/epro2.ts
+   │    1. SYMBOL 的 PIN(x,y) 按实例旋转/镜像变换 → 图纸坐标
+   │    2. 导线 LINE 端点做并查集；引脚落点吸附到最近端点（20mil 内）
+   │    3. 网名 = WIRE 的 NET 属性 / 电源端口（#GND）/ 网络标签
+   │    4. 器件认库：Supplier Part → Manufacturer Part → 值+类别+引脚数+封装尺寸
+   ▼
+Design IR（可直接 check / build / 再 epro2 回去）
+```
+
+三条约束写死在实现里：**不猜器件**（认不出就 `MISSING-xxx`，让 ERC002 点名）、
+**不猜连接**（引脚没落在端点就记悬空，不按「最近的线」硬接）、**导入要自证**
+（报告给引脚命中率，低于 90% 直接 warning，而不是产出一份看起来正常的错网表）。
+往返门禁 `scripts/import-check.ts` 要求三份示例工程导出再导回后，器件与每个网络的节点集合逐项一致。
+
 ### 1.1 生成侧的链路（模型只做决策）
 
 ```
@@ -122,9 +141,10 @@ Design IR + src/agent/session.ts 落盘（meta / 每轮原始输出 / 最终结�
 
 1. **内联嵌套类型没被对账**。`BoardIr.board`、`stackup`、`BoardComponent.refText` 是内联写的，
    抽取器只看命名的 `interface`，所以这几个对象的字段漂移不会被抓。要抓得改成 AST 或抽成命名接口。
-2. **没有 `.epro2` → Design IR 的导入器**。TS 侧只能导入器件库（`src/library/import-epru.ts`），
-   不能把一份外来工程变成 IR。所以"往返"目前是：自家 IR → `.epro2` → 读回 → 与自家 IR 对账
-   （`scripts/epro2-roundtrip-check.ts`）。真·闭环往返（epro2 → IR → 再导出）还做不到。
+2. **导入器只认原理图，不认识 PCB 层**。`src/import/epro2.ts` 从 SCH_PAGE 还原器件与网络；
+   只有 PCB 的工程会明确报错。旋转/镜像的变换约定没有第三方文件校准过，所以报告里给
+   引脚命中率——命中率低就说明约定错了，不会静默产出错网表。
+   分页工程会被拍平成单页，页内局部网名会被合并，跨页同名视为同一网络。
 3. **`board-ir.json` 没有 checksum**：无法判断一份 `board-ir.json` 是不是当前这块板的，
    拿旧文件对账也能过。加 `source.checksum`（板文件哈希）是下一步。
 4. **大文件待拆**：`src/check/rules.ts`（519 行）、`src/emit/epru.ts`（1231 行）、

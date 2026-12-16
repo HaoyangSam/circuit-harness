@@ -1,0 +1,641 @@
+import { readFileSync } from "node:fs";
+import { basename, extname } from "node:path";
+import { parseEpru } from "../emit/epru.js";
+import { readZipEntries } from "../emit/zip.js";
+import { allParts, type PartDef, type PartKind } from "../library/parts.js";
+import { normValue } from "../library/search.js";
+import type { Design, NetClass } from "../ir/schema.js";
+
+/**
+ * 立创工程（.epro2 / .epru）→ Design IR。
+ *
+ * 之前只有反方向：IR → .epro2。结果是「导入别人的板子继续改」这条路根本不存在，
+ * 所有分析都停在自家产出的文件上。这个导入器把原理图里真实存在的东西还原成 IR：
+ *
+ *   器件：COMPONENT 的位置 + Designator / Name / Device / Supplier Part 属性
+ *   引脚：SYMBOL 文档里的 PIN 坐标，按实例的旋转/镜像变换到图纸坐标
+ *   网络：WIRE 的 LINE 端点做并查集，引脚落点吸附到最近导线端点，网名取自
+ *         WIRE 的 NET 属性、电源端口（#GND 这类）和网络标签
+ *
+ * 三条硬原则：
+ * 1. **不猜器件**。匹配顺序是 立创编号 → 型号 → 值/类别/封装，任何一步多解都记进
+ *    warnings，匹配不上就写成 MISSING-xxx，让 ERC002 明确指出，而不是随便挑一个。
+ * 2. **不猜连接**。引脚没落在任何导线端点上就算悬空，单独统计，绝不按「最近的线」硬接。
+ * 3. **导入结果必须自证**。报告里给「引脚命中率」，低于阈值直接 warning——旋转/镜像
+ *    约定一旦猜错，命中率会掉下来，而不是悄悄生成一份看起来正常的错误网表。
+ */
+
+interface Doc {
+  docType: string;
+  uuid: string;
+  records: Array<{ type: string; id: string; payload: any }>;
+}
+
+export interface ImportReport {
+  file: string;
+  pages: number;
+  components: number;
+  /** 电源/地端口数量，它们不是器件，只提供网名 */
+  ports: number;
+  nets: number;
+  nodes: number;
+  pins: number;
+  /** 落在导线端点上、因此能确定连到哪儿的引脚 */
+  connectedPins: number;
+  /** 工程里明确标了 NO_CONNECT 的引脚（不算悬空，也不算连上） */
+  declaredNc: number;
+  /** 引脚命中率 = connectedPins / (pins - declaredNc) */
+  hitRate: number;
+  floatingPins: Array<{ ref: string; pin: string }>;
+  /** 只有一个节点的网络（多半是测试点或残留） */
+  singleNodeNets: string[];
+  /** 器件 → 库的匹配方式统计 */
+  matched: Record<string, number>;
+  unmatched: Array<{ ref: string; value: string; mpn: string; lcsc: string }>;
+  warnings: string[];
+}
+
+export interface ImportResult {
+  design: Design;
+  report: ImportReport;
+}
+
+/* ---------------- 读取 ---------------- */
+
+function loadEpruText(file: string): string {
+  const ext = extname(file).toLowerCase();
+  if (ext === ".epru") return readFileSync(file, "utf8");
+  if (ext === ".epro2") {
+    const entries = readZipEntries(file);
+    const epru = entries.find((e) => e.name.endsWith(".epru"));
+    if (!epru) throw new Error(`${basename(file)} 里没有 .epru`);
+    return epru.data.toString("utf8");
+  }
+  throw new Error(`不支持的扩展名 ${ext}（只接受 .epro2 / .epru）`);
+}
+
+const metaOf = (d: Doc) => d.records.find((r) => r.type === "META")?.payload ?? {};
+
+/** 子属性按 parentId 归组：立创把 Designator / Name / Device / Supplier Part 都挂在实例下 */
+function childAttrs(records: Doc["records"]): Map<string, Map<string, { value: string; x?: number; y?: number }>> {
+  const out = new Map<string, Map<string, { value: string; x?: number; y?: number }>>();
+  for (const r of records) {
+    if (r.type !== "ATTR") continue;
+    const p = r.payload ?? {};
+    const parent = String(p.parentId ?? "");
+    if (!parent) continue;
+    const key = String(p.key ?? "");
+    if (!key) continue;
+    const bag = out.get(parent) ?? new Map();
+    bag.set(key, {
+      value: String(p.value ?? ""),
+      x: typeof p.x === "number" ? p.x : undefined,
+      y: typeof p.y === "number" ? p.y : undefined,
+    });
+    out.set(parent, bag);
+  }
+  return out;
+}
+
+/* ---------------- 符号与引脚 ---------------- */
+
+interface SymPin {
+  num: string;
+  name: string;
+  x: number;
+  y: number;
+  rotation: number;
+  length: number;
+}
+
+interface Sym {
+  title: string;
+  pins: SymPin[];
+}
+
+function symbolInfo(doc: Doc): Sym {
+  const kids = childAttrs(doc.records);
+  const pins: SymPin[] = [];
+  const seen = new Set<string>();
+  for (const r of doc.records) {
+    if (r.type !== "PIN") continue;
+    const p = r.payload ?? {};
+    const attrs = kids.get(r.id) ?? new Map();
+    const num = String(attrs.get("Pin Number")?.value ?? "").trim();
+    const name = String(attrs.get("Pin Name")?.value ?? num).trim();
+    if (!num || seen.has(num)) continue;
+    seen.add(num);
+    pins.push({
+      num,
+      name: name || num,
+      x: Number(p.x ?? 0),
+      y: Number(p.y ?? 0),
+      rotation: Number(p.rotation ?? 0),
+      length: Number(p.length ?? 0),
+    });
+  }
+  return { title: String(metaOf(doc).title ?? "").trim(), pins };
+}
+
+/** 实例变换：镜像按 x 轴取反，再按旋转角旋转。y 轴向下，角度按屏幕顺时针理解 */
+function transformPin(x: number, y: number, rotation: number, mirror: boolean): [number, number] {
+  const mx = mirror ? -x : x;
+  const deg = ((Math.round(rotation) % 360) + 360) % 360;
+  const rad = (deg * Math.PI) / 180;
+  const cos = Math.round(Math.cos(rad));
+  const sin = Math.round(Math.sin(rad));
+  return [mx * cos - y * sin, mx * sin + y * cos];
+}
+
+/* ---------------- 并查集 ---------------- */
+
+class Dsu {
+  private parent = new Map<string, string>();
+
+  find(k: string): string {
+    let cur = k;
+    for (;;) {
+      const p = this.parent.get(cur);
+      if (p === undefined) {
+        this.parent.set(cur, cur);
+        return cur;
+      }
+      if (p === cur) return cur;
+      cur = p;
+    }
+  }
+
+  union(a: string, b: string): void {
+    const ra = this.find(a);
+    const rb = this.find(b);
+    if (ra !== rb) this.parent.set(ra, rb);
+  }
+
+  has(k: string): boolean {
+    return this.parent.has(k);
+  }
+}
+
+const ptKey = (x: number, y: number): string => `${Math.round(x * 10) / 10}:${Math.round(y * 10) / 10}`;
+
+/** 粗网格索引：给「引脚吸附到导线端点」用，避免 O(引脚×端点) */
+class Grid {
+  private cells = new Map<string, string[]>();
+
+  constructor(keys: Iterable<string>) {
+    for (const k of keys) {
+      const [x, y] = k.split(":").map(Number);
+      const cell = `${Math.floor(x)}:${Math.floor(y)}`;
+      const list = this.cells.get(cell) ?? [];
+      list.push(k);
+      this.cells.set(cell, list);
+    }
+  }
+
+  near(x: number, y: number, tol: number): string | undefined {
+    let best: string | undefined;
+    let bestD = Infinity;
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (const k of this.cells.get(`${Math.floor(x) + dx}:${Math.floor(y) + dy}`) ?? []) {
+          const [kx, ky] = k.split(":").map(Number);
+          const d = Math.hypot(kx - x, ky - y);
+          if (d <= tol && d < bestD) {
+            best = k;
+            bestD = d;
+          }
+        }
+      }
+    }
+    return best;
+  }
+}
+
+/* ---------------- 器件识别 ---------------- */
+
+const PREFIX_KIND: Array<[RegExp, PartKind]> = [
+  [/^(R|RN)\d+$/, "resistor"],
+  [/^C\d+$/, "capacitor"],
+  [/^L\d+$/, "inductor"],
+  [/^LED\d+$/, "led"],
+  [/^(D|TVS|ESD|SBD)\d+$/, "diode"],
+  [/^(Y|X|XTAL)\d+$/, "crystal"],
+  [/^(J|P|CN|CON|USB|HDMI|RJ|TF|SD)\d+$/, "connector"],
+  [/^(U|IC|Q|SW)\d+$/, "ic"],
+];
+
+const kindOfRef = (ref: string): PartKind | undefined => PREFIX_KIND.find(([re]) => re.test(ref))?.[1];
+
+const norm = (s: string): string => s.trim().toLowerCase().replace(/\s+/g, "");
+
+const FOOTPRINT_SIZE = /(0201|0402|0603|0805|1206|1210|1812)/;
+
+function sizeOf(name: string): string | undefined {
+  return FOOTPRINT_SIZE.exec(name)?.[1];
+}
+
+/** 器件 → 库：编号优先，其次型号，最后「类别 + 值 + 引脚数 + 封装尺寸」 */
+function matchPart(
+  comp: { ref: string; value: string; attrs: Map<string, string>; pinCount: number },
+  parts: PartDef[],
+): { part: PartDef; how: string } | undefined {
+  const lcsc = norm(comp.attrs.get("Supplier Part") ?? "");
+  if (lcsc) {
+    const hit = parts.find((p) => p.lcsc && norm(p.lcsc) === lcsc);
+    if (hit) return { part: hit, how: "lcsc" };
+  }
+
+  const mpn = norm(comp.attrs.get("Manufacturer Part") ?? comp.attrs.get("LCSC Part Name") ?? "");
+  if (mpn) {
+    const hit = parts.find((p) => norm(p.mpn) === mpn || norm(p.id) === mpn);
+    if (hit) return { part: hit, how: "mpn" };
+  }
+
+  const kind = kindOfRef(comp.ref);
+  if (!kind) return undefined;
+  const value = normValue(comp.value);
+  const size = sizeOf(comp.attrs.get("Supplier Footprint") ?? comp.attrs.get("FootprintName") ?? "");
+  if (!value) return undefined;
+
+  const candidates = parts.filter((p) => {
+    if (p.kind !== kind) return false;
+    if (p.pins.length !== comp.pinCount) return false;
+    const pv = normValue(p.value ?? p.id.split("-").pop());
+    if (pv !== value) return false;
+    if (size && sizeOf(`${p.footprint} ${p.footprintSource ?? ""}`) && sizeOf(`${p.footprint} ${p.footprintSource ?? ""}`) !== size) {
+      return false;
+    }
+    return true;
+  });
+  if (candidates.length === 1) return { part: candidates[0], how: "value+kind" };
+  if (candidates.length > 1) {
+    const exact = candidates.filter((p) => size && sizeOf(`${p.footprint} ${p.footprintSource ?? ""}`) === size);
+    if (exact.length === 1) return { part: exact[0], how: "value+kind+size" };
+  }
+  return undefined;
+}
+
+/* ---------------- 网络命名 ---------------- */
+
+const GROUND_RE = /^(A?GND|DGND|PGND|GND\w*|VSS\w*|EARTH|0V)$/i;
+
+/** 从网名读电压：3V3 / 1V8 / 5V / +12V / 3.3V */
+function voltageOf(name: string): number | undefined {
+  const n = name.trim().replace(/^\+/, "");
+  const a = /^(\d)V(\d)$/i.exec(n);
+  if (a) return Number(`${a[1]}.${a[2]}`);
+  const b = /^(\d+(?:\.\d+)?)V$/i.exec(n);
+  if (b) return Number(b[1]);
+  return undefined;
+}
+
+function netClassOf(name: string): { class: NetClass; voltage?: number } {
+  if (GROUND_RE.test(name.trim())) return { class: "ground" };
+  const v = voltageOf(name);
+  if (v !== undefined) return { class: "power", voltage: v };
+  return { class: "signal" };
+}
+
+/* ---------------- 主流程 ---------------- */
+
+interface RawComp {
+  ref: string;
+  value: string;
+  x: number;
+  y: number;
+  rotation: number;
+  mirror: boolean;
+  attrs: Map<string, string>;
+  symbolUuid: string;
+  pins: SymPin[];
+  /** 设计里明确标成「不连接」的引脚号 */
+  ncPins: Set<string>;
+  page: string;
+}
+
+export function importEpro2(file: string): ImportResult {
+  const docs = parseEpru(loadEpruText(file)) as Doc[];
+  const byUuid = new Map(docs.filter((d) => d.uuid).map((d) => [d.uuid, d]));
+  const warnings: string[] = [];
+
+  const symbols = new Map<string, Sym>();
+  for (const d of docs) if (d.docType === "SYMBOL") symbols.set(d.uuid, symbolInfo(d));
+
+  const pages = docs.filter((d) => d.docType === "SCH_PAGE");
+  if (!pages.length) throw new Error("工程里没有原理图页（SCH_PAGE），无法导入");
+
+  const comps: RawComp[] = [];
+  const portVotes: Array<{ x: number; y: number; name: string }> = [];
+  const labelVotes: Array<{ x: number; y: number; name: string }> = [];
+  const dsu = new Dsu();
+  const wireNet = new Map<string, string>();
+  const seenRefs = new Set<string>();
+  let portCount = 0;
+  let skipped = 0;
+
+  pages.forEach((page, pageIdx) => {
+    const pageName = String(metaOf(page).title ?? `页${pageIdx + 1}`);
+    const kids = childAttrs(page.records);
+    const recs = page.records;
+
+    // 1) 导线：同一条 WIRE 的所有 LINE 端点合并
+    const wireIds = new Set(recs.filter((r) => r.type === "WIRE").map((r) => r.id));
+    for (const r of recs) {
+      if (r.type !== "LINE") continue;
+      const p = r.payload ?? {};
+      const group = String(p.lineGroup ?? "");
+      if (group) wireIds.add(group);
+      // 图框/块框的线也在 lineGroup 下，但它们不接任何引脚，最后自然会被丢掉
+      dsu.union(ptKey(Number(p.startX ?? 0), Number(p.startY ?? 0)), ptKey(Number(p.endX ?? 0), Number(p.endY ?? 0)));
+    }
+    // 网络名：WIRE 实例上的 NET 属性
+    for (const [wireId, bag] of kids) {
+      if (!wireIds.has(wireId)) continue;
+      const net = bag.get("NET")?.value?.trim();
+      if (net) wireNet.set(wireId, net);
+    }
+    // 同一 WIRE 的所有 LINE 归到同一个组：通过共享端点 + lineGroup 兜底
+    for (const r of recs) {
+      if (r.type !== "LINE") continue;
+      const p = r.payload ?? {};
+      const group = String(p.lineGroup ?? "");
+      const net = wireNet.get(group);
+      if (!net) continue;
+      // 记录导线端点上的网名投票
+      for (const [x, y] of [
+        [Number(p.startX ?? 0), Number(p.startY ?? 0)],
+        [Number(p.endX ?? 0), Number(p.endY ?? 0)],
+      ] as Array<[number, number]>) {
+        labelVotes.push({ x, y, name: net });
+      }
+    }
+
+    // 2) 独立网络标签（不同版本的立创工程记录名不一）
+    for (const r of recs) {
+      if (!/^(NET_?LABEL|NETFLAG|NET_FLAG|GLOBAL_?LABEL)$/i.test(r.type)) continue;
+      const p = r.payload ?? {};
+      const name = String(p.net ?? p.name ?? p.value ?? p.text ?? "").trim();
+      const x = Number(p.x ?? p.startX ?? 0);
+      const y = Number(p.y ?? p.startY ?? 0);
+      if (name) labelVotes.push({ x, y, name });
+    }
+
+    // 3) 实例
+    for (const r of recs) {
+      if (r.type !== "COMPONENT") continue;
+      const p = r.payload ?? {};
+      const bag = kids.get(r.id) ?? new Map<string, { value: string }>();
+      const get = (k: string) => String(bag.get(k)?.value ?? "").trim();
+      const designator = get("Designator");
+      const symbolUuid = get("Symbol");
+      const sym = symbols.get(symbolUuid);
+      const x = Number(p.x ?? 0);
+      const y = Number(p.y ?? 0);
+      const rotation = Number(p.rotation ?? 0);
+      const mirror = Boolean(p.isMirror);
+
+      // 电源/地端口：不是器件，只贡献网名
+      const devUuid = get("Device");
+      const dev = byUuid.get(devUuid);
+      const devTitle = dev ? String(metaOf(dev).title ?? "") : "";
+      const isPort =
+        designator.startsWith("#") ||
+        /^(Ground|Power)-/.test(devTitle) ||
+        /^(Ground|Power)-/.test(sym?.title ?? "") ||
+        (!designator && !sym);
+      if (isPort) {
+        portCount++;
+        const name =
+          get("Name") && get("Name") !== "={Value}"
+            ? get("Name")
+            : devTitle.replace(/^(Ground|Power)-/, "") || designator.replace(/^#/, "");
+        const pin = sym?.pins[0];
+        if (pin && name) {
+          const [dx, dy] = transformPin(pin.x, pin.y, rotation, mirror);
+          portVotes.push({ x: x + dx, y: y + dy, name });
+        }
+        continue;
+      }
+
+      if (!designator || !/^[A-Z]{1,3}\d+$/.test(designator)) {
+        skipped++;
+        continue;
+      }
+      if (seenRefs.has(designator)) {
+        warnings.push(`位号 ${designator} 在多页里重复出现，只保留第一处`);
+        skipped++;
+        continue;
+      }
+      if (!sym || !sym.pins.length) {
+        warnings.push(`${designator} 找不到符号引脚，已跳过`);
+        skipped++;
+        continue;
+      }
+      seenRefs.add(designator);
+      const attrs = new Map<string, string>();
+      for (const [k, v] of bag) if (k !== "Designator" && k !== "Symbol") attrs.set(k, v.value);
+      // 器件型号写在 DEVICE 文档里，实例上没有
+      const devAttrs = dev ? (metaOf(dev).attributes ?? {}) : {};
+      for (const k of ["Manufacturer Part", "Supplier Part", "Supplier Footprint", "LCSC Part Name", "FootprintName"]) {
+        if (!attrs.get(k) && devAttrs[k]) attrs.set(k, String(devAttrs[k]));
+      }
+      const value = get("Name") === "={Value}" ? String(devAttrs.Value ?? "") : get("Name") || String(devAttrs.Value ?? "");
+
+      // 立创把「这个脚不接」记成实例下挂在引脚记录上的 NO_CONNECT 属性。
+      // 自己导出的工程里引脚记录 id 是 e3/e7/e11…（每个脚占 4 个 z），据此精确对应到引脚号；
+      // 别的工程结构不同就只数个数，不作断言。
+      const ncPins = new Set<string>();
+      sym.pins.forEach((pin, i) => {
+        if (kids.get(`${r.id}-e${3 + i * 4}`)?.has("NO_CONNECT")) ncPins.add(pin.num);
+      });
+
+      comps.push({
+        ref: designator,
+        value,
+        x,
+        y,
+        rotation,
+        mirror,
+        attrs,
+        symbolUuid,
+        pins: sym.pins,
+        ncPins,
+        page: pageName,
+      });
+    }
+  });
+
+  // 4) 引脚落点 → 吸附到导线端点（2 单位 = 20mil 容差，只吸端点，不吸线段中间）
+  const allKeys = new Set<string>();
+  for (const page of pages) {
+    for (const r of page.records) {
+      if (r.type !== "LINE") continue;
+      const p = r.payload ?? {};
+      allKeys.add(ptKey(Number(p.startX ?? 0), Number(p.startY ?? 0)));
+      allKeys.add(ptKey(Number(p.endX ?? 0), Number(p.endY ?? 0)));
+    }
+  }
+  const grid = new Grid(allKeys);
+
+  const pinKey = new Map<string, string>(); // "ref.pin" → 吸附到的点
+  const floating: Array<{ ref: string; pin: string }> = [];
+  let totalPins = 0;
+  let declaredNc = 0;
+  for (const c of comps) {
+    for (const pin of c.pins) {
+      totalPins++;
+      const [dx, dy] = transformPin(pin.x, pin.y, c.rotation, c.mirror);
+      const x = c.x + dx;
+      const y = c.y + dy;
+      const key = grid.near(x, y, 2) ?? (dsu.has(ptKey(x, y)) ? ptKey(x, y) : undefined);
+      if (key) pinKey.set(`${c.ref}.${pin.num}`, key);
+      else if (c.ncPins.has(pin.num)) declaredNc++;
+      else floating.push({ ref: c.ref, pin: pin.num });
+    }
+  }
+
+  // 5) 端口/标签也吸附（容差同引脚），把网名注入同一坨
+  const anchors = new Map<string, Map<string, number>>(); // 点 → 网名 → 票数
+  const vote = (x: number, y: number, name: string) => {
+    const key = grid.near(x, y, 2);
+    if (!key) return;
+    const bag = anchors.get(key) ?? new Map<string, number>();
+    bag.set(name, (bag.get(name) ?? 0) + 1);
+    anchors.set(key, bag);
+  };
+  for (const v of [...portVotes, ...labelVotes]) vote(v.x, v.y, v.name);
+
+  // 6) 汇总成网络
+  interface NetDraft {
+    nodes: Set<string>;
+    votes: Map<string, number>;
+  }
+  const nets = new Map<string, NetDraft>(); // 根 → 草稿
+  const rootOf = (key: string) => dsu.find(key);
+  const draftOf = (root: string): NetDraft => {
+    const d = nets.get(root) ?? { nodes: new Set<string>(), votes: new Map<string, number>() };
+    nets.set(root, d);
+    return d;
+  };
+  for (const [pin, key] of pinKey) {
+    const root = rootOf(key);
+    draftOf(root).nodes.add(pin);
+    for (const [name, n] of anchors.get(key) ?? []) {
+      const v = draftOf(root).votes;
+      v.set(name, (v.get(name) ?? 0) + n);
+    }
+  }
+
+  // 7) 命名 + 同名合并（跨页/跨段的同名网络本来就是一回事）
+  const named = new Map<string, { nodes: Set<string>; voltage?: number; klass: NetClass }>();
+  let auto = 0;
+  for (const d of nets.values()) {
+    if (!d.nodes.size) continue;
+    const best = [...d.votes.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
+    const name = best ?? `N$${++auto}`;
+    if (d.votes.size > 1) {
+      // 同一坨导线挂了多个网名 = 短路，或者前一个名字写错了；如实报出来，不悄悄合并
+      warnings.push(`同一处导线挂了多个网名：${[...d.votes.keys()].join(" / ")}，按 ${name} 处理`);
+    }
+    const cls = netClassOf(name);
+    const entry = named.get(name) ?? { nodes: new Set<string>(), voltage: cls.voltage, klass: cls.class };
+    for (const n of d.nodes) entry.nodes.add(n);
+    named.set(name, entry);
+  }
+  const singles = [...named.entries()].filter(([, n]) => n.nodes.size === 1).map(([name]) => name);
+
+  // 8) 器件匹配
+  const parts = allParts();
+  const components: Design["components"] = [];
+  const matched: Record<string, number> = {};
+  const unmatched: ImportReport["unmatched"] = [];
+  for (const c of comps) {
+    const m = matchPart({ ref: c.ref, value: c.value, attrs: c.attrs, pinCount: c.pins.length }, parts);
+    if (m) {
+      matched[m.how] = (matched[m.how] ?? 0) + 1;
+      components.push({ ref: c.ref, part: m.part.id, sheet: "root", ...(c.value ? { value: c.value } : {}) });
+    } else {
+      const slug = (c.value || c.attrs.get("Manufacturer Part") || "unknown").replace(/[^A-Za-z0-9._-]+/g, "-").slice(0, 40);
+      components.push({ ref: c.ref, part: `MISSING-${slug}`, sheet: "root", ...(c.value ? { value: c.value } : {}) });
+      unmatched.push({
+        ref: c.ref,
+        value: c.value,
+        mpn: c.attrs.get("Manufacturer Part") ?? "",
+        lcsc: c.attrs.get("Supplier Part") ?? "",
+      });
+    }
+  }
+
+  const netsOut: Design["nets"] = [...named.entries()]
+    .map(([name, n]) => ({
+      name,
+      class: n.klass,
+      local: false,
+      ...(n.voltage !== undefined ? { voltage: n.voltage } : {}),
+      nodes: [...n.nodes]
+        .map((k) => {
+          const [ref, pin] = k.split(".");
+          return { ref, pin };
+        })
+        .sort((a, b) => a.ref.localeCompare(b.ref, "en") || a.pin.localeCompare(b.pin, "en", { numeric: true })),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en"));
+
+  const project = basename(file).replace(/\.(epro2|epru)$/i, "");
+  const usedPins = new Set([...pinKey.keys()]);
+  const report: ImportReport = {
+    file: basename(file),
+    pages: pages.length,
+    components: components.length,
+    ports: portCount,
+    nets: netsOut.length,
+    nodes: netsOut.reduce((n, x) => n + x.nodes.length, 0),
+    pins: totalPins,
+    connectedPins: usedPins.size,
+    declaredNc,
+    hitRate: totalPins - declaredNc > 0 ? usedPins.size / (totalPins - declaredNc) : 0,
+    floatingPins: floating,
+    singleNodeNets: singles,
+    matched,
+    unmatched,
+    warnings,
+  };
+
+  if (skipped) report.warnings.push(`有 ${skipped} 个实例无法还原（缺位号/缺符号/位号重复），已跳过`);
+  if (report.hitRate < 0.9) {
+    report.warnings.push(
+      `引脚命中率只有 ${(report.hitRate * 100).toFixed(1)}%：有 ${floating.length} 个引脚既没落在导线端点上，` +
+        `也没标成不连接。若工程里有旋转/镜像器件（${comps.filter((c) => c.rotation % 360 !== 0 || c.mirror).length} 个），先核对旋转约定，别直接信网表`,
+    );
+  }
+
+  const design: Design = {
+    meta: { name: project, rev: 1, schemaVersion: 1, targets: ["kicad", "lceda"], kicadVersion: 8 },
+    requirements: {
+      title: project,
+      summary: `由 ${basename(file)} 导入`,
+      rails: [],
+      interfaces: [],
+      notes: [
+        `导入：${report.components} 器件 / ${report.nets} 网络 / ${report.pages} 页`,
+        `引脚命中率 ${(report.hitRate * 100).toFixed(1)}%（${report.connectedPins}/${report.pins - report.declaredNc}，${report.declaredNc} 个明确不接）`,
+        ...(unmatched.length ? [`${unmatched.length} 个器件未命中本地库：${unmatched.map((u) => u.ref).join(" ")}`] : []),
+      ],
+    },
+    templates: [],
+    reuseBlocks: [],
+    reuseInstances: [],
+    reuseLog: [],
+    buses: [],
+    components,
+    nets: netsOut,
+    sheets: [],
+    boards: [],
+    boardLinks: [],
+    blocks: [],
+    links: [],
+    layoutHints: { flow: "left_to_right", zones: [], constraints: [] },
+  };
+
+  return { design, report };
+}

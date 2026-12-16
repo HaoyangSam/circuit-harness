@@ -104,6 +104,8 @@ export interface EpruPart {
   /** 位号，如 R1；前缀由数字前的字母部分推出 */
   designator: string;
   value: string;
+  /** 厂家型号：写进 DEVICE 的 Manufacturer Part，导入器靠它把器件认回库里 */
+  mpn?: string;
   lcsc?: string;
   /**
    * 立创商城绑定信息。Supplier Footprint 必须用商城的封装写法（如 0402 / SOT-223），
@@ -574,6 +576,9 @@ function deviceDoc(part: EpruPart): Doc {
     "SymbolName": JSON.stringify({ name: part.name, uuid: symbolUuid, source: "" }),
     "FootprintName": JSON.stringify({ name: part.footprintName, uuid: footprintUuid, source: "" }),
   };
+  // 厂家型号是纯文本属性，写它不会触发立创「属性与供应商编号不匹配」的 DRC；
+  // 导入器（src/import/epro2.ts）靠它把器件认回本地库，否则导回来只剩一片 MISSING-xxx。
+  if (part.mpn) attributes["Manufacturer Part"] = part.mpn;
   // 只有核验过的立创编号才写供应商字段：写了但属性对不上，
   // 立创 DRC 会报「元件的属性与供应商编号不匹配」。
   if (part.supplier) {

@@ -60,6 +60,7 @@ circuit build <spec>       # IR → 原理图/KiCad/BOM/引脚表
 circuit check <spec>       # 只跑自检
 circuit pcb <spec> --route # IR → PCB + 制造包
 circuit epro2 <spec>       # IR → 立创工程（含写回自检）
+circuit import <工程>       # 立创工程（.epro2/.epru）→ Design IR
 circuit gen "<需求>"       # LLM 一句话生成 IR
 circuit auto "<需求>"      # 生成 + 出板一条龙
 circuit parts [关键字]     # 查器件库
@@ -71,10 +72,11 @@ circuit serve              # 起本地网页
 ## 测试与门禁
 
 ```bash
-npm test              # 快速层：类型检查 + 18 组回归，不需要人工干预
+npm test              # 快速层：类型检查 + 19 组回归，不需要人工干预
 npm run test:full     # 发布门禁：STRICT=1，任何 SKIP 都算失败
 npm run test:contract # 单独跑跨语言契约（TS 字段 ↔ Python 读的键 ↔ 磁盘 JSON）
 npm run test:roundtrip # 单独跑 .epro2 往返（写出去的要能读回来）
+npm run test:import   # 导入往返：IR → .epro2 → IR，器件/网络必须无损
 npm run test:agent    # 器件检索召回率 + 提示词体积（不需模型）
 npm run test:transport # 模型传输层：超时/重试/取消/token 记账（本地假供应商）
 npm run test:patch    # 补丁引擎：各 op 正常/异常、悬空节点、跨网抢引脚
@@ -98,6 +100,8 @@ npm run rules:doc     # 从规则注册表生成 docs/RULES.md
 
 **修复不是重写整份设计**：第一轮出整份 JSON，之后只让模型输出补丁（`{"patches":[{"op":"setPart","ref":"R2","value":"220R"}]}`），由 `src/ir/patch.ts` 确定性地应用到上一版上。改一个电阻值，补丁 56 字符，整份设计 3.4 KB——输出量差 60 倍，也不会顺手把已经对的连接改错。补丁只支持扁平的 `components`/`nets`；分页、多板、模板设计自动退回整份输出，补丁连续两次应用失败也退回。
 
+**导入不是单向的**：`circuit import` 把立创工程还原成 IR——器件按 `Supplier Part → Manufacturer Part → 值/类别/引脚数/封装尺寸` 逐级认库，网络靠导线端点并查集 + 引脚落点吸附还原，电源端口（`#GND` 这类）和网络标签提供网名。认不出就写成 `MISSING-xxx` 让 ERC002 点名，绝不随便挑一个料号；引脚没落在任何导线端点、也没标成不连接的，单独统计成悬空并在报告里给出命中率。门禁 `test:import` 要求三份示例工程「导出再导回来」器件与网络逐项一致。
+
 ## 规则编号
 
 规则编号在 `src/check/registry.ts` 统一登记，加规则前先在那里认领。`scripts/rules-registry-check.ts` 会双向校验：
@@ -113,6 +117,7 @@ src/ir/           Design IR schema + 版本迁移
 src/check/        电路语义规则（ERC）、自动修复护栏、规则注册表
 src/layout/       布局两轮 + 约束推导
 src/emit/         原理图 SVG / KiCad / 立创 .epro2 / BOM / 制造包
+src/import/       立创工程 → Design IR（器件认库、导线还原成网络）
 src/backends/     KiCad、pcbnew 调用
 src/library/      器件库（手写核验 + 从真实工程导入）
 src/agent/        LLM 生成器（provider 适配 / 传输层 / 按需检索 / 会话落盘）

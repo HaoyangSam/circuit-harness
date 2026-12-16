@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { buildDesign, verifyWithKicad, writeFiles } from "./pipeline.js";
 import { modelForBoard, type DesignModel } from "./model.js";
@@ -80,6 +80,7 @@ ${C.bold}用法${C.reset}
   circuit lcsc                      查看料号绑定状态
   circuit epru [--out DIR] [--name 工程名]  生成立创EDA 原生工程最小切片并自检
   circuit epro2 <设计文件> [--out DIR] [--name 工程名]  按真实设计生成立创EDA 原生工程并自检
+  circuit import <工程.epro2|.epru> [--out FILE]  把立创工程导回 Design IR
   circuit lcsc set <器件id> <C编号>  记录立创编号（--price / --stock 可选）
   circuit doctor
   circuit serve [--port 5178]
@@ -614,6 +615,35 @@ async function main() {
       console.log(
         `\n   ${C.dim}导入立创EDA 专业版后用新工程名打开，再点「原理图 → 转 PCB」；标 · 的封装尺寸还没在立创核对${C.reset}\n`,
       );
+      break;
+    }
+    case "import": {
+      if (!arg) return usage();
+      const { importEpro2 } = await import("./import/epro2.js");
+      const out = resolve(String(flags.get("out") ?? join("out", "import", `${basename(arg).replace(/\.[^.]+$/, "")}.json`)));
+      banner(`导入立创工程（${basename(arg)}）`);
+      const { design, report } = importEpro2(arg);
+      mkdirSync(dirname(out), { recursive: true });
+      writeFileSync(out, `${JSON.stringify(design, null, 2)}\n`, "utf8");
+
+      console.log(`   ${report.pages} 页 · ${report.components} 器件 · ${report.nets} 网络 · ${report.nodes} 个连接点`);
+      console.log(
+        `   引脚命中率 ${(report.hitRate * 100).toFixed(1)}%（${report.connectedPins}/${report.pins - report.declaredNc}${
+          report.declaredNc ? `，另有 ${report.declaredNc} 个脚明确不接` : ""
+        }）${report.floatingPins.length ? `，悬空 ${report.floatingPins.length}` : ""}`,
+      );
+      const how = Object.entries(report.matched)
+        .map(([k, n]) => `${k} ${n}`)
+        .join(" / ");
+      console.log(`   器件匹配：${how || "无"}`);
+      if (report.unmatched.length) {
+        console.log(`   ${C.yellow}${report.unmatched.length} 个未命中本地库${C.reset}：${report.unmatched.map((u) => `${u.ref}(${u.value || u.mpn || "?"})`).join(" ")}`);
+        console.log(`   ${C.dim}这些器件写成 MISSING-xxx，check 会以 ERC002 点名；用补丁 setPart 换成库里的料号即可${C.reset}`);
+      }
+      for (const w of report.warnings.slice(0, 6)) console.log(`   ${C.yellow}!${C.reset} ${w}`);
+      if (report.warnings.length > 6) console.log(`   ${C.dim}… 其余 ${report.warnings.length - 6} 条见报告${C.reset}`);
+      console.log(`\n   ${C.dim}→${C.reset} ${out}`);
+      console.log(`   ${C.dim}下一步：circuit check 看导入后还剩哪些问题，或直接 build 出原理图${C.reset}\n`);
       break;
     }
     case "doctor":
