@@ -100,6 +100,22 @@ export interface BoardPour {
   fill?: BoardPoint[][];
 }
 
+export interface BoardKeepout {
+  /** antenna —— 无线模组天线净空区；其余 kind 保留给以后 */
+  kind: string;
+  /** 所属器件位号（如果有） */
+  owner?: string;
+  /** 禁布矩形，mm，板坐标（左上角 0,0，y 向下） */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** 被它挡住的东西：走线/过孔/铺铜/器件 */
+  noTracks?: boolean;
+  noVias?: boolean;
+  noPour?: boolean;
+}
+
 export interface BoardIr {
   schema: typeof BOARD_IR_SCHEMA;
   units: "mm";
@@ -120,6 +136,8 @@ export interface BoardIr {
   tracks: BoardTrack[];
   vias: BoardVia[];
   pours: BoardPour[];
+  /** 禁布区（KiCad rule area）：Cu 层不许走线/打孔/铺铜 */
+  keepouts?: BoardKeepout[];
   nets: string[];
   source?: {
     kind: "kicad" | "epro2" | "other";

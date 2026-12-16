@@ -118,6 +118,61 @@ function sha256(path: string): string {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
 
+/** Gerber 坐标包围盒（mm，和 KiCad 板坐标一致：原点左上、y 向下） */
+export interface GerberExtent {
+  file: string;
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+  points: number;
+}
+
+/**
+ * 量一个 Gerber 文件的坐标范围。
+ *
+ * 为什么要查：曾经因为丝印单位换算写反，Gerber 里出现几万 mm 的坐标，
+ * 文件本身“看着能导”，板厂 CAM 打开才知道图形飞出了板外。这里按
+ * %FS 格式说明（整数位/小数位）和 %MO 单位把每个坐标点换算回 mm，
+ * 取包围盒；调用方再用板框尺寸+容差卡一道。
+ */
+export function gerberExtent(text: string, file = ""): GerberExtent | null {
+  const fs = /%FS[LT]?[AI]?X(\d)(\d)Y(\d)(\d)\*%/.exec(text);
+  if (!fs) return null;
+  const decX = Number(fs[2]);
+  const decY = Number(fs[4]);
+  const unitScale = /%MOIN\*%/.test(text) ? 25.4 : 1;
+  let cx = 0;
+  let cy = 0;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let points = 0;
+  for (const line of text.split(/\r?\n/)) {
+    const s = line.trim();
+    if (!s || s.startsWith("%") || s.startsWith("G04")) continue;
+    const mx = /X(-?\d+)/.exec(s);
+    const my = /Y(-?\d+)/.exec(s);
+    if (!mx && !my) continue;
+    if (mx) cx = (Number(mx[1]) / 10 ** decX) * unitScale;
+    if (my) cy = (Number(my[1]) / 10 ** decY) * unitScale;
+    if (!/D0?[123]/.test(s)) continue;
+    minX = Math.min(minX, cx);
+    maxX = Math.max(maxX, cx);
+    minY = Math.min(minY, cy);
+    maxY = Math.max(maxY, cy);
+    points++;
+  }
+  if (!points) return null;
+  return { file, minX, minY, maxX, maxY, points };
+}
+
+const GERBER_GEOM_EXT = /\.(gtl|gbl|g\d+|gts|gbs|gto|gbo|gtp|gbp|gm1|gko)$/i;
+
+/** Gerber 图形允许超出板框的容差（mm）：丝印/阻焊外扩一点点是正常的 */
+export const GERBER_BOUNDS_TOLERANCE_MM = 5;
+
 function countCsvRows(path: string): { rows: number; header: string } {
   if (!existsSync(path)) return { rows: 0, header: "" };
   const lines = readFileSync(path, "utf8")
@@ -167,6 +222,44 @@ export function writeFabPackage(input: {
   if (!hasGerber) log.push("Gerber 文件缺失");
   if (!hasDrill) log.push("钻孔文件缺失");
 
+  // Gerber 坐标包围盒：任何图形点都不许跑出板框 5mm 以外。
+  // 单位换算写反（几万 mm）、原点算错、器件被挪到板外，都会在这里被卡住。
+  const bw = pcb.layout?.board.widthMm ?? null;
+  const bh = pcb.layout?.board.heightMm ?? null;
+  const gerberOutliers: Array<{ file: string; minX: number; minY: number; maxX: number; maxY: number }> = [];
+  let gerberChecked = 0;
+  if (bw !== null && bh !== null) {
+    for (const f of gerberFiles) {
+      if (!GERBER_GEOM_EXT.test(f)) continue;
+      const ext = gerberExtent(readFileSync(f, "utf8"), f);
+      if (!ext) continue;
+      gerberChecked++;
+      const tol = GERBER_BOUNDS_TOLERANCE_MM;
+      // KiCad 的 Gerber 坐标是 y 取负的（原点左上、y 向上为正的反面）：
+      // 板坐标 y∈[0,bh] → Gerber y∈[−bh,0]。所以 y 方向按 [−bh−tol, +tol] 卡。
+      if (
+        ext.minX < -tol ||
+        ext.maxX > bw + tol ||
+        ext.minY < -(bh + tol) ||
+        ext.maxY > tol
+      ) {
+        gerberOutliers.push({ file: f, minX: ext.minX, minY: ext.minY, maxX: ext.maxX, maxY: ext.maxY });
+      }
+    }
+  }
+  const gerberBoundsOk = bw !== null && bh !== null && gerberChecked > 0 && gerberOutliers.length === 0;
+  if (gerberOutliers.length) {
+    log.push(
+      `Gerber 坐标越界 ${gerberOutliers.length} 个文件（板框 ${bw}×${bh}mm）：` +
+        gerberOutliers
+          .slice(0, 4)
+          .map((o) => `${o.file.split(/[\\/]/).pop()} x[${o.minX.toFixed(1)},${o.maxX.toFixed(1)}] y[${o.minY.toFixed(1)},${o.maxY.toFixed(1)}]`)
+          .join("；"),
+    );
+  } else if (gerberChecked > 0) {
+    log.push(`Gerber 坐标包围盒：${gerberChecked} 个文件均在板框 +${GERBER_BOUNDS_TOLERANCE_MM}mm 以内`);
+  }
+
   const layoutOk = pcb.layout?.ok === true;
   const drcOk = fab.drcOk === true;
   const unconnected = fab.unconnected ?? 0;
@@ -199,6 +292,7 @@ export function writeFabPackage(input: {
     drcOk &&
     hasGerber &&
     hasDrill &&
+    gerberBoundsOk &&
     cpl.rows > 0 &&
     bomRows.length > 0 &&
     missingLcsc.length === 0;
@@ -238,6 +332,9 @@ export function writeFabPackage(input: {
       unconnected: fab.unconnected ?? null,
       gerber: hasGerber,
       drill: hasDrill,
+      gerberBoundsOk,
+      gerberBoundsChecked: gerberChecked,
+      gerberOutliers,
       missingLcsc,
       layoutWarnings: pcb.layout?.warnings ?? [],
     },

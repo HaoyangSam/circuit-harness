@@ -16,11 +16,56 @@ import { IMPORTED_FOOTPRINTS } from "../library/imported-footprints.js";
 
 export type FootprintSource = "verified" | "lceda-sample" | "kicad-standard" | "derived";
 
+/**
+ * 封装自带的禁布区（mm）。坐标系与 KiCad 的 .kicad_mod 一致：
+ * 原点 = 器件位置，X 向右、Y 向下（布局器全程 rotation=0，贴板时直接平移即可）。
+ *   antenna —— 无线模组的板载天线区，下面不许有铜皮/走线/过孔/器件
+ */
+export interface FootprintKeepout {
+  kind: "antenna";
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
 export interface FootprintGeom {
   /** 立创封装名，写进 FOOTPRINT 文档标题与 DEVICE.FootprintName */
   name: string;
   source: FootprintSource;
   pads: EpruPad[];
+  /** 板载天线等需要净空的区域 */
+  keepouts?: FootprintKeepout[];
+}
+
+/**
+ * 无线模组 → 天线禁布区。
+ *
+ * 数据不是估的：KiCad 官方 RF_Module.pretty/ESP32-C3-WROOM-02.kicad_mod 的 F.Fab
+ * 外形折线在 y=-6.5 把模组分成上下两段，模组顶边在 y=-13.1、左右各 ±9；
+ * 上段 18×6.6mm 就是板载 PCB 天线（Espressif 手册里天线区=模组顶端 6.6mm）。
+ * 换成实际坐标：x∈[-9,9]、y∈[-13.1,-6.5]。
+ *
+ * 按名字匹配（立创样本名形如 BULETM-SMD_ESPRESSIF_ESP32-C3-WROOM-02-N4-4MB）。
+ * 注意 -02U / -02U-N4 是 IPEX 外置天线座版，名字里也含 ESP32-C3-WROOM-02，要排除。
+ */
+const RF_KEEPOUTS: Array<{ match: RegExp; keepouts: FootprintKeepout[] }> = [
+  {
+    match: /ESP32-C3-WROOM-02(?!U)/,
+    keepouts: [{ kind: "antenna", x0: -9, y0: -13.1, x1: 9, y1: -6.5 }],
+  },
+];
+
+/** 按封装名查天线禁布区（KiCad 官方名 / 立创名都能命中）；没有就返回空表 */
+export function rfKeepoutsFor(name: string): FootprintKeepout[] {
+  const out: FootprintKeepout[] = [];
+  for (const r of RF_KEEPOUTS) if (r.match.test(name)) out.push(...r.keepouts);
+  return out;
+}
+
+function withKeepouts(geom: FootprintGeom): FootprintGeom {
+  const k = rfKeepoutsFor(geom.name);
+  return k.length ? { ...geom, keepouts: k } : geom;
 }
 
 const TOP = 1;
@@ -425,7 +470,7 @@ export function legalPads(pads: EpruPad[]): EpruPad[] {
 export function footprintFor(kicadName: string, req: FootprintRequest = {}): FootprintGeom {
   const lcedaName = BY_KICAD_NAME[kicadName];
   const geom = lcedaName ? TABLE.get(lcedaName) : undefined;
-  if (geom) return { ...geom, pads: legalPads(geom.pads) };
+  if (geom) return withKeepouts({ ...geom, pads: legalPads(geom.pads) });
 
   const candidates = [
     req.sourceName,
@@ -435,9 +480,9 @@ export function footprintFor(kicadName: string, req: FootprintRequest = {}): Foo
   for (const name of candidates) {
     if (!name) continue;
     const direct = TABLE.get(name);
-    if (direct) return { ...direct, pads: legalPads(direct.pads) };
+    if (direct) return withKeepouts({ ...direct, pads: legalPads(direct.pads) });
     const sample = sampleGeom(name, req.pins);
-    if (sample) return { ...sample, pads: legalPads(sample.pads) };
+    if (sample) return withKeepouts({ ...sample, pads: legalPads(sample.pads) });
   }
 
   const extra = req.sourceName && req.sourceName !== kicadName ? `（立创名 ${req.sourceName}）` : "";

@@ -179,6 +179,10 @@ export interface PcbFinishReport {
   /** 收尾阶段自动补上的“差一点点就连上”的断头线数量 */
   stitchedTracks?: number;
   stitchSkipped?: Array<{ ref: string; pad: string; net: string; reason: string }>;
+  /** 删掉的零长度碎线（<0.05mm） */
+  prunedTracks?: number;
+  /** 多支路汇点锐角分叉的自动改接记录 */
+  acuteJunctionFixes?: Array<{ net: string; at: number[]; to: number[]; mode: string }>;
   violations?: string[];
   warnings?: string[];
 }
@@ -270,7 +274,7 @@ export function exportPcbEpro2(model: DesignModel, outDir: string, pcbPath: stri
   const dfmPath = join(outDir, "dfm.json");
   const dfm = spawnSync(
     py,
-    [resolve("tools", "pcb_dfm.py"), outPath, "--json", dfmPath],
+    [resolve("tools", "pcb_dfm.py"), outPath, "--json", dfmPath, "--keepouts", irPath],
     { cwd: resolve("."), encoding: "utf8", timeout: 120000 },
   );
   const dfmText = `${dfm.stdout ?? ""}${dfm.stderr ?? ""}`.trim();

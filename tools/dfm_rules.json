@@ -21,6 +21,7 @@
     {"id":"DFM-PAD-001","title":"焊盘到板边","severity":"warning","status":"planned","fixable":true,"why":"太近会被铣边切到，焊接也难","fix":"焊盘距板边≥0.3mm"},
     {"id":"DFM-DRILL-001","title":"孔径与环宽","severity":"warning","status":"planned","fixable":true,"why":"孔太小/环太窄，板厂做不出或易断","fix":"按板厂工艺下限设规则"},
     {"id":"DFM-MASK-001","title":"阻焊桥与锡膏","severity":"warning","status":"planned","fixable":true,"why":"阻焊桥太窄会连锡，锡膏开窗不对会立碑","fix":"按封装和板厂能力设规则"},
-    {"id":"DFM-THERMAL-001","title":"热焊盘与散热过孔","severity":"warning","status":"planned","fixable":true,"why":"大铜皮直接连焊盘，焊接散热太快","fix":"加 thermal spoke 或散热过孔"}
+    {"id":"DFM-THERMAL-001","title":"热焊盘与散热过孔","severity":"warning","status":"planned","fixable":true,"why":"大铜皮直接连焊盘，焊接散热太快","fix":"加 thermal spoke 或散热过孔"},
+    {"id":"DFM-ANT-001","title":"天线净空区","severity":"blocker","status":"implemented","fixable":false,"why":"无线模组板载天线正下方铺铜/走线/过孔会屏住 2.4GHz 信号，Wi-Fi/BLE 距离骤降；天线区要净空（理想是探出板边或下方全挖空）","fix":"把模组的 antenna keepout 区挖空（布局器自动放 rule area：禁走线/过孔/铺铜并让器件避开）；或把天线探出板边"}
   ]
 }

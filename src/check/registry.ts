@@ -125,6 +125,7 @@ export const RULES: RuleMeta[] = [
   { id: "DFM-LAYER-001", title: "层叠不合理（厚度/铜厚/层数）", module: "dfm", status: "live", cases: "none" },
   { id: "DFM-DENSITY-001", title: "板面密度过高 / 布局拥挤", module: "dfm", status: "live", cases: "none" },
   { id: "DFM-GND-001", title: "地铺铜不完整（被切碎/有孤岛）", module: "dfm", status: "live", cases: "none" },
+  { id: "DFM-ANT-001", title: "天线净空区里有铜/走线/过孔/器件", module: "dfm", status: "live", cases: "none" },
   { id: "DFM-GND-002", title: "地平面缺少缝合过孔", module: "dfm", status: "live", cases: "none" },
 ];
 

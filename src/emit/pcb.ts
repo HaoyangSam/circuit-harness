@@ -1,7 +1,7 @@
 import type { DesignModel } from "../model.js";
 import type { LayoutConstraint } from "../ir/schema.js";
 import { deriveLayoutConstraints, mergeConstraints } from "./pcb-constraints.js";
-import { footprintFor, isOfficialFootprint, type FootprintGeom } from "./footprints.js";
+import { footprintFor, isOfficialFootprint, rfKeepoutsFor, type FootprintGeom, type FootprintKeepout } from "./footprints.js";
 import { generatedFootprintName } from "./kicad-fp.js";
 
 /**
@@ -26,6 +26,8 @@ export interface PcbSpec {
     ref: string;
     footprint: string;
     pads: Record<string, string>;
+    /** 封装禁布区（mm，与 KiCad 封装局部坐标一致）：天线净空等，布局/铺铜/布线都要避开 */
+    keepouts?: FootprintKeepout[];
   }>;
   /** layoutHints.constraints：布局约束，由 pcb_layout.py 执行并复核 */
   constraints: LayoutConstraint[];
@@ -97,6 +99,7 @@ export function buildPcbSpec(
       }
 
       let footprint = c.footprint;
+      let keepouts: FootprintKeepout[] = [];
       const official = isOfficialFootprint(footprint);
       // 名字像官方封装还不够，得确认这台机器的 KiCad 库里真有这个件。
       // 升级 KiCad 会改名/删件，只按名字判断会在建板时炸在 Python 里。
@@ -110,6 +113,7 @@ export function buildPcbSpec(
           const file = generatedFootprintName(geom.name);
           generated.set(file, geom);
           footprint = `gen:${file}`;
+          keepouts = geom.keepouts ?? [];
           if (official) {
             fallbackNotes.push(
               `${c.ref}（${c.part.id}）的官方封装 ${c.footprint} 在本机 KiCad 库里不存在，` +
@@ -119,9 +123,15 @@ export function buildPcbSpec(
         } catch (e) {
           missing.push(`${c.ref}（${c.part.id}）${e instanceof Error ? `：${e.message}` : ""}`);
         }
+      } else {
+        // 官方封装直接用时 footprintFor 不会被调用，禁布区要按封装名单独查表
+        keepouts = rfKeepoutsFor(footprint);
+        if (!keepouts.length && c.part.footprintSource) keepouts = rfKeepoutsFor(c.part.footprintSource);
       }
 
-      return { ref: c.ref, footprint, pads };
+      return keepouts.length
+        ? { ref: c.ref, footprint, pads, keepouts }
+        : { ref: c.ref, footprint, pads };
     });
 
   if (missing.length) {

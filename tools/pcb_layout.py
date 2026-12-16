@@ -209,7 +209,9 @@ def review_layout(board, rect_of, board_w, board_h, power_nets):
                 overlaps.append({"a": a, "b": b, "gapMm": round(-min(-dx, -dy), 3)})
             else:
                 gap = math.hypot(max(dx, 0.0), max(dy, 0.0))
-                if gap < 0.8:
+                # 和 fits() 用同一把尺：正好落在 0.8mm 边界上的排布是合法结果，
+                # 不能因为浮点误差（0.8 -> 0.7999999999999998）在评审里报 warning。
+                if gap < 0.8 - 1e-6:
                     tight.append({"a": a, "b": b, "gapMm": round(gap, 3)})
 
     outside = [c["ref"] for c in comps if c["edgeMm"] < 0]
@@ -384,6 +386,57 @@ def add_outline(board, w_mm, h_mm):
         board.Add(seg)
 
 
+def add_keepout_areas(board, keepouts, board_w, board_h):
+    """把器件禁布区（天线净空）裁到板内，写成 KiCad rule area。
+
+    选 rule area 而不是「铺铜时手动挖一块」是因为它一处定义三处生效：
+      - ZONE_FILLER 自动绕开（顶/底层 GND 铺铜都挖空）；
+      - ExportSpecctraDSN 自动导出 (keepout ...) 给 Freerouting，布线绕开；
+      - KiCad DRC 也把它当禁布区检查。
+    只禁走线/过孔/铺铜，不禁器件（器件避让由布局器 fits() 负责）。
+    """
+    areas = []
+    for k in keepouts:
+        kx, ky, kw, kh = k["rect"]
+        x0, y0 = max(0.0, kx), max(0.0, ky)
+        x1, y1 = min(board_w, kx + kw), min(board_h, ky + kh)
+        if x1 - x0 <= 0.05 or y1 - y0 <= 0.05:
+            continue
+        z = pcbnew.ZONE(board)
+        z.SetIsRuleArea(True)
+        # 名字里带 kind:owner，board-ir.json 读回时靠它标归属（antenna:U1）
+        try:
+            z.SetZoneName("%s:%s" % (k["kind"], k["owner"]))
+        except Exception:
+            pass
+        z.SetDoNotAllowZoneFills(True)
+        z.SetDoNotAllowTracks(True)
+        z.SetDoNotAllowVias(True)
+        z.SetDoNotAllowPads(False)
+        z.SetDoNotAllowFootprints(False)
+        ls = pcbnew.LSET()
+        ls.AddLayer(pcbnew.F_Cu)
+        ls.AddLayer(pcbnew.B_Cu)
+        z.SetLayerSet(ls)
+        ol = z.Outline()
+        ol.NewOutline()
+        for px, py in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+            ol.Append(pcbnew.VECTOR2I(MM(px), MM(py)))
+        board.Add(z)
+        areas.append({
+            "kind": k["kind"],
+            "owner": k["owner"],
+            "x": round(x0, 3),
+            "y": round(y0, 3),
+            "width": round(x1 - x0, 3),
+            "height": round(y1 - y0, 3),
+            "noTracks": True,
+            "noVias": True,
+            "noPour": True,
+        })
+    return areas
+
+
 def add_rounded_outline(board, w_mm, h_mm, radius_mm):
     """圆角矩形板框；半径 0 时退回直角。用短线段逼近圆弧，DRC 仍视为闭合板框。"""
     r = max(0.0, min(float(radius_mm or 0.0), w_mm / 2 - 0.1, h_mm / 2 - 0.1))
@@ -430,7 +483,9 @@ def add_rounded_outline(board, w_mm, h_mm, radius_mm):
 
 def add_mounting_holes(board, w_mm, h_mm, finish, rect_of=None):
     """四角 M2 安装孔；角上有器件时跳过该角，避免把孔打进芯片/连接器。"""
-    if not finish.get("mountingHoles") or w_mm < 25.0 or h_mm < 25.0:
+    # 板框下限：20mm 已经放得下两颗 M2 孔（3mm 内缩 + 3.4mm 孔区）。以前卡 25mm，
+    # 结果是 24.7mm 高的板明明能打孔却被当成“太小不打孔”，四角空着。
+    if not finish.get("mountingHoles") or w_mm < 20.0 or h_mm < 20.0:
         return []
     inset = 3.0
     spots = [
@@ -545,13 +600,25 @@ def main():
         x, y, w, h = r
         if x < margin or y < margin:
             return False
+        # 用 1e-6mm 容差：候选点常常正好落在“间距=clearance”的边界上，
+        # 浮点误差（1.9+3.05+0.8 = 5.750000000000001 > 5.75）会把合法位置误判成重叠
+        eps = 1e-6
         for ref, (ax, ay, aw, ah) in rect_of.items():
             if ref == ignore:
                 continue
             # 预留给某组子器件的“环”：只允许它自己的子器件进来
             if ref.startswith("__ring_") and allow_ring and ref.startswith("__ring_" + allow_ring + "_"):
                 continue
-            if x < ax + aw + clearance and ax < x + w + clearance and y < ay + ah + clearance and ay < y + h + clearance:
+            if (x < ax + aw + clearance - eps and ax < x + w + clearance - eps
+                    and y < ay + ah + clearance - eps and ay < y + h + clearance - eps):
+                return False
+        # 器件的禁布区（天线净空）：别的器件/子器件都不许压进去
+        for k in all_keepouts():
+            if k["owner"] == ignore:
+                continue
+            kx, ky, kw, kh = k["rect"]
+            if (x < kx + kw + clearance - eps and kx < x + w + clearance - eps
+                    and y < ky + kh + clearance - eps and ky < y + h + clearance - eps):
                 return False
         return True
 
@@ -578,6 +645,47 @@ def main():
     #   3) 父器件一落位，子器件立刻进环，别人抢不走。
     spec_of = {c["ref"]: c for c, _ in placed}
 
+    # ---- 禁布区（天线净空等）：封装自带，坐标跟着器件走 ----
+    def comp_keepouts(c, fp):
+        """器件禁布区在板坐标下的矩形（mm）。布局器全程 rotation=0，直接平移。"""
+        out = []
+        if not c.get("keepouts"):
+            return out
+        px = fp.GetPosition().x / 1e6
+        py = fp.GetPosition().y / 1e6
+        for k in c["keepouts"]:
+            out.append({
+                "owner": c["ref"],
+                "kind": k.get("kind", "keepout"),
+                "rect": (px + k["x0"], py + k["y0"], k["x1"] - k["x0"], k["y1"] - k["y0"]),
+            })
+        return out
+
+    def all_keepouts():
+        out = []
+        for c, fp in placed:
+            if c["ref"] not in rect_of:
+                continue  # 还没落位的先不算，免得挂在原点把别人挡住
+            out.extend(comp_keepouts(c, fp))
+        return out
+
+    def keepout_sides(ref):
+        """父器件哪几条边被自己的禁布区占着：那条边没法贴子器件，环规划跳过"""
+        c, f = spec_of[ref], fp_of[ref]
+        if not c.get("keepouts"):
+            return set()
+        x, y, w, h = raw_bbox(f)
+        cx, cy = x + w / 2, y + h / 2
+        sides = set()
+        for k in comp_keepouts(c, f):
+            kx, ky, kw, kh = k["rect"]
+            dx, dy = kx + kw / 2 - cx, ky + kh / 2 - cy
+            if abs(dx) * h >= abs(dy) * w:
+                sides.add("R" if dx > 0 else "L")
+            else:
+                sides.add("B" if dy > 0 else "T")
+        return sides
+
     def center_of(fp):
         x, y, w, h = raw_bbox(fp)
         return x + w / 2, y + h / 2
@@ -601,6 +709,22 @@ def main():
             return None
         uniq = set(sides)
         return sides[0] if len(uniq) == 1 else None
+
+    def pad_side_dist(parent_ref, nets):
+        """这组网络的焊盘离父器件四条边各有多近（mm）"""
+        pf = fp_of[parent_ref]
+        x, y, w, h = raw_bbox(pf)
+        dist = {s: 1e9 for s in "LTRB"}
+        pc = spec_of[parent_ref]
+        for pad in pf.Pads():
+            if (pc.get("pads") or {}).get(str(pad.GetNumber())) not in nets:
+                continue
+            bb = pad.GetBoundingBox()
+            px = bb.GetX() / 1e6 + bb.GetWidth() / 2e6
+            py = bb.GetY() / 1e6 + bb.GetHeight() / 2e6
+            for s, d in (("L", px - x), ("R", x + w - px), ("T", py - y), ("B", y + h - py)):
+                dist[s] = min(dist[s], d)
+        return dist
 
     kids_of = {}
     child_refs = set()
@@ -632,6 +756,9 @@ def main():
             # 自己也是别人的子器件时（晶振属于 MCU），它的小孩只往上下放：
             # 左右那两侧正对着 MCU，夹在中间会把晶振顶远，得不偿失。
             allowed = "TB" if parent in child_refs else "LTRB"
+            # 带天线净空的模组：净空占着的那条边不许贴子器件（也不给它留环）
+            _blocked = keepout_sides(parent)
+            allowed = "".join(s for s in allowed if s not in _blocked) or allowed
             # 信号脚锁死的那几条边留给信号器件（晶振、复位），去耦电容别去挤，
             # 否则 MCU 左边的复位电容会被 5 个 3V3 电容顶到 15mm 外。
             locked = set()
@@ -646,13 +773,20 @@ def main():
                 if side is not None and side not in allowed:
                     side = None
                 if side is None:
-                    # 电源脚分布在四条边：往“没被信号占住”的那几条边里最空的一条放
+                    # 电源脚分布在四条边（或所在那条边被天线禁布区占了）：
+                    # 往“没被信号占住”的那几条边里，挑离电源焊盘最近的那条；
+                    # 距离差不多时先填已有子器件的那条边，让去耦电容排成一排。
                     pool = [s for s in allowed if s not in locked] or list(allowed)
-                    side = min(pool, key=lambda s: slots[s][1])
+                    if nets:
+                        sd = pad_side_dist(parent, nets)
+                        side = min(pool, key=lambda s: (round(sd[s], 1), 0 if slots[s][1] > 0 else 1, slots[s][1]))
+                    else:
+                        side = min(pool, key=lambda s: slots[s][1])
                 depth, span = (cw, ch) if side in "LR" else (ch, cw)
                 # 父器件那条边得装得下，装不下就换一条最空的边
                 edge_len = ph if side in "LR" else pw
-                if slots[side][1] + span + 1.0 > edge_len + 2.0 and nets and pad_side(parent, nets) in allowed:
+                _ps = pad_side(parent, nets) if nets else None
+                if slots[side][1] + span + 1.0 > edge_len + 2.0 and _ps and _ps in allowed:
                     alt = min(allowed, key=lambda s: slots[s][1])
                     if slots[alt][1] + span + 1.0 <= (ph if alt in "LR" else pw) + 2.0:
                         side = alt
@@ -784,7 +918,8 @@ def main():
             return None
         _par, side = kid_side.get(root, (None, None))
         facing = {"L": "R", "R": "L", "T": "B", "B": "T"}.get(side)
-        free = [s for s in "LTRB" if s != facing]
+        _blocked = keepout_sides(root)
+        free = [s for s in "LTRB" if s != facing and s not in _blocked]
         best = None
         for assign in itertools.product(free, repeat=len(members)):
             # 同一条边最多两颗；三颗会排成长条，把整簇撑得没法塞进环里
@@ -1186,6 +1321,12 @@ def main():
         w, h = size_mm(f)
         max_y = max(y + hh for _, y, _, hh in rect_of.values())
         max_x = max(x + ww for x, _, ww, _ in rect_of.values())
+        # 已经在某条边上（≤2mm）就别挪：货架把连接器放在第一行/第一列时本来就在边上，
+        # 再按“左边→上边→…”从零盲扫会把它甩到另一条边去、把板框撑大一圈
+        # （天线净空把去耦赶到左列之后，J2 就这样从顶边被甩到了左下角，板高多出 10mm）。
+        x0, y0, _, _ = r
+        if min(x0, y0, max_x - (x0 + w), max_y - (y0 + h)) <= 2.0:
+            return ""
         # 四条边都试，沿边扫描找空位
         spots = []
         pos = margin
@@ -1244,9 +1385,9 @@ def main():
             why = move_to_edge(ref)
             if why:
                 violations.append("%s 未能贴边（%s）" % (ref, why))
-            else:
+            elif why is None:
                 print("constraint_fix: %s -> edge" % ref)
-            edge_pending.append({"ref": ref, "moved": not why})
+            edge_pending.append({"ref": ref, "moved": why is None})
 
     real_rects = [r for k, r in rect_of.items() if not k.startswith("__ring_")]
     max_x = max(x + w for x, y, w, h in real_rects)
@@ -1258,7 +1399,7 @@ def main():
     finish = spec.get("finish") or {}
     mounting_holes = add_mounting_holes(board, board_w, board_h, finish, rect_of)
     mounting_rail = 0.0
-    if not mounting_holes and finish.get("mountingHoles") and board_w >= 25.0 and board_h >= 25.0:
+    if not mounting_holes and finish.get("mountingHoles") and board_w >= 20.0 and board_h >= 20.0:
         # 四角被器件占满：加一圈安装边，整体平移器件，保证四角 M2 孔真的能放
         rail = 4.0
         # 记住原来贴边的连接器，扩边后把它们重新贴到新板边，别被安装边推离板边
@@ -1345,7 +1486,10 @@ def main():
                     bx, by, bw, bh = rect_of[b]
                     ox = min(ax + aw, bx + bw) - max(ax, bx)
                     oy = min(ay + ah, by + bh) - max(ay, by)
-                    if ox <= -clearance or oy <= -clearance:
+                    # 和 fits() 同一把尺子：正好隔 0.8mm（clearance）是合法的，
+                    # 浮点误差会把它算成 1e-16mm 的重叠，然后被白白推开 0.2mm。
+                    # 一推就连锁推 20 多颗（deoverlap_fixes: 25），整块板被撑大一圈。
+                    if ox <= -clearance + 1e-6 or oy <= -clearance + 1e-6:
                         continue
                     if ox < oy:
                         push = ox + clearance + 0.2
@@ -1435,6 +1579,12 @@ def main():
         board_h = max(board_h, max(y + h for x, y, w, h in real_rects) + margin)
         print("snap_edge:", " ".join(snapped))
 
+    # 天线禁布区（板内部分）写成 KiCad rule area：铺铜挖空 + DSN keepout + DRC 三处生效
+    keepout_areas = add_keepout_areas(board, all_keepouts(), board_w, board_h)
+    if keepout_areas:
+        print("keepout_areas:", " ".join("%s@%s %.1fx%.1f" % (
+            a["kind"], a["owner"], a["width"], a["height"]) for a in keepout_areas))
+
     # 板框在所有位移之后才画，避免“器件被推到框外”这种自相矛盾
     corner_r = add_rounded_outline(board, board_w, board_h, finish.get("cornerRadiusMm", 0))
 
@@ -1458,11 +1608,23 @@ def main():
         })
     layout["constraints"] = constraint_report
     layout["constraintNotes"] = spec.get("constraintNotes", [])
+    # 禁布区复核：除了主人自己，任何器件的肉身都不许伸进禁布区
+    keepout_hits = []
+    for k in all_keepouts():
+        for ref, r in rect_of.items():
+            if ref.startswith("__ring_") or ref == k["owner"]:
+                continue
+            if rect_gap(k["rect"], r) <= 0.0:
+                keepout_hits.append("%s 压进 %s 的 %s 禁布区" % (ref, k["owner"], k["kind"]))
+    for h in keepout_hits:
+        layout["violations"].append(h)
+    layout["ok"] = not layout["violations"]
     layout["mechanical"] = {
         "mountingHoles": mounting_holes,
         "mountingRailMm": mounting_rail,
         "cornerRadiusMm": round(corner_r, 3),
         "gndPour": bool(finish.get("gndPour", True)),
+        "keepouts": keepout_areas,
     }
     report_path = os.path.join(os.path.dirname(pcb_path), "pcb-layout-report.json")
     with open(report_path, "w", encoding="utf-8") as f:

@@ -372,7 +372,35 @@ def extract_board_ir(pcb_path: Path, corner_radius: float = 0.0) -> dict[str, An
         })
 
     pours: list[dict[str, Any]] = []
+    keepouts: list[dict[str, Any]] = []
     for zone in board.Zones():
+        if zone.GetIsRuleArea():
+            # 禁布区（天线净空等）：不是铜皮，别混进 pours；单独记下来给 DFM 检查
+            name = ""
+            try:
+                name = str(zone.GetZoneName() or "")
+            except Exception:
+                pass
+            kind, _, owner = name.partition(":")
+            poly = zone.Outline()
+            for i in range(poly.OutlineCount()):
+                chain = poly.Outline(i)
+                if chain.PointCount() < 3:
+                    continue
+                xs = [mm(chain.CPoint(j).x) - bx for j in range(chain.PointCount())]
+                ys = [mm(chain.CPoint(j).y) - by for j in range(chain.PointCount())]
+                keepouts.append({
+                    "kind": kind or "keepout",
+                    "owner": owner,
+                    "x": round(min(xs), 4),
+                    "y": round(min(ys), 4),
+                    "width": round(max(xs) - min(xs), 4),
+                    "height": round(max(ys) - min(ys), 4),
+                    "noTracks": bool(zone.GetDoNotAllowTracks()),
+                    "noVias": bool(zone.GetDoNotAllowVias()),
+                    "noPour": bool(zone.GetDoNotAllowZoneFills()),
+                })
+            continue
         if not zone.IsFilled():
             continue
         poly = zone.Outline()
@@ -450,6 +478,7 @@ def extract_board_ir(pcb_path: Path, corner_radius: float = 0.0) -> dict[str, An
         "tracks": tracks,
         "vias": vias,
         "pours": pours,
+        **({"keepouts": keepouts} if keepouts else {}),
         "nets": nets,
         "source": {
             "kind": "kicad",

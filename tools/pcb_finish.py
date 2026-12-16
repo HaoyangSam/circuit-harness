@@ -68,6 +68,29 @@ def via_obstacles(board):
     return [box_of(t) for t in board.GetTracks() if isinstance(t, pcbnew.PCB_VIA)]
 
 
+def rule_area_rects(board):
+    """板上的禁布区（rule area）外接矩形，mm。过孔/补线/改接点都要避开它们。"""
+    out = []
+    for z in board.Zones():
+        try:
+            if not z.GetIsRuleArea():
+                continue
+        except Exception:
+            continue
+        try:
+            poly = z.Outline()
+            for i in range(poly.OutlineCount()):
+                chain = poly.Outline(i)
+                if chain.PointCount() < 3:
+                    continue
+                xs = [mm(chain.CPoint(j).x) for j in range(chain.PointCount())]
+                ys = [mm(chain.CPoint(j).y) for j in range(chain.PointCount())]
+                out.append((min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)))
+        except Exception:
+            pass
+    return out
+
+
 def place_center(text, cx, cy):
     text.SetPosition(pcbnew.VECTOR2I(MM(cx), MM(cy)))
     bb = text.GetBoundingBox()
@@ -83,14 +106,30 @@ def cleanup_silkscreen(board):
     pads = [expand(r, 0.15) for r in pad_obstacles(board)]
     vias = [expand(r, 0.2) for r in via_obstacles(board)]
     bodies = []
+    silk_strokes = {}
     for fp in board.GetFootprints():
         layer = pcbnew.F_CrtYd if fp.GetLayer() == pcbnew.F_Cu else pcbnew.B_CrtYd
         try:
             cy = fp.GetCourtyard(layer)
             if cy is not None and not cy.IsEmpty():
-                bodies.append((fp.GetReference(), box_of(cy.BBox())))
+                bb = cy.BBox()
+                bodies.append((fp.GetReference(), (mm(bb.GetX()), mm(bb.GetY()), mm(bb.GetWidth()), mm(bb.GetHeight()))))
         except Exception:
             pass
+        # 封装自带的丝印线（器件外框）也算障碍：KiCad DRC 的 silk_overlap
+        # 会因为位号压到别的封装外框报 warning（Silkscreen clearance）。
+        strokes = []
+        try:
+            for it in fp.GraphicalItems():
+                if it.GetLayer() not in (pcbnew.F_SilkS, pcbnew.B_SilkS):
+                    continue
+                if hasattr(it, "GetText"):
+                    continue
+                fb = it.GetBoundingBox()
+                strokes.append((mm(fb.GetX()), mm(fb.GetY()), mm(fb.GetWidth()), mm(fb.GetHeight())))
+        except Exception:
+            pass
+        silk_strokes[fp.GetReference()] = strokes
     placed = []
     moved = 0
     far = 0
@@ -139,10 +178,17 @@ def cleanup_silkscreen(board):
                 return False
             if any(bref != fp.GetReference() and hit(r, bb, 0.15) for bref, bb in bodies):
                 return False
+            for oref, strokes in silk_strokes.items():
+                if oref == fp.GetReference():
+                    continue
+                if any(hit(r, s, 0.05) for s in strokes):
+                    return False
             return True
 
+        # 位号高度不再缩到 0.8 以下：KiCad DRC 的“丝印文本高度”约束下限就是 0.8mm，
+        # 缩到 0.7 能躲开障碍，但会换来一条 text_height 警告。位置找不到就交给后面的全板扫描。
         best = None
-        for size in (0.8, 0.7, 0.6):
+        for size in (0.8,):
             ref.SetTextSize(pcbnew.VECTOR2I(MM(size), MM(size)))
             ref.SetTextThickness(MM(max(0.1, size * 0.15)))
             place_center(ref, cx, cy)
@@ -188,24 +234,31 @@ def cleanup_silkscreen(board):
                 break
 
         if best is None:
-            # 局部与近距扩展都没有空位：最后退化为全板栅格扫描，取离本体最近的空位。
-            # 位号离自己器件远一点也必须能印出来，能修能查比“藏在焊盘下”重要。
+            # 局部与近距扩展都没有空位：最后退化为全板栅格扫描，取**离本体最近**的空位。
+            # 不能“从左上角开始遇到第一个空位就放”——左列密集阻容里挤不下的那颗（R5）
+            # 位号会被甩到板子最上边，离本体 15mm，读图的人根本对不上号。
             found = None
-            step = 1.0
+            found_d = None
+            step = 0.8
             y = br[1] + 0.6
-            while y < br[1] + br[3] - 0.6 and found is None:
+            while y < br[1] + br[3] - 0.6:
                 x = br[0] + 0.6
                 while x < br[0] + br[2] - 0.6:
                     place_center(ref, x, y)
                     r = box_of(ref)
                     if clean(r):
-                        found = r
-                        break
+                        d = math.hypot(x - cx, y - cy)
+                        if found_d is None or d < found_d - 1e-9:
+                            found, found_d = r, d
                     x += step
                 y += step
             if found is not None:
-                best = found
-                far += 1
+                place_center(ref, found[0] + found[2] / 2, found[1] + found[3] / 2)
+                best = box_of(ref)
+                # 只有真正被挤到远处（>5mm，读图容易对不上号）才在报告里记一条 warning；
+                # 紧贴本体周边 3–4mm 的走位算正常排布。
+                if found_d is not None and found_d > 5.0:
+                    far += 1
 
         if best is None:
             # 整板都没有空位（理论上不会发生）：放本体上方，交给审计报出来
@@ -289,6 +342,7 @@ def add_stitching_vias(board, finish, gnd):
         return []
     br = board_rect(board)
     pads = [expand(r, 0.9) for r in pad_obstacles(board)]
+    keepouts = [expand(r, 0.4) for r in rule_area_rects(board)]
     tracks = []
     for t in board.GetTracks():
         if isinstance(t, pcbnew.PCB_VIA):
@@ -306,10 +360,15 @@ def add_stitching_vias(board, finish, gnd):
         while x < br[0] + br[2] - 3.0:
             pt = (x, y)
             ok = True
-            for p in pads:
-                if hit((x - 0.45, y - 0.45, 0.9, 0.9), p, 0.0):
+            for kr in keepouts:
+                if hit((x - 0.45, y - 0.45, 0.9, 0.9), kr, 0.0):
                     ok = False
                     break
+            if ok:
+                for p in pads:
+                    if hit((x - 0.45, y - 0.45, 0.9, 0.9), p, 0.0):
+                        ok = False
+                        break
             if ok:
                 for a, b, w in tracks:
                     if point_seg_dist(pt, a, b) < 0.9 + mm(w) / 2:
@@ -379,46 +438,272 @@ def audit_via_in_pad(board):
     return bad
 
 
-def audit_track_corners(board):
-    """统计真正的拐角：同网络同层、正好两段相接。
+def angle_deg(va, vb):
+    """两个方向向量的夹角（0–180°）。零向量当 180°（共线反向），不算拐角。"""
+    na, nb = math.hypot(*va), math.hypot(*vb)
+    if na < 1e-9 or nb < 1e-9:
+        return 180.0
+    c = max(-1.0, min(1.0, (va[0] * vb[0] + va[1] * vb[1]) / (na * nb)))
+    return math.degrees(math.acos(c))
 
-    三分支/十字是分流点，任意两段都能凑出 90°，算进来会报一堆假直角；
-    不同层共点也不是拐角（那是过孔或交叉）。
+
+def _node_groups(tracks):
+    """同网络同层的端点分组。
+
+    key=(x2,y2,net,layer)（坐标取 0.01mm 网格）→ [(轨号, "start"|"end", dx, dy)]，
+    (dx,dy) 是“从这个端点指向另一端”的方向向量。
+    """
+    groups = {}
+    for i, t in enumerate(tracks):
+        p0 = (mm(t.GetStart().x), mm(t.GetStart().y))
+        p1 = (mm(t.GetEnd().x), mm(t.GetEnd().y))
+        layer, net = t.GetLayer(), t.GetNetname()
+        for end, (ax, ay), (bx, by) in (("start", p0, p1), ("end", p1, p0)):
+            key = (round(ax, 2), round(ay, 2), net, layer)
+            groups.setdefault(key, []).append((i, end, bx - ax, by - ay))
+    return groups
+
+
+# KiCad 10 的 pcbnew SWIG 有个坑：board.Remove(x) 之后一旦 x 的 Python 包装器
+# 被回收，board.GetTracks() 就会返回坏对象（SwigPyObject not iterable）。
+# 删掉的走线统一寄存在这里，进程退出时一起释放。
+_REMOVED_ITEMS = []
+
+
+def prune_degenerate_tracks(board, min_len_mm=0.05):
+    """删掉几乎零长度的碎线（<0.05mm）。
+
+    Freerouting 偶尔吐出 0.0001mm 的线段，留着只会制造假节点/锐角，
+    KiCad DRC 也会给它报 track_dangling。
+    """
+    removed = 0
+    for t in list(board.GetTracks()):
+        if isinstance(t, pcbnew.PCB_VIA):
+            continue
+        a, b = t.GetStart(), t.GetEnd()
+        if math.hypot(mm(b.x - a.x), mm(b.y - a.y)) < min_len_mm:
+            board.Remove(t)
+            _REMOVED_ITEMS.append(t)
+            removed += 1
+    return removed
+
+
+def audit_track_corners(board):
+    """统计走线节点上的夹角问题。三类：
+
+    1) 两条走线端点相接的普通拐角：<80° 记 sharp，80–100° 记 right（倒角会去切），
+       短于 1mm 的腿切不出有意义的斜边，跳过；
+    2) 三条及以上支路汇在同一个端点：任意两支夹角 <80° 记 sharp（Y 形锐角分叉），
+       不记 right（三通天然带直角，那不是拐角问题）；
+    3) 支线端点扎在另一段走线的中段（T 接）：支线与穿线夹角 <80° 记 sharp。
+    不同层共点不算拐角（那是过孔或交叉）。
     """
     tracks = [t for t in board.GetTracks() if not isinstance(t, pcbnew.PCB_VIA)]
-    ends = {}
-    for i, t in enumerate(tracks):
-        for p in (t.GetStart(), t.GetEnd()):
-            key = (round(mm(p.x), 2), round(mm(p.y), 2))
-            ends.setdefault(key, []).append(i)
+    groups = _node_groups(tracks)
     sharp = 0
     right = 0
-    for key, idxs in ends.items():
-        if len(idxs) != 2:
+    for (_x, _y, _net, _layer), br in groups.items():
+        legs = [b for b in br if math.hypot(b[2], b[3]) >= 0.05]
+        if len(legs) < 2:
             continue
-        a, b = tracks[idxs[0]], tracks[idxs[1]]
-        if a.GetLayer() != b.GetLayer() or a.GetNetname() != b.GetNetname():
+        if len(legs) == 2:
+            _i1, _e1, ax, ay = legs[0]
+            _i2, _e2, bx, by = legs[1]
+            # 短于 1mm 的腿切不出有意义的斜边（chamfer 也跳过），这种小折角不算问题
+            if math.hypot(ax, ay) < 1.0 or math.hypot(bx, by) < 1.0:
+                continue
+            ang = angle_deg((ax, ay), (bx, by))
+            if ang < 80.0:
+                sharp += 1
+            elif ang < 100.0:
+                right += 1
             continue
-        va = vb = None
-        for t, out in ((a, "a"), (b, "b")):
-            p0 = (mm(t.GetStart().x), mm(t.GetStart().y))
-            p1 = (mm(t.GetEnd().x), mm(t.GetEnd().y))
-            v = (p1[0] - key[0], p1[1] - key[1]) if math.hypot(p0[0] - key[0], p0[1] - key[1]) < 0.02 else (p0[0] - key[0], p0[1] - key[1])
-            if out == "a":
-                va = v
-            else:
-                vb = v
-        na, nb = math.hypot(*va), math.hypot(*vb)
-        # 短于 1mm 的腿切不出有意义的斜边（chamfer 也跳过），这种小折角不算问题
-        if na < 1.0 or nb < 1.0:
-            continue
-        cosv = max(-1.0, min(1.0, (va[0] * vb[0] + va[1] * vb[1]) / (na * nb)))
-        ang = math.degrees(math.acos(cosv))
-        if ang < 80.0:
-            sharp += 1
-        elif ang < 100.0:
-            right += 1
+        # 3 支及以上：只看 >=0.2mm 的支路，两两夹角
+        small = [b for b in legs if math.hypot(b[2], b[3]) >= 0.2]
+        for i in range(len(small)):
+            for j in range(i + 1, len(small)):
+                if angle_deg((small[i][2], small[i][3]), (small[j][2], small[j][3])) < 80.0:
+                    sharp += 1
+
+    # T 接：端点落在另一段同网络同层走线的中段
+    for i, t in enumerate(tracks):
+        layer, net = t.GetLayer(), t.GetNetname()
+        for p, q in ((t.GetStart(), t.GetEnd()), (t.GetEnd(), t.GetStart())):
+            P = (mm(p.x), mm(p.y))
+            v = (mm(q.x) - P[0], mm(q.y) - P[1])
+            if math.hypot(*v) < 0.05:
+                continue
+            for j, h in enumerate(tracks):
+                if j == i or h.GetLayer() != layer or h.GetNetname() != net:
+                    continue
+                a = (mm(h.GetStart().x), mm(h.GetStart().y))
+                b = (mm(h.GetEnd().x), mm(h.GetEnd().y))
+                if math.hypot(P[0] - a[0], P[1] - a[1]) < 0.02 or math.hypot(P[0] - b[0], P[1] - b[1]) < 0.02:
+                    continue
+                if point_seg_dist(P, a, b) > 0.02:
+                    continue
+                ang = angle_deg(v, (b[0] - a[0], b[1] - a[1]))
+                if min(ang, 180.0 - ang) < 80.0:
+                    sharp += 1
+                    break
     return {"sharp": sharp, "right": right}
+
+
+def fix_acute_junctions(board, min_angle=85.0, max_fixes=24):
+    """多支路汇点上的锐角分叉（Y 形 45° 汇入）：把扎得最刁的那条支线改接走。
+
+    只挪接点、不改拓扑，逐个候选试：
+      A) 把支线远端接点挪到第三条支线 k 的内点 P（离节点 d=0.3/0.5/0.8mm，≤k 长的 60%），
+         变成 T 接：新支线与穿线的两个方向都要 ≥ min_angle；
+      B) 把支线端点直接挪到 k 的远端点上：新支线与该点其余支线的夹角都要 ≥ min_angle。
+    每次落地前验：新线段不擦别的网络的铜、不穿禁布区。都不满足就放弃（留给审计）。
+    """
+    applied = []
+    pad_snapshot = []
+    for fp in board.GetFootprints():
+        for pad in fp.Pads():
+            n = pad.GetNetname()
+            if n:
+                pad_snapshot.append({"ref": fp.GetReference(), "num": pad.GetNumber(), "net": n, "rect": box_of(pad)})
+    keepouts = rule_area_rects(board)
+    pending_zero = []
+
+    for _ in range(max_fixes):
+        tracks = [t for t in board.GetTracks() if not isinstance(t, pcbnew.PCB_VIA)]
+        groups = _node_groups(tracks)
+        did = False
+        for key, br in groups.items():
+            x, y, net, layer = key
+            legs = [b for b in br if math.hypot(b[2], b[3]) >= 0.2]
+            if len(legs) < 3:
+                continue
+            acute = None
+            for i in range(len(legs)):
+                for j in range(i + 1, len(legs)):
+                    if angle_deg((legs[i][2], legs[i][3]), (legs[j][2], legs[j][3])) < 80.0:
+                        acute = (i, j)
+                        break
+                if acute:
+                    break
+            if not acute:
+                continue
+            ks = [legs[t] for t in range(len(legs)) if t not in acute]
+            for move_i in acute:
+                mb = legs[move_i]
+                t = tracks[mb[0]]
+                w = mm(t.GetWidth())
+                far = (x + mb[2], y + mb[3])
+                # C) 把汇点沿这条锐角支线滑到它的远端 far：这条支线退化删掉，其余支线改从 far 出发。
+                #    典型场景：走线贴着焊盘前兜了一个小 Y（45° 汇入），拉直到焊盘中心后
+                #    各支路变 90°/180°；stitch 补出来的“斜线接焊盘”也是这么变直的。
+                others_legs = [b for b in legs if b is not mb]
+                dirs = []
+                for b2 in groups.get((round(far[0], 2), round(far[1], 2), net, layer), []):
+                    if b2[0] == mb[0]:
+                        continue
+                    dirs.append((b2[2], b2[3]))
+                moved = []
+                collapsed = []
+                for b2 in others_legs:
+                    far2 = (x + b2[2], y + b2[3])
+                    v2 = (far2[0] - far[0], far2[1] - far[1])
+                    if math.hypot(*v2) < 0.05:
+                        collapsed.append(b2)
+                        continue
+                    dirs.append(v2)
+                    moved.append((b2, far2))
+                big = [d for d in dirs if math.hypot(d[0], d[1]) >= 0.2]
+                ok = True
+                for i in range(len(big)):
+                    for j in range(i + 1, len(big)):
+                        if angle_deg(big[i], big[j]) < min_angle:
+                            ok = False
+                            break
+                    if not ok:
+                        break
+                if ok:
+                    for _b2, far2 in moved:
+                        ok2, _why2 = copper_clear(far, far2, w, net, pad_snapshot, tracks, layer)
+                        if not ok2 or any(seg_rect_dist(far, far2, kr) < w / 2.0 for kr in keepouts):
+                            ok = False
+                            break
+                if ok:
+                    # 不能一边遍历一边 board.Remove：KiCad 10 的 SWIG 包装在删过
+                    # 走线的同一轮里会返回坏对象（GetStart() 变成 SwigPyObject）。
+                    # 先把退化的支线缩成零长度（0.05mm 以下审计会自动忽略），
+                    # 等整个修完再统一删掉。
+                    t.SetStart(pcbnew.VECTOR2I(MM(far[0]), MM(far[1])))
+                    t.SetEnd(pcbnew.VECTOR2I(MM(far[0]), MM(far[1])))
+                    pending_zero.append(t)
+                    for b2, _far2 in moved:
+                        t2 = tracks[b2[0]]
+                        if b2[1] == "start":
+                            t2.SetStart(pcbnew.VECTOR2I(MM(far[0]), MM(far[1])))
+                        else:
+                            t2.SetEnd(pcbnew.VECTOR2I(MM(far[0]), MM(far[1])))
+                    for b2 in collapsed:
+                        t3 = tracks[b2[0]]
+                        far3 = (x + b2[2], y + b2[3])
+                        t3.SetStart(pcbnew.VECTOR2I(MM(far3[0]), MM(far3[1])))
+                        t3.SetEnd(pcbnew.VECTOR2I(MM(far3[0]), MM(far3[1])))
+                        pending_zero.append(t3)
+                    applied.append({
+                        "net": net, "at": [round(x, 3), round(y, 3)],
+                        "to": [round(far[0], 3), round(far[1], 3)], "mode": "slide",
+                    })
+                    print("acute_fix: %s (%.2f,%.2f) -> slide (%.2f,%.2f)" % (net, x, y, far[0], far[1]))
+                    did = True
+                    break
+                for kb in ks:
+                    klen = math.hypot(kb[2], kb[3])
+                    kfar = (x + kb[2], y + kb[3])
+                    cands = []
+                    for d in (0.3, 0.5, 0.8):
+                        if d <= 0.6 * klen:
+                            cands.append(("t", (x + kb[2] / klen * d, y + kb[3] / klen * d),
+                                          [(kb[2], kb[3]), (-kb[2], -kb[3])]))
+                    # B) 接到 k 的远端：该点其余支路的方向
+                    others = []
+                    for b2 in groups.get((round(kfar[0], 2), round(kfar[1], 2), net, layer), []):
+                        if b2[0] == kb[0] and b2[1] == kb[1]:
+                            continue
+                        others.append((b2[2], b2[3]))
+                    cands.append(("end", kfar, others))
+                    for mode, P, dirs in cands:
+                        v_new = (far[0] - P[0], far[1] - P[1])
+                        if math.hypot(*v_new) < 0.05:
+                            continue
+                        if any(angle_deg(v_new, d) < min_angle for d in dirs):
+                            continue
+                        ok, _why = copper_clear(P, far, w, net, pad_snapshot, tracks, layer)
+                        if not ok:
+                            continue
+                        if any(seg_rect_dist(P, far, kr) < w / 2.0 for kr in keepouts):
+                            continue
+                        if mb[1] == "start":
+                            t.SetStart(pcbnew.VECTOR2I(MM(P[0]), MM(P[1])))
+                        else:
+                            t.SetEnd(pcbnew.VECTOR2I(MM(P[0]), MM(P[1])))
+                        applied.append({
+                            "net": net, "at": [round(x, 3), round(y, 3)],
+                            "to": [round(P[0], 3), round(P[1], 3)], "mode": mode,
+                        })
+                        print("acute_fix: %s (%.2f,%.2f) -> %s (%.2f,%.2f) [%s]" % (
+                            net, x, y, "t" if mode == "t" else "endpoint", P[0], P[1], mode))
+                        did = True
+                        break
+                    if did:
+                        break
+                if did:
+                    break
+            if did:
+                break
+        if not did:
+            break
+    for z in pending_zero:
+        board.Remove(z)
+        _REMOVED_ITEMS.append(z)
+    return applied
 
 
 def copper_clear(a, b, width_mm, net, pads, tracks, layer, min_mm=0.19):
@@ -700,10 +985,13 @@ def main():
 
     via_in_pad = audit_via_in_pad(board)
     set_min_track_rule(board)
+    pruned = prune_degenerate_tracks(board)
     widened = normalize_track_widths(board)
     chamfered = chamfer_right_angles(board)
-    # 倒角会把断头线再挪动一点，所以补线放在倒角之后、重填铺铜之前
+    # 补线会从断头点拉一根斜线到焊盘中心，可能在焊盘前造出新的 45° 汇入；
+    # 所以先把断头线补齐，再统一修锐角分叉（顺序反过来会漏掉新造出来的锐角）。
     stitch = stitch_dangling_tracks(board)
+    acute_fixes = fix_acute_junctions(board)
     # 加粗/倒角都会改走线几何，铺铜必须放在最后重填一次：
     # 否则铜皮还按旧线宽算避让，DRC 会报“实际间距比规则小”（例如 0.197 < 0.3）。
     try:
@@ -713,7 +1001,7 @@ def main():
     corners = audit_track_corners(board)
     br = board_rect(board)
     report = {
-        "ok": silk["overlaps"] == 0 and not via_in_pad,
+        "ok": silk["overlaps"] == 0 and not via_in_pad and corners["sharp"] == 0,
         "board": {
             "widthMm": round(br[2], 3),
             "heightMm": round(br[3], 3),
@@ -723,8 +1011,10 @@ def main():
         "gndPour": pour,
         "stitchingVias": len(vias),
         "viaInPad": via_in_pad,
+        "prunedTracks": pruned,
         "widenedTracks": widened,
         "chamferedCorners": chamfered,
+        "acuteJunctionFixes": acute_fixes,
         "stitchedTracks": stitch["count"],
         "stitchSkipped": stitch["skipped"],
         "trackCorners": corners,
@@ -735,12 +1025,12 @@ def main():
         report["violations"].append("丝印压焊盘/过孔 %d 处" % silk["overlaps"])
     if via_in_pad:
         report["violations"].append("盘中孔 %d 个" % len(via_in_pad))
+    if corners["sharp"]:
+        report["violations"].append("锐角走线 %d 处（<80°，含 Y 形分叉/T 接）" % corners["sharp"])
     if silk["unresolved"]:
         report["warnings"].append("位号找不到干净位置 %d 个" % silk["unresolved"])
     if silk.get("far"):
         report["warnings"].append("位号离本体较远 %d 个（近处被焊盘/走线占满）" % silk["far"])
-    if corners["sharp"]:
-        report["warnings"].append("锐角走线 %d 处（<80°）" % corners["sharp"])
     if corners["right"]:
         report["warnings"].append("直角走线 %d 处（80–100°）" % corners["right"])
     if pour.get("zones") and not pour.get("filled"):
@@ -759,6 +1049,7 @@ def main():
     print("gnd_zones:", pour.get("zones", 0), "filled:", pour.get("filled", False))
     print("stitch_vias:", len(vias))
     print("stitch_tracks:", stitch["count"], "skipped:", len(stitch["skipped"]))
+    print("pruned_tracks:", pruned, "acute_fixes:", len(acute_fixes))
     print("via_in_pad:", len(via_in_pad), "sharp:", corners["sharp"], "right:", corners["right"])
     print("finish_ok:", report["ok"])
 

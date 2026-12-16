@@ -172,6 +172,85 @@ def path_points(path: Any) -> list[tuple[float, float]]:
     return out
 
 
+def poly_from_path(path: Any) -> list[tuple[float, float]]:
+    """POUR / POURED 的 path 字段 → 点列（mil）。
+
+    兼容：外层多套一层（自家写回 `[[x0,y0,"L",...]]`）、平铺 token 流、
+    矩形 `["R", x, y, w, h, rot, r]`（立创把 x,y 当左上角，y 往下画）。
+    """
+    if isinstance(path, str):
+        try:
+            path = json.loads(path)
+        except json.JSONDecodeError:
+            return []
+    if not isinstance(path, list) or not path:
+        return []
+    first = path[0]
+    if isinstance(first, dict):
+        return path_points(first.get("path") or [])
+    if isinstance(first, str):
+        return path_points(path)
+    if isinstance(first, list):
+        if len(first) >= 5 and first[0] == "R":
+            x, y, w, h = float(first[1]), float(first[2]), float(first[3]), float(first[4])
+            return [(x, y), (x + w, y), (x + w, y - h), (x, y - h)]
+        pts = path_points(first)
+        if pts:
+            return pts
+        return [(float(p[0]), float(p[1])) for p in path if isinstance(p, list) and len(p) >= 2]
+    return path_points(path)
+
+
+def seg_rect_dist(box: tuple[float, float, float, float], a: tuple[float, float], b: tuple[float, float]) -> float:
+    """线段到轴对齐矩形 (x,y,w,h) 的距离（相交为 0）。"""
+    x, y, w, h = box
+    c = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
+    for i in range(4):
+        if seg_dist(a, b, c[i], c[(i + 1) % 4]) <= 1e-9:
+            return 0.0
+    if x <= a[0] <= x + w and y <= a[1] <= y + h:
+        return 0.0
+    return min(
+        min(point_seg_dist(p, a, b) for p in c),
+        min(point_seg_dist(a, c[i], c[(i + 1) % 4]) for i in range(4)),
+    )
+
+
+def point_in_poly(px: float, py: float, poly: list[tuple[float, float]]) -> bool:
+    if len(poly) < 3:
+        return False
+    inside = False
+    j = len(poly) - 1
+    for i in range(len(poly)):
+        xi, yi = poly[i]
+        xj, yj = poly[j]
+        if (yi > py) != (yj > py):
+            x_cross = (xj - xi) * (py - yi) / ((yj - yi) or 1e-9) + xi
+            if px < x_cross:
+                inside = not inside
+        j = i
+    return inside
+
+
+def poly_hits_rect(poly: list[tuple[float, float]], box: tuple[float, float, float, float]) -> bool:
+    """多边形和矩形有没有重叠（顶点在矩形里 / 矩形角在多边形里 / 边相交）。"""
+    if len(poly) < 3:
+        return False
+    x, y, w, h = box
+    for px, py in poly:
+        if x <= px <= x + w and y <= py <= y + h:
+            return True
+    c = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
+    if any(point_in_poly(cx, cy, poly) for cx, cy in c):
+        return True
+    for i in range(len(poly)):
+        a, b = poly[i], poly[(i + 1) % len(poly)]
+        for k in range(4):
+            if seg_dist(a, b, c[k], c[(k + 1) % 4]) <= 1e-9:
+                return True
+    return False
+
+
 def rect_hit(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> bool:
     # boxes are x, y, w, h
     return not (
@@ -277,6 +356,9 @@ class Via:
 class Pour:
     net: str
     layer: int
+    # POURED 里真正灌出来的铜块（mil）：天线净空这类检查必须看实际填充，
+    # 不能看 POUR 外形（外形是整个矩形，挖空了也看不出来）
+    fills: list[list[tuple[float, float]]] = field(default_factory=list)
 
 
 @dataclass
@@ -440,7 +522,27 @@ def build_board(path: Path) -> Board:
         )
         for v in by_type["VIA"]
     ]
-    pours = [Pour(net=str(p.get("netName") or ""), layer=int(p.get("layerId") or 0)) for p in by_type["POUR"]]
+    # POURED.pourFill 才是真正灌出来的铜块，单位是 10mil（×10 变回 mil），按铺铜 id 挂回去
+    pour_fills: dict[str, list[list[tuple[float, float]]]] = {}
+    for h, b in rows:
+        if h.get("type") != "POURED" or not isinstance(b, dict):
+            continue
+        try:
+            key = str(json.loads(str(h.get("id") or "[]"))[1])
+        except Exception:
+            key = str(h.get("id"))
+        for f in (b.get("pourFill") or []):
+            pts = poly_from_path((f or {}).get("path"))
+            if len(pts) >= 3:
+                pour_fills.setdefault(key, []).append([(x * 10.0, y * 10.0) for x, y in pts])
+    pours = [
+        Pour(
+            net=str(p.get("netName") or ""),
+            layer=int(p.get("layerId") or 0),
+            fills=pour_fills.get(str(p.get("id")), []),
+        )
+        for p in by_type["POUR"]
+    ]
 
     # board outline
     # 自家写回的文件带 polyType=BOARD_OUTLINE；真实立创工程多半只是“板框层(11)上的
@@ -573,7 +675,8 @@ def build_finding(meta: dict[str, Any], message: str, refs: list[str] | None = N
     }
 
 
-def run_rules(board: Board, rule_meta: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+def run_rules(board: Board, rule_meta: dict[str, dict[str, Any]],
+              keepouts: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     findings: list[dict[str, Any]] = []
     all_nets = {p.net for p in board.tracks} | {p.net for p in board.pours}
     gnd_nets = {n for n in all_nets if is_gnd(n)}
@@ -908,6 +1011,82 @@ def run_rules(board: Board, rule_meta: dict[str, dict[str, Any]]) -> list[dict[s
                 details={"spanMm": [round(span[0], 1), round(span[1], 1)], "ratio": round(ratio, 3)},
             ))
 
+    # ANT-001: 天线净空区（board-ir.json 的 keepouts，单位 mm、y 向下）
+    # 换算到 epro2 坐标：x_mil = x/0.0254，y 取负，矩形取 (x, −(y+h), w, h)。
+    if keepouts:
+        MIL = MIL_MM
+        ant_findings = []
+        for k in keepouts:
+            try:
+                box = (
+                    float(k["x"]) / MIL,
+                    -(float(k["y"]) + float(k["height"])) / MIL,
+                    float(k["width"]) / MIL,
+                    float(k["height"]) / MIL,
+                )
+            except Exception:
+                continue
+            if box[2] <= 0 or box[3] <= 0:
+                continue
+            owner = str(k.get("owner") or "")
+            kind = str(k.get("kind") or "keepout")
+            pads_hit: list[str] = []
+            tracks_hit: list[str] = []
+            vias_hit: list[str] = []
+            pours_hit: list[str] = []
+            # 焊盘：模组自己的焊盘紧贴禁布区边界，不算
+            for c in board.components:
+                if c.ref == owner:
+                    continue
+                for p in c.pads:
+                    if rect_hit(box, p.box):
+                        pads_hit.append("%s.%s" % (c.ref, p.number))
+            # 走线：铜体按半宽算（宽 0.12mm 的线贴边也算侵入）
+            for t in board.tracks:
+                if seg_rect_dist(box, t.a, t.b) < t.width / 2.0 - 1e-6:
+                    tracks_hit.append(t.net or "?")
+            for v in board.vias:
+                dx = max(box[0] - v.x, 0.0, v.x - (box[0] + box[2]))
+                dy = max(box[1] - v.y, 0.0, v.y - (box[1] + box[3]))
+                if math.hypot(dx, dy) < v.diameter / 2.0 - 1e-6:
+                    vias_hit.append(v.net or "?")
+            # 铺铜：必须看 POURED 的真实填充（POUR 外框是整个矩形，挖空了也看不出来）
+            for p in board.pours:
+                if any(poly_hits_rect(poly, box) for poly in p.fills):
+                    pours_hit.append("%s/L%d" % (p.net or "?", p.layer))
+            if pads_hit or tracks_hit or vias_hit or pours_hit:
+                bits = []
+                if pads_hit:
+                    bits.append("焊盘 %d（%s）" % (len(pads_hit), ", ".join(sorted(set(pads_hit))[:6])))
+                if tracks_hit:
+                    bits.append("走线 %d 段（%s）" % (len(tracks_hit), ", ".join(sorted(set(tracks_hit))[:6])))
+                if vias_hit:
+                    bits.append("过孔 %d 个（%s）" % (len(vias_hit), ", ".join(sorted(set(vias_hit))[:6])))
+                if pours_hit:
+                    bits.append("铺铜填充 %d 块（%s）" % (len(pours_hit), ", ".join(pours_hit[:4])))
+                ant_findings.append({
+                    "owner": owner,
+                    "kind": kind,
+                    "rectMm": [round(box[0] * MIL, 2), round(-(box[1] + box[3]) * MIL, 2),
+                               round(box[2] * MIL, 2), round(box[3] * MIL, 2)],
+                    "pads": pads_hit,
+                    "tracks": tracks_hit,
+                    "vias": vias_hit,
+                    "pours": pours_hit,
+                    "message": "%s 的%s净空区（%.1f×%.1fmm）里有：%s" % (
+                        owner or "?", kind, box[2] * MIL, box[3] * MIL, "；".join(bits)),
+                })
+        if ant_findings:
+            refs = [a["owner"] for a in ant_findings if a["owner"]]
+            for a in ant_findings:
+                refs += [x.split(".")[0] for x in a["pads"]]
+            findings.append(build_finding(
+                rule_meta["DFM-ANT-001"],
+                "；".join(a["message"] for a in ant_findings),
+                refs=refs,
+                details=[{k: v for k, v in a.items() if k != "message"} for a in ant_findings],
+            ))
+
     return findings
 
 
@@ -924,6 +1103,10 @@ def main() -> int:
         "--audit", action="store_true",
         help="审计外部工程：红灯降级为待确认项，只统计不拦出板（自家出板不要用这个开关）",
     )
+    ap.add_argument(
+        "--keepouts", metavar="BOARD_IR_JSON",
+        help="board-ir.json（或直接是 keepouts 数组）：天线净空等禁布区，DFM-ANT-001 用它查",
+    )
     args = ap.parse_args()
 
     path = Path(args.file)
@@ -933,9 +1116,18 @@ def main() -> int:
         print(f"DFM 读取失败：{e}", file=sys.stderr)
         return 2
 
+    keepouts = None
+    if args.keepouts:
+        try:
+            data = json.loads(Path(args.keepouts).read_text(encoding="utf-8"))
+            keepouts = data.get("keepouts") if isinstance(data, dict) else data
+        except Exception as e:
+            print(f"禁布区文件读取失败：{e}", file=sys.stderr)
+            return 2
+
     meta_list = json.loads(RULE_FILE.read_text(encoding="utf-8"))["rules"]
     rule_meta = {r["id"]: r for r in meta_list}
-    findings = run_rules(board, rule_meta)
+    findings = run_rules(board, rule_meta, keepouts)
 
     blockers = [f for f in findings if f["severity"] == "blocker"]
     warnings = [f for f in findings if f["severity"] == "warning"]
